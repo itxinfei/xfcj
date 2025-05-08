@@ -1,0 +1,29 @@
+{
+  "software_name": "抽奖系统",
+  "theme": "superhero",
+  "font_family": "Microsoft YaHei UI",
+  "lottery": {
+    "animation_speed": 50,
+    "animation_duration": 2000,
+    "winners_count": 1,
+    "allow_repeat": false,
+    "auto_save": true
+  },
+  "ui": {
+    "toolbar_style": "modern",
+    "show_status_bar": true,
+    "enable_animations": true,
+    "button_style": {
+      "padding": 5,
+      "radius": 3,
+      "hover_effect": true
+    },
+    "window": {
+      "min_width": 800,
+      "min_height": 600,
+      "opacity": 1.0,
+      "save_position": true
+    }
+  },
+  "auto_backup": true
+}
