@@ -42,11 +42,48 @@ def main():
     style.configure("Title.TLabel", font=("Microsoft YaHei UI", 24, "bold"))
     style.configure("Status.TLabel", font=("Microsoft YaHei UI", 9))
     
+    # 配置CRUD按钮基础样式
+    style.configure("success.TButton", font=("Microsoft YaHei UI", 9), padding=2)
+    style.configure("warning.TButton", font=("Microsoft YaHei UI", 9), padding=2)
+    style.configure("danger.TButton", font=("Microsoft YaHei UI", 9), padding=2)
+    
+    # 配置音视频管理样式
+    style.configure("media.TButton", font=("Microsoft YaHei UI", 9), padding=2)
+    style.configure("primary.TButton", font=("Microsoft YaHei UI", 9), padding=2)
+    style.configure("info.TButton", font=("Microsoft YaHei UI", 9), padding=2)
+    style.configure("secondary.TButton", font=("Microsoft YaHei UI", 9), padding=2)
+    
+    # 配置媒体播放器样式
+    style.configure("player.TFrame", padding=5)
+    style.configure("controls.TFrame", padding=3)
+    style.configure("player.TLabel", font=("Microsoft YaHei UI", 9))
+    style.configure("time.TLabel", font=("Microsoft YaHei UI", 8))
+    
+    # 配置列表和标签样式
+    style.configure("playlist.Treeview", rowheight=25, font=("Microsoft YaHei UI", 9))
+    style.configure("playlist.Treeview.Heading", font=("Microsoft YaHei UI", 9, "bold"))
+    style.configure("media-time.TLabel", font=("Microsoft YaHei UI", 8))
+    
     # 配置按钮悬停效果
     style.map("TButton",
         background=[("active", "!disabled", style.lookup("TButton", "selectbackground"))],
         foreground=[("active", "!disabled", style.lookup("TButton", "selectforeground"))]
     )
+    
+    # 配置系统相关样式
+    style.configure("settings.TFrame", padding=5)
+    style.configure("settings.TLabel", font=("Microsoft YaHei UI", 10))
+    style.configure("settings.TEntry", font=("Microsoft YaHei UI", 10))
+    style.configure("settings.TCombobox", font=("Microsoft YaHei UI", 10))
+    
+    # 配置主窗口样式
+    style.configure("main.TFrame", padding=10)
+    style.configure("dialog.TFrame", padding=10)
+    style.configure("content.TFrame", padding=5)
+    
+    # 配置标签和显示样式
+    style.configure("display.TLabel", font=("Microsoft YaHei UI", 36, "bold"))
+    style.configure("result.TLabel", font=("Microsoft YaHei UI", 24))
     
     # 设置窗口最小尺寸
     root.minsize(800, 600)
@@ -56,3 +93,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
