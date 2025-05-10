@@ -1,0 +1,235 @@
+:root {
+    --primary-color: #2c3e50;
+    --accent-color: #e74c3c;
+    --light-color: #ecf0f1;
+    --dark-color: #34495e;
+    --success-color: #2ecc71;
+    --info-color: #3498db;
+    --warning-color: #f39c12;
+    --danger-color: #e74c3c;
+}
+
+body {
+    font-family: 'Microsoft YaHei UI', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f8f9fa;
+    color: #333;
+}
+
+.app-title {
+    font-size: 1.8rem;
+    font-weight: bold;
+    margin-bottom: 0;
+}
+
+.app-subtitle {
+    margin-bottom: 0;
+    opacity: 0.9;
+    font-size: 0.9rem;
+}
+
+.lottery-panel {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    margin-bottom: 1.5rem;
+    border: 1px solid #eaeaea;
+    overflow: hidden;
+}
+
+.lottery-display {
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background-color: #f8f9fa;
+    text-align: center;
+    margin: 1rem;
+    border-radius: 8px;
+    border: 1px solid #eaeaea;
+}
+
+.display-text {
+    font-size: 3rem;
+    font-weight: bold;
+    color: var(--primary-color);
+    white-space: pre-line;
+}
+
+.lottery-controls, .manual-controls {
+    display: flex;
+    justify-content: center;
+    padding: 0 1rem;
+}
+
+.results-container, .table-container {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #eaeaea;
+    border-top: none;
+}
+
+/* 表格样式 */
+.table {
+    margin-bottom: 0;
+}
+
+.table > thead > tr > th {
+    background-color: #dde6f3;
+    color: #2c3e50;
+    font-weight: 600;
+    border-bottom: 2px solid #c4d3e6;
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) {
+    background-color: #e8f0fe;
+}
+
+.table-striped > tbody > tr:nth-of-type(even) {
+    background-color: #ffffff;
+}
+
+.table-hover > tbody > tr:hover {
+    background-color: #c7e0ff;
+}
+
+/* 抽奖动画样式 */
+@keyframes blink {
+    0% { opacity: 0.3; }
+    50% { opacity: 1; }
+    100% { opacity: 0.3; }
+}
+
+.blinking {
+    animation: blink 0.5s infinite;
+}
+
+.selected {
+    color: var(--accent-color);
+    font-size: 3.5rem;
+    transition: all 0.3s ease;
+}
+
+/* 全屏模式样式 */
+.fullscreen-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #1e2a38;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    color: white;
+}
+
+.fullscreen-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 2rem;
+    background-color: rgba(0, 0, 0, 0.2);
+}
+
+.fullscreen-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+.fullscreen-text {
+    font-size: 4.5rem;
+    font-weight: bold;
+    text-align: center;
+    margin: 2rem 0;
+    max-width: 90%;
+    white-space: pre-line;
+}
+
+.fullscreen-controls, .fullscreen-manual-controls {
+    display: flex;
+    justify-content: center;
+    padding: 2rem;
+    background-color: rgba(0, 0, 0, 0.2);
+}
+
+.btn-xl {
+    padding: 1rem 2.5rem;
+    font-size: 1.5rem;
+    border-radius: 0.5rem;
+}
+
+/* 中奖特效 */
+.celebrate {
+    animation: celebrate 1.5s ease-in-out;
+}
+
+@keyframes celebrate {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+/* 响应式调整 */
+@media (max-width: 992px) {
+    .lottery-display {
+        min-height: 250px;
+    }
+    
+    .display-text {
+        font-size: 2.5rem;
+    }
+    
+    .fullscreen-text {
+        font-size: 3.5rem;
+    }
+    
+    .btn-xl {
+        padding: 0.75rem 2rem;
+        font-size: 1.25rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .lottery-panel {
+        min-height: 200px;
+    }
+    
+    .display-text {
+        font-size: 2rem;
+    }
+    
+    .lottery-controls, .manual-controls {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .lottery-controls button, .manual-controls button {
+        margin-bottom: 0.5rem;
+        width: 100%;
+    }
+    
+    .fullscreen-text {
+        font-size: 2.5rem;
+    }
+    
+    .fullscreen-controls, .fullscreen-manual-controls {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .fullscreen-controls button, .fullscreen-manual-controls button {
+        margin-bottom: 1rem;
+        width: 100%;
+    }
+    
+    .btn-xl {
+        padding: 0.5rem 1rem;
+        font-size: 1rem;
+    }
+}
