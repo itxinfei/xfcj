@@ -1,16 +1,23 @@
 {
-  "software_name": "幸运抽奖",
-  "theme": "darkly",
-  "font_family": "Microsoft YaHei UI",
-  "language": "中文",
-  "lottery": {
-    "animation_speed": 43,
-    "animation_duration": 3000,
-    "winners_count": 1,
-    "allow_repeat": false
-  },
-  "window_size": {
-    "width": 1000,
-    "height": 680
-  }
+    "software_name": "幸运抽奖-pz",
+    "theme": "默认",
+    "font_family": "Microsoft YaHei UI",
+    "language": "中文",
+    "lottery": {
+        "animation_speed": 43,
+        "animation_duration": 3000,
+        "winners_count": 1,
+        "allow_repeat": false
+    },
+    "window_size": {
+        "width": 1000,
+        "height": 680
+    },
+    "lottery_text_color": "#212529",
+    "roll_text_color": "#212529",
+    "version": "1.0.0",
+    "web_server": {
+        "enabled": false,
+        "port": 8080
+    }
 }

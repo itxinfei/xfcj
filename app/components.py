@@ -487,7 +487,7 @@ class Dialog(tk.Toplevel):
 class FormDialog(Dialog):
     """表单对话框"""
     
-    def __init__(self, parent, title: str, fields: List[Dict[str, Any]], width: int = 500, height: int = 380):
+    def __init__(self, parent, title: str, fields: List[Dict[str, Any]], width: int = 550, height: int = 350):
         """
         初始化表单对话框
         
@@ -513,14 +513,14 @@ class FormDialog(Dialog):
         self.form_frame = ttk.Frame(self.frame)
         self.form_frame.pack(fill="both", expand=True, pady=(0, 15))
         
-        # 文本字体
-        label_font = ("Microsoft YaHei UI", 10)
+        # 文本字体 - 增大字体
+        label_font = ("Microsoft YaHei UI", 11)
         
         # 创建字段
         for i, field in enumerate(self.fields):
             # 创建标签
             label = ttk.Label(self.form_frame, text=field["label"], font=label_font)
-            label.grid(row=i, column=0, sticky="w", padx=(5, 12), pady=8)  # 增加间距
+            label.grid(row=i, column=0, sticky="w", padx=(15, 20), pady=12)  # 增加间距
             
             # 创建输入控件
             field_type = field.get("type", "entry")
@@ -529,7 +529,7 @@ class FormDialog(Dialog):
             if field_type == "entry":
                 # 文本输入框
                 var = tk.StringVar()
-                widget = ttk.Entry(self.form_frame, font=label_font)
+                widget = ttk.Entry(self.form_frame, font=label_font, width=30)  # 增加宽度
                 widget.config(textvariable=var)
                 
                 # 设置默认值
@@ -539,7 +539,7 @@ class FormDialog(Dialog):
             elif field_type == "combobox":
                 # 下拉框
                 var = tk.StringVar()
-                widget = ttk.Combobox(self.form_frame, textvariable=var, font=label_font)
+                widget = ttk.Combobox(self.form_frame, textvariable=var, font=label_font, width=28)  # 增加宽度
                 widget["values"] = field.get("values", [])
                 
                 # 设置默认值
@@ -563,7 +563,8 @@ class FormDialog(Dialog):
                     from_=field.get("from", 0),
                     to=field.get("to", 100),
                     textvariable=var,
-                    font=label_font
+                    font=label_font,
+                    width=28  # 增加宽度
                 )
                 
                 # 设置默认值
@@ -573,11 +574,11 @@ class FormDialog(Dialog):
             else:
                 # 默认使用文本输入框
                 var = tk.StringVar()
-                widget = ttk.Entry(self.form_frame, font=label_font)
+                widget = ttk.Entry(self.form_frame, font=label_font, width=30)  # 增加宽度
                 widget.config(textvariable=var)
                 
             # 布局控件
-            widget.grid(row=i, column=1, sticky="ew", padx=8, pady=8)  # 增加间距
+            widget.grid(row=i, column=1, sticky="ew", padx=15, pady=12)  # 增加间距
             
             # 保存变量和控件
             self.field_vars[field_name] = var

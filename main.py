@@ -14,10 +14,13 @@
 """
 import os
 import sys
+import logging
+import argparse
 import json
 import tkinter as tk
 import threading
 import time
+from typing import Dict, Any
 
 # 尝试导入ttkbootstrap
 try:
@@ -34,6 +37,9 @@ except ImportError:
 from app.lottery import LotteryApp
 # 导入许可证管理模块
 from app.license import LicenseManager
+# 不需要导入，因为已经在当前文件中定义了
+# from app.splash import SplashScreen
+from app.models import Participant, Prize
 
 
 class SplashScreen(tk.Toplevel):
@@ -55,7 +61,7 @@ class SplashScreen(tk.Toplevel):
         
         # 设置窗口属性
         self.title("启动中")
-        self.geometry("500x300")  # 增加启动画面大小
+        self.geometry("600x400")  # 增加启动画面大小
         self.resizable(False, False)
         self.configure(background="#2c3e50")  # 深蓝色背景
         
@@ -90,10 +96,21 @@ class SplashScreen(tk.Toplevel):
         )
         self.status_label.pack(pady=5)
         
-        # 启动进度线程
-        self.load_thread = threading.Thread(target=self.simulate_loading)
-        self.load_thread.daemon = True
-        self.load_thread.start()
+        # 定义加载步骤
+        self.steps = [
+            ("正在初始化系统...", 10),
+            ("正在检查资源文件...", 20),
+            ("正在加载参与者数据...", 40),
+            ("正在加载奖品数据...", 60),
+            ("正在检查许可证状态...", 70),
+            ("正在准备抽奖引擎...", 80),
+            ("正在启动用户界面...", 90),
+            ("准备就绪", 100)
+        ]
+        
+        # 开始加载进度
+        self.current_step = 0
+        self.after(100, self.update_progress)
         
     def create_widgets(self):
         """创建界面元素"""
@@ -110,7 +127,7 @@ class SplashScreen(tk.Toplevel):
         # 副标题
         subtitle_label = tk.Label(
             self,
-            text="让每一次抽奖都公平、透明、有趣",
+            text="让每一次都公平、透明、有趣",
             font=("Microsoft YaHei UI", 12),  # 增加字体大小
             background="#2c3e50",
             foreground="#ecf0f1"
@@ -126,74 +143,89 @@ class SplashScreen(tk.Toplevel):
         y = (self.winfo_screenheight() // 2) - (height // 2)
         self.geometry(f"+{x}+{y}")
         
-    def simulate_loading(self):
-        """模拟加载过程"""
-        steps = [
-            ("正在初始化系统...", 10),
-            ("正在检查资源文件...", 20),
-            ("正在加载参与者数据...", 40),
-            ("正在加载奖品数据...", 60),
-            ("正在检查许可证状态...", 70),
-            ("正在准备抽奖引擎...", 80),
-            ("正在启动用户界面...", 90),
-            ("准备就绪", 100)
-        ]
-        
-        for message, progress in steps:
-            time.sleep(0.3)  # 模拟加载延迟
-            self.status_var.set(message)
+    def update_progress(self, progress=None):
+        """更新加载进度"""
+        if progress is not None:
+            # 直接设置进度值
             self.progress_var.set(progress)
+            status_text = "正在加载..." if progress < 100 else "加载完成"
+            self.status_var.set(status_text)
+            return
             
-        # 延迟一下再关闭启动画面
-        time.sleep(0.5)
+        if self.current_step >= len(self.steps):
+            # 完成加载
+            self.after(500, self.finish_loading)
+            return
+            
+        message, progress = self.steps[self.current_step]
+        self.status_var.set(message)
+        self.progress_var.set(progress)
+        
+        self.current_step += 1
+        self.after(300, self.update_progress)
+        
+    def finish_loading(self):
+        """完成加载，关闭启动画面"""
         self.parent.deiconify()  # 显示主窗口
         self.destroy()  # 关闭启动画面
 
 
-def load_settings():
-    """
-    加载设置
-    
-    从设置文件加载软件配置，如果不存在则创建默认设置
+def load_settings() -> Dict[str, Any]:
+    """加载应用设置
     
     Returns:
-        设置字典
+        Dict: 应用设置
     """
-    settings = {
+    settings_file = "data/settings.json"
+    
+    # 默认设置
+    default_settings = {
+        "version": "1.0.0",
         "software_name": "幸运抽奖",
-        "theme": "darkly",
-        "font_family": "Microsoft YaHei UI",
         "language": "中文",
+        "theme": "darkly",
         "lottery": {
-            "animation_speed": 50,
-            "animation_duration": 3000,
+            "allow_repeat": False,
             "winners_count": 1,
-            "allow_repeat": False
+            "animation_speed": 50,
+            "animation_duration": 3000
         },
-        "window_size": {
-            "width": 1200,  # 增加窗口宽度
-            "height": 800  # 增加窗口高度
+        "web_server": {
+            "enabled": False,
+            "port": 8080
         }
     }
     
+    # 确保目录存在
+    os.makedirs(os.path.dirname(settings_file), exist_ok=True)
+    
+    # 尝试加载设置
     try:
-        settings_file = os.path.join("data", "settings.json")
-        
-        # 确保目录存在
-        os.makedirs("data", exist_ok=True)
-        
         if os.path.exists(settings_file):
             with open(settings_file, "r", encoding="utf-8") as f:
-                loaded_settings = json.load(f)
-                settings.update(loaded_settings)
+                settings = json.load(f)
+            
+            # 合并默认设置以确保所有必要字段都存在
+            for key, value in default_settings.items():
+                if key not in settings:
+                    settings[key] = value
+                elif isinstance(value, dict) and key in settings and isinstance(settings[key], dict):
+                    # 合并嵌套字典
+                    for subkey, subvalue in value.items():
+                        if subkey not in settings[key]:
+                            settings[key][subkey] = subvalue
         else:
-            # 如果设置文件不存在，创建一个
+            # 如果设置文件不存在，使用默认值
+            settings = default_settings
+            
+            # 保存默认设置
             with open(settings_file, "w", encoding="utf-8") as f:
-                json.dump(settings, f, ensure_ascii=False, indent=2)
+                json.dump(settings, f, ensure_ascii=False, indent=4)
+                
+        return settings
     except Exception as e:
-        print(f"加载设置失败: {e}")
-    
-    return settings
+        print(f"加载设置时出错: {e}")
+        return default_settings
 
 
 def check_license():
@@ -212,43 +244,71 @@ def check_license():
     return license_manager.is_activated() or license_manager.in_trial_period()
 
 
-def main():
-    """
-    主函数
+def main() -> None:
+    """主函数入口"""
+    # 配置命令行参数
+    parser = argparse.ArgumentParser(description='幸运抽奖系统')
+    parser.add_argument('--reset-data', action='store_true', help='重置所有数据')
+    parser.add_argument('--debug', action='store_true', help='启用调试模式')
+    args = parser.parse_args()
     
-    程序入口点，负责初始化应用程序并启动主循环
-    """
+    # 配置日志
+    log_level = logging.DEBUG if args.debug else logging.INFO
+    logging.basicConfig(
+        level=log_level,
+        format='[%(asctime)s] [%(levelname)s] [%(filename)s:%(lineno)d] - %(message)s',
+        datefmt='%Y-%m-%d %H:%M:%S'
+    )
+    
+    # 如果指定了重置数据
+    if args.reset_data:
+        try:
+            data_files = [
+                "data/participants.json", 
+                "data/prizes.json", 
+                "data/results.json",
+                "data/houses.json",
+                "data/buyers.json",
+                "data/house_results.json"
+            ]
+            
+            # 删除数据文件
+            for file_path in data_files:
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+                    print(f"已删除: {file_path}")
+            
+            print("所有数据已重置")
+        except Exception as e:
+            print(f"重置数据时出错: {e}")
+    
+    # 确保数据目录存在
+    os.makedirs("data", exist_ok=True)
+    
     # 加载设置
     settings = load_settings()
     
-    # 创建资源目录
-    os.makedirs("assets/music", exist_ok=True)
-    os.makedirs("assets/images", exist_ok=True)
+    # 创建主窗口
+    root = tk.Tk()
+    root.title(settings.get("software_name", "幸运抽奖"))
+    root.geometry("1280x800")
     
-    # 创建根窗口
-    if BOOTSTRAP_AVAILABLE:
-        # 使用ttkbootstrap创建带主题的窗口
-        root = ttk.Window(
-            title=settings["software_name"],
-            themename=settings.get("theme", "darkly"),
-            size=(settings["window_size"]["width"], settings["window_size"]["height"])
-        )
-    else:
-        # 使用原生tkinter创建窗口
-        root = tk.Tk()
-        root.title(settings["software_name"])
-        root.geometry(f"{settings['window_size']['width']}x{settings['window_size']['height']}")
-    
-    # 先隐藏主窗口
+    # 隐藏主窗口，显示启动画面
     root.withdraw()
     
-    # 显示启动画面
+    # 创建启动画面
     splash = SplashScreen(root)
     
-    # 创建并运行应用
+    # 等待启动画面关闭
+    root.wait_window(splash)
+    
+    # 显示主窗口
+    root.deiconify()
+    
+    # 创建应用实例
     app = LotteryApp(root, settings)
     
-    # 运行主循环
+    # 开始主循环
     root.mainloop()
 
 

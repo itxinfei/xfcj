@@ -1,0 +1,345 @@
+# 抽奖系统修改实现计划
+
+## 1. 全屏模式下文字大小和颜色一致性修复
+
+修改 `enter_fullscreen` 方法，添加主题检测：
+
+```python
+def enter_fullscreen(self) -> None:
+    # 检测当前主题
+    is_dark_theme = self.is_dark_theme_active()  # 需要添加此方法
+    
+    # 根据主题设置文字颜色
+    text_color = "#FFFFFF" if is_dark_theme else "#0000FF"  # 深色主题白色，浅色主题蓝色
+    
+    # 保存所有文字元素的当前字体大小
+    self.original_font_sizes = {}
+    for text_element_id in self.text_elements:
+        element = self.get_element_by_id(text_element_id)
+        if element:
+            self.original_font_sizes[text_element_id] = element.font_size
+    
+    # 设置动画过程中保持字体和颜色一致
+    for text_element_id in self.text_elements:
+        element = self.get_element_by_id(text_element_id)
+        if element:
+            element.set_color(text_color)
+            # 可以根据需要调整全屏模式的字体大小
+            # element.set_font_size(element.font_size * 1.5)
+    
+    # 其他全屏逻辑...
+```
+
+添加检测主题的方法：
+
+```python
+def is_dark_theme_active(self) -> bool:
+    # 这里需要根据应用程序的设计添加主题检测逻辑
+    # 示例：检查背景颜色是否为深色
+    bg_color = self.main_window.background_color
+    if not bg_color:
+        return False
+        
+    # 简单的颜色亮度判断（RGB格式）
+    r, g, b = int(bg_color[1:3], 16), int(bg_color[3:5], 16), int(bg_color[5:7], 16)
+    brightness = (r * 299 + g * 587 + b * 114) / 1000
+    
+    return brightness < 128  # 小于128认为是深色
+```
+
+## 2. 工具栏布局调整
+
+修改工具栏布局代码：
+
+```python
+def create_toolbar(self):
+    # 创建工具栏容器
+    toolbar = self.create_element("div", {"class": "toolbar"})
+    
+    # 删除"开始抽奖"和"开始点名"按钮
+    # 添加"购房抽签"按钮
+    house_lottery_btn = self.create_button("购房抽签", self.start_house_lottery)
+    toolbar.append_child(house_lottery_btn)
+    
+    # 音乐控制按钮
+    prev_music_btn = self.create_button("上一首", self.play_prev_music)
+    toolbar.append_child(prev_music_btn)
+    
+    next_music_btn = self.create_button("下一首", self.play_next_music)
+    toolbar.append_child(next_music_btn)
+    
+    # 将"全屏(F11)"按钮移到"下一首"按钮后面
+    fullscreen_btn = self.create_button("全屏(F11)", self.enter_fullscreen)
+    toolbar.append_child(fullscreen_btn)
+    
+    # 其他工具栏按钮...
+    
+    return toolbar
+```
+
+## 3. 菜单结构重组
+
+修改菜单创建代码：
+
+```python
+def create_menu(self):
+    # 创建菜单容器
+    menu_bar = self.create_element("div", {"class": "menu-bar"})
+    
+    # 将文件菜单移到第一位
+    file_menu = self.create_menu_item("文件")
+    menu_bar.append_child(file_menu)
+    file_submenu = self.create_submenu([
+        {"text": "导入数据", "action": self.import_data},
+        {"text": "导出数据", "action": self.export_data},
+        {"text": "保存结果", "action": self.save_results},  # 从结果菜单合并过来的功能
+        {"text": "打印结果", "action": self.print_results}, # 从结果菜单合并过来的功能
+        {"text": "退出", "action": self.exit_app}
+    ])
+    file_menu.append_child(file_submenu)
+    
+    # 其他菜单项...
+    
+    # 删除结果菜单（功能已合并到文件菜单）
+    
+    return menu_bar
+```
+
+## 4. 音乐播放控制功能
+
+添加音乐播放相关方法：
+
+```python
+def initialize_music_player(self):
+    # 初始化音乐播放器
+    self.music_list = []
+    self.current_music_index = -1
+    self.is_playing = False
+    self.load_music_list()
+
+def load_music_list(self):
+    # 从指定目录加载音乐文件
+    music_dir = os.path.join(self.app_dir, "music")
+    if not os.path.exists(music_dir):
+        os.makedirs(music_dir)
+        
+    # 获取支持的音乐文件
+    music_files = []
+    for file in os.listdir(music_dir):
+        if file.lower().endswith(('.mp3', '.wav', '.ogg')):
+            music_files.append(os.path.join(music_dir, file))
+    
+    self.music_list = music_files
+    
+def play_music(self, music_file):
+    # 播放指定的音乐文件
+    try:
+        # 这里需要根据应用的音频播放库来实现
+        # 例如使用pygame的例子:
+        # pygame.mixer.music.load(music_file)
+        # pygame.mixer.music.play()
+        self.is_playing = True
+    except Exception as e:
+        print(f"播放音乐时出错: {e}")
+        
+def play_next_music(self):
+    # 播放下一首音乐
+    if not self.music_list:
+        return
+        
+    self.current_music_index = (self.current_music_index + 1) % len(self.music_list)
+    next_music = self.music_list[self.current_music_index]
+    self.play_music(next_music)
+    
+def play_prev_music(self):
+    # 播放上一首音乐
+    if not self.music_list:
+        return
+        
+    self.current_music_index = (self.current_music_index - 1) % len(self.music_list)
+    prev_music = self.music_list[self.current_music_index]
+    self.play_music(prev_music)
+```
+
+## 5. 购房抽签功能
+
+### 5.1 数据模型
+
+创建 House 类：
+
+```python
+class House:
+    """房屋模型类，用于购房抽签功能"""
+    def __init__(self, id: str, location: str, layout: str, area: float, price: float, 
+                 floor: str = "", direction: str = "", status: str = "可选"):
+        self.id = id                # 房屋ID
+        self.location = location    # 位置
+        self.layout = layout        # 户型
+        self.area = area            # 面积（平方米）
+        self.price = price          # 价格（万元）
+        self.floor = floor          # 楼层
+        self.direction = direction  # 朝向
+        self.status = status        # 状态：可选、已选、锁定等
+        
+    # 序列化与反序列化方法...
+```
+
+创建 HouseBuyer 类：
+
+```python
+class HouseBuyer:
+    """购房者模型类"""
+    def __init__(self, id: str, name: str, phone: str, id_number: str, 
+                 preferred_layouts: list = None, preferred_areas: list = None, 
+                 preferred_locations: list = None, max_price: float = 0.0,
+                 priority: int = 0, status: str = "未抽签"):
+        self.id = id                                 # 购房者ID
+        self.name = name                             # 姓名
+        self.phone = phone                           # 电话
+        self.id_number = id_number                   # 身份证号
+        self.preferred_layouts = preferred_layouts or []   # 期望户型
+        self.preferred_areas = preferred_areas or []       # 期望面积范围
+        self.preferred_locations = preferred_locations or []   # 期望位置
+        self.max_price = max_price                   # 最高可接受价格
+        self.priority = priority                     # 优先级
+        self.status = status                         # 状态
+    
+    # 序列化与反序列化方法...
+```
+
+创建 HouseLotteryResult 类：
+
+```python
+class HouseLotteryResult:
+    """购房抽签结果模型类"""
+    def __init__(self, id: str, buyer_id: str, house_id: str = "", 
+                 lottery_number: int = 0, lottery_time: datetime = None,
+                 selection_time: datetime = None, status: str = "已抽签未选房"):
+        self.id = id                        # 结果ID
+        self.buyer_id = buyer_id            # 购房者ID
+        self.house_id = house_id            # 选中的房屋ID
+        self.lottery_number = lottery_number # 抽签号码
+        self.lottery_time = lottery_time or datetime.now()  # 抽签时间
+        self.selection_time = selection_time  # 选房时间
+        self.status = status                # 状态
+    
+    # 序列化与反序列化方法...
+```
+
+### 5.2 数据管理扩展
+
+扩展 DataManager 类以支持购房抽签：
+
+```python
+class DataManagerExtension:
+    """数据管理器扩展类，用于处理购房抽签相关的数据"""
+    def __init__(self, data_dir: str = "data"):
+        self.data_dir = data_dir
+        self.houses_file = os.path.join(data_dir, "houses.json")
+        self.buyers_file = os.path.join(data_dir, "house_buyers.json")
+        self.results_file = os.path.join(data_dir, "house_lottery_results.json")
+        
+        # 确保数据目录存在
+        os.makedirs(data_dir, exist_ok=True)
+        
+        # 内存中的数据缓存
+        self.houses = {}
+        self.buyers = {}
+        self.results = {}
+        
+        # 加载数据
+        self._load_data()
+    
+    # 数据加载和保存方法...
+    # 房屋、购房者和抽签结果的 CRUD 操作...
+```
+
+### 5.3 抽签引擎扩展
+
+创建 HouseLotteryEngine 类：
+
+```python
+class HouseLotteryEngine:
+    """购房抽签引擎类，负责处理购房抽签的核心逻辑"""
+    def __init__(self, data_manager: DataManagerExtension):
+        self.data_manager = data_manager
+    
+    def generate_lottery_number(self, min_num: int = 1, max_num: int = 999) -> int:
+        """生成随机抽签号码"""
+        # 实现随机号码生成逻辑...
+    
+    def run_lottery(self, buyer_ids: List[str], batch_size: int = 10) -> List[HouseLotteryResult]:
+        """执行抽签流程"""
+        # 实现抽签流程...
+    
+    def select_house(self, result_id: str, house_id: str) -> bool:
+        """为抽签结果选择房屋"""
+        # 实现选房逻辑...
+    
+    def match_houses_for_buyer(self, buyer_id: str) -> List[House]:
+        """根据购房者偏好匹配合适的房屋"""
+        # 实现房屋匹配逻辑...
+    
+    def get_selection_order(self) -> List[Tuple[HouseLotteryResult, HouseBuyer]]:
+        """获取选房顺序列表"""
+        # 实现选房顺序排序...
+```
+
+### 5.4 购房抽签界面
+
+创建购房抽签主界面：
+
+```python
+def create_house_lottery_ui(self):
+    """创建购房抽签主界面"""
+    container = self.create_element("div", {"class": "house-lottery-container"})
+    
+    # 创建标签页
+    tabs = self.create_element("div", {"class": "tabs"})
+    container.append_child(tabs)
+    
+    # 房源管理标签页
+    houses_tab = self.create_tab("房源管理", self.show_houses_tab)
+    tabs.append_child(houses_tab)
+    
+    # 购房者管理标签页
+    buyers_tab = self.create_tab("购房者管理", self.show_buyers_tab)
+    tabs.append_child(buyers_tab)
+    
+    # 抽签结果标签页
+    results_tab = self.create_tab("抽签结果", self.show_results_tab)
+    tabs.append_child(results_tab)
+    
+    # 内容区域
+    content = self.create_element("div", {"class": "tab-content"})
+    container.append_child(content)
+    
+    return container
+
+def show_houses_tab(self):
+    """显示房源管理标签页内容"""
+    # 实现房源管理界面...
+
+def show_buyers_tab(self):
+    """显示购房者管理标签页内容"""
+    # 实现购房者管理界面...
+
+def show_results_tab(self):
+    """显示抽签结果标签页内容"""
+    # 实现抽签结果界面...
+
+def start_house_lottery(self):
+    """启动购房抽签流程"""
+    # 实现抽签流程的启动逻辑...
+```
+
+## 实施顺序建议
+
+1. 创建数据模型类 (House, HouseBuyer, HouseLotteryResult)
+2. 实现数据管理器扩展
+3. 实现抽签引擎扩展
+4. 修复全屏模式问题
+5. 调整工具栏和菜单结构
+6. 添加音乐播放控制功能
+7. 创建购房抽签界面
+8. 整合和测试所有功能 

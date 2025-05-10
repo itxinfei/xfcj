@@ -6,8 +6,9 @@ import random
 import time  # 引入time模块用于基于时间的随机性
 import hashlib  # 引入hashlib用于添加加密随机性
 from typing import List, Optional, Tuple, Dict, Any
+from datetime import datetime
 
-from .models import Participant, Prize, DrawResult
+from .models import Participant, Prize, DrawResult, House, HouseBuyer, HouseLotteryResult
 
 
 class LotteryEngine:
@@ -18,6 +19,9 @@ class LotteryEngine:
         self.participants: List[Participant] = []
         self.prizes: List[Prize] = []
         self.results: List[DrawResult] = []
+        self.houses: List[House] = []  # 房源列表
+        self.buyers: List[HouseBuyer] = []  # 购房者列表
+        self.house_results: List[HouseLotteryResult] = []  # 购房抽签结果
         self.allow_repeat = False  # 是否允许重复中奖
         
     def set_participants(self, participants: List[Participant]) -> None:
@@ -37,6 +41,14 @@ class LotteryEngine:
             prizes: 奖品列表
         """
         self.prizes = prizes
+        
+    def set_houses(self, houses: List[House]) -> None:
+        """设置房源"""
+        self.houses = houses
+        
+    def set_buyers(self, buyers: List[HouseBuyer]) -> None:
+        """设置购房者"""
+        self.buyers = buyers
         
     def get_available_participants(self) -> List[Participant]:
         """
@@ -68,42 +80,43 @@ class LotteryEngine:
         """
         return len(self.get_available_participants()) > 0 and len(self.get_available_prizes()) > 0
         
-    def draw(self, prize: Prize, count: int = 1) -> List[DrawResult]:
+    def draw(self, prize: Prize, allow_repeat_winner: bool = False) -> Tuple[Optional[Participant], Optional[DrawResult]]:
         """
         进行抽奖
         
         Args:
             prize: 要抽取的奖品
-            count: 抽取人数
+            allow_repeat_winner: 是否允许重复中奖者
             
         Returns:
-            抽奖结果列表
+            抽奖结果，如果未中奖则返回None
         """
-        if prize.remaining < count:
-            count = prize.remaining
+        if prize.remaining <= 0:
+            return None, None
             
-        available_participants = self.get_available_participants()
-        if len(available_participants) < count:
-            count = len(available_participants)
+        # 获取随机参与者
+        participant = self.get_random_participant(allow_repeat_winner)
+        if not participant:
+            return None, None
             
-        if count <= 0:
-            return []
-            
-        # 随机选择获奖者
-        winners = random.sample(available_participants, count)
+        # 减少奖品剩余数量
+        prize.remaining -= 1
+        
+        # 更新参与者状态
+        participant.is_winner = True
+        participant.prize_name = prize.name
         
         # 创建抽奖结果
-        results = []
-        for winner in winners:
-            result = DrawResult(prize, winner)
-            self.results.append(result)
-            results.append(result)
-            
-            # 如果不允许重复中奖，从可用参与者中移除
-            if not self.allow_repeat:
-                available_participants = [p for p in available_participants if p != winner]
-                
-        return results
+        result = DrawResult(
+            prize=prize,
+            winner=participant,
+            timestamp=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        )
+        
+        # 添加到结果列表
+        self.results.append(result)
+        
+        return participant, result
         
     def draw_all_prizes(self) -> List[DrawResult]:
         """
@@ -114,8 +127,9 @@ class LotteryEngine:
         """
         results = []
         for prize in self.get_available_prizes():
-            prize_results = self.draw(prize, prize.remaining)
-            results.extend(prize_results)
+            prize_results = self.draw(prize, False)
+            if prize_results[0] and prize_results[1]:
+                results.append(prize_results[1])
             
         return results
         
@@ -211,36 +225,128 @@ class LotteryEngine:
         
         return shuffled_prizes[0]
         
-    def get_random_participant(self, allow_repeat: bool = False) -> Optional[Participant]:
+    def get_random_participant(self, allow_repeat_winner: bool = False) -> Optional[Participant]:
         """
         获取一个随机参与者
         
         Args:
-            allow_repeat: 是否允许重复中奖者
+            allow_repeat_winner: 是否允许重复中奖者
             
         Returns:
             随机参与者对象，如果没有可用参与者则返回None
         """
-        if allow_repeat:
-            # 允许重复中奖，从所有参与者中选择
-            available_participants = self.participants
-        else:
-            # 不允许重复中奖，从未中奖参与者中选择
-            available_participants = self.get_available_participants()
-            
-        if not available_participants:
+        if not self.participants:
             return None
             
-        # 增强随机性：使用当前时间和参与者列表的哈希值作为种子
-        seed_str = f"{time.time()}_{','.join([p.name for p in available_participants])}"
-        seed = int(hashlib.md5(seed_str.encode()).hexdigest(), 16) % 10000000
-        random.seed(seed)
+        if allow_repeat_winner or self.allow_repeat:
+            return random.choice(self.participants)
+            
+        available = [p for p in self.participants if not p.is_winner]
+        if available:
+            return random.choice(available)
+            
+        return None
         
-        # 随机洗牌
-        shuffled_participants = available_participants.copy()
-        random.shuffle(shuffled_participants)
+    def get_house_by_id(self, house_id: str) -> Optional[House]:
+        """通过ID获取房源"""
+        for house in self.houses:
+            if house.id == house_id:
+                return house
+        return None
         
-        # 重置随机种子，以免影响后续操作
-        random.seed()
+    def get_buyer_by_id(self, buyer_id: str) -> Optional[HouseBuyer]:
+        """通过ID获取购房者"""
+        for buyer in self.buyers:
+            if buyer.id == buyer_id:
+                return buyer
+        return None
         
-        return shuffled_participants[0] 
+    def get_available_houses(self) -> List[House]:
+        """获取可用房源"""
+        return [h for h in self.houses if h.status == "可选"]
+        
+    def get_waiting_buyers(self) -> List[HouseBuyer]:
+        """获取等待选房的购房者"""
+        return [b for b in self.buyers if b.status == "待选房"]
+        
+    def house_draw(self, buyer: HouseBuyer, house: House) -> Optional[HouseLotteryResult]:
+        """购房摇号"""
+        if house.status != "可选":
+            return None
+        
+        if buyer.status != "待选房":
+            return None
+        
+        # 更新房源状态
+        house.status = "已选"
+        
+        # 更新购房者状态
+        buyer.status = "已选房"
+        buyer.selected_house = house
+        
+        # 创建结果
+        result = HouseLotteryResult(
+            buyer=buyer,
+            house=house,
+            timestamp=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        )
+        
+        # 添加到结果列表
+        self.house_results.append(result)
+        
+        return result
+        
+    def get_random_buyer(self) -> Optional[HouseBuyer]:
+        """获取随机购房者"""
+        available = self.get_waiting_buyers()
+        if not available:
+            return None
+        return random.choice(available)
+        
+    def get_random_house(self) -> Optional[House]:
+        """获取随机房源"""
+        available = self.get_available_houses()
+        if not available:
+            return None
+        return random.choice(available)
+        
+    def get_matching_houses(self, buyer: HouseBuyer) -> List[House]:
+        """获取符合购房者条件的房源"""
+        if not buyer:
+            return []
+        
+        available = self.get_available_houses()
+        matches = []
+        
+        for house in available:
+            # 检查价格
+            if buyer.max_price > 0 and house.price > buyer.max_price:
+                continue
+                
+            # 检查面积
+            if buyer.min_area > 0 and house.area < buyer.min_area:
+                continue
+                
+            # 检查偏好
+            if buyer.preference and buyer.preference not in (house.type + house.location + house.tag + house.floor):
+                continue
+                
+            matches.append(house)
+            
+        return matches
+        
+    def get_house_lottery_statistics(self) -> Dict[str, Any]:
+        """获取购房抽签统计信息"""
+        total_houses = len(self.houses)
+        available_houses = len(self.get_available_houses())
+        total_buyers = len(self.buyers)
+        waiting_buyers = len(self.get_waiting_buyers())
+        
+        return {
+            "total_houses": total_houses,
+            "available_houses": available_houses,
+            "total_buyers": total_buyers,
+            "waiting_buyers": waiting_buyers,
+            "success_rate": f"{(total_buyers - waiting_buyers) / total_buyers * 100:.1f}%" if total_buyers > 0 else "0%",
+            "occupation_rate": f"{(total_houses - available_houses) / total_houses * 100:.1f}%" if total_houses > 0 else "0%"
+        } 
