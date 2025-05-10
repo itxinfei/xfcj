@@ -3,6 +3,8 @@
 实现抽奖的核心逻辑
 """
 import random
+import time  # 引入time模块用于基于时间的随机性
+import hashlib  # 引入hashlib用于添加加密随机性
 from typing import List, Optional, Tuple, Dict, Any
 
 from .models import Participant, Prize, DrawResult
@@ -194,7 +196,20 @@ class LotteryEngine:
         available_prizes = self.get_available_prizes()
         if not available_prizes:
             return None
-        return random.choice(available_prizes)
+            
+        # 增强随机性：使用当前时间和奖品列表的哈希值作为种子
+        seed_str = f"{time.time()}_{','.join([p.name for p in available_prizes])}"
+        seed = int(hashlib.md5(seed_str.encode()).hexdigest(), 16) % 10000000
+        random.seed(seed)
+        
+        # 随机洗牌
+        shuffled_prizes = available_prizes.copy()
+        random.shuffle(shuffled_prizes)
+        
+        # 重置随机种子，以免影响后续操作
+        random.seed()
+        
+        return shuffled_prizes[0]
         
     def get_random_participant(self, allow_repeat: bool = False) -> Optional[Participant]:
         """
@@ -208,12 +223,24 @@ class LotteryEngine:
         """
         if allow_repeat:
             # 允许重复中奖，从所有参与者中选择
-            if not self.participants:
-                return None
-            return random.choice(self.participants)
+            available_participants = self.participants
         else:
             # 不允许重复中奖，从未中奖参与者中选择
             available_participants = self.get_available_participants()
-            if not available_participants:
-                return None
-            return random.choice(available_participants) 
+            
+        if not available_participants:
+            return None
+            
+        # 增强随机性：使用当前时间和参与者列表的哈希值作为种子
+        seed_str = f"{time.time()}_{','.join([p.name for p in available_participants])}"
+        seed = int(hashlib.md5(seed_str.encode()).hexdigest(), 16) % 10000000
+        random.seed(seed)
+        
+        # 随机洗牌
+        shuffled_participants = available_participants.copy()
+        random.shuffle(shuffled_participants)
+        
+        # 重置随机种子，以免影响后续操作
+        random.seed()
+        
+        return shuffled_participants[0] 

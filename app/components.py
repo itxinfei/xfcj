@@ -326,6 +326,55 @@ class DataTable(ttk.Frame):
                 
             self.tree.item(item_id, tags=tags)
 
+    def adjust_column_widths(self, max_width=None):
+        """
+        自动调整列宽以适应内容
+        
+        Args:
+            max_width: 列的最大宽度，默认为None（不限制）
+        """
+        # 如果表格中没有数据，不做处理
+        if not self.tree.get_children():
+            return
+            
+        # 获取所有列标识符
+        columns = self.tree.cget("columns")
+        
+        # 获取每一列的最大内容宽度
+        max_widths = {}
+        
+        # 先考虑列标题的宽度
+        for col in columns:
+            heading_text = self.tree.heading(col, "text")
+            max_widths[col] = len(heading_text) * 10 + 20  # 列标题宽度 + 额外空间
+        
+        # 遍历所有行和列，找出最大宽度
+        for item_id in self.tree.get_children():
+            values = self.tree.item(item_id, "values")
+            for i, value in enumerate(values):
+                if i < len(columns):  # 防止超出列数
+                    col = columns[i]
+                    # 将值转换为字符串并计算宽度
+                    text_width = len(str(value)) * 10 + 20  # 每个字符约10像素 + 额外空间
+                    max_widths[col] = max(max_widths[col], text_width)
+        
+        # 应用最大宽度到每一列
+        for col in columns:
+            width = max_widths[col]
+            # 如果指定了最大宽度，则限制不超过最大宽度
+            if max_width and width > max_width:
+                width = max_width
+                
+            # 获取列原本的最小宽度
+            min_width = int(self.tree.column(col, "minwidth"))
+            
+            # 确保不小于最小宽度
+            if width < min_width:
+                width = min_width
+                
+            # 设置列宽
+            self.tree.column(col, width=width)
+
 
 class Dialog(tk.Toplevel):
     """对话框基类"""

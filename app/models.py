@@ -125,7 +125,12 @@ class DrawResult:
         winner.prize_name = prize.name
         
         # 更新奖品剩余数量和获奖者列表
-        prize.remaining -= 1
+        # 确保不会减为负数
+        if prize.remaining > 0:
+            prize.remaining -= 1
+        else:
+            prize.remaining = 0
+            
         prize.winners.append(winner)
         
     def to_dict(self) -> Dict[str, Any]:

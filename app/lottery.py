@@ -8,7 +8,7 @@ import sys
 import random
 import shutil
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import ttk, messagebox, filedialog, colorchooser
 from typing import Dict, List, Any, Optional, Tuple
 from datetime import datetime
 import webbrowser
@@ -173,22 +173,15 @@ class LotteryApp:
         self.engine.results = results
         
     def setup_ui(self) -> None:
-        """设置UI"""
-        # 如果使用ttkbootstrap，设置样式
-        if BOOTSTRAP_AVAILABLE:
-            # 确保标签框架使用主题相关样式
-            style = ttk.Style()
-            # 强制设置为透明背景
-            style.configure("TLabelframe", background="")
-            style.configure("TLabelframe.Label", background="")
-            # 自定义一个透明背景样式
-            style.configure("Transparent.TLabelframe", background="")
-            style.configure("Transparent.TLabelframe.Label", background="")
-            # 所有Frame也设置为透明背景
-            style.configure("TFrame", background="")
+        """创建UI界面"""
+        # 设置窗口图标
+        # self.root.iconbitmap("assets/icon.ico")
         
         # 创建菜单栏
         self.create_menu()
+        
+        # 创建工具栏
+        self.create_toolbar()
         
         # 创建主框架
         self.main_frame = ttk.Frame(self.root, padding=10)
@@ -201,35 +194,55 @@ class LotteryApp:
         
         # 创建右侧面板
         self.right_panel = ttk.Frame(self.main_frame)
-        self.right_panel.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
+        self.right_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         
-        # 添加抽奖设置区域
-        self.create_lottery_settings()
+        # 创建选项卡控件
+        self.tab_control = ttk.Notebook(self.right_panel)
+        self.tab_control.pack(fill=tk.BOTH, expand=True)
         
-        # 添加参与者管理区域
+        # 创建抽奖选项卡
+        self.lottery_tab = ttk.Frame(self.tab_control)
+        self.tab_control.add(self.lottery_tab, text="  抽奖  ")
+        
+        # 创建点名选项卡
+        self.roll_tab = ttk.Frame(self.tab_control)
+        self.tab_control.add(self.roll_tab, text="  点名  ")
+        
+        # 创建结果选项卡
+        self.results_tab = ttk.Frame(self.tab_control)
+        self.tab_control.add(self.results_tab, text="  结果  ")
+        
+        # 创建抽奖标签页内容
+        self.create_lottery_tab_content(self.lottery_tab)
+        
+        # 创建点名标签页内容
+        self.create_roll_tab_content(self.roll_tab)
+        
+        # 创建结果标签页内容
+        self.create_results_tab_content(self.results_tab)
+        
+        # 创建参与者区域
         self.create_participants_section()
         
-        # 添加奖品管理区域
+        # 创建奖品区域
         self.create_prizes_section()
         
-        # 添加抽奖区域
-        self.create_lottery_section()
+        # 创建状态栏
+        self.status_bar = ttk.Frame(self.root)
+        self.status_bar.pack(fill=tk.X, side=tk.BOTTOM, pady=(5, 0))
         
-        # 添加状态栏
-        self.status_var = tk.StringVar(value="就绪")
-        self.status_bar = ttk.Label(
-            self.root,
-            textvariable=self.status_var,
-            relief=tk.SUNKEN,
-            anchor=tk.W
-        )
-        self.status_bar.pack(side=tk.BOTTOM, fill=tk.X)
+        self.status_label = ttk.Label(self.status_bar, text="就绪", anchor=tk.W)
+        self.status_label.pack(side=tk.LEFT, padx=5)
         
         # 更新状态信息
         self.update_status_info()
         
-        # 运行后调整所有元素的背景色
-        self.root.after(100, self.fix_all_backgrounds)
+        # 绑定F11快捷键用于切换全屏模式
+        self.root.bind("<F11>", lambda e: self.toggle_fullscreen())
+        self.root.bind("<Escape>", lambda e: self.exit_fullscreen() if hasattr(self, 'fullscreen_window') and self.fullscreen_window else None)
+        
+        # 应用保存的文本颜色设置
+        self.apply_text_colors()
 
     def fix_all_backgrounds(self):
         """强制所有窗口元素使用透明背景"""
@@ -251,109 +264,98 @@ class LotteryApp:
     
     def create_menu(self) -> None:
         """创建菜单栏"""
-        self.menubar = tk.Menu(self.root)
-        self.root.config(menu=self.menubar)
+        # 创建菜单栏
+        self.menu = tk.Menu(self.root)
+        self.root.config(menu=self.menu)
         
-        # 系统菜单
-        system_menu = tk.Menu(self.menubar, tearoff=0)
-        self.menubar.add_cascade(label="系统", menu=system_menu)
+        # 文件菜单
+        self.file_menu = tk.Menu(self.menu, tearoff=0)
+        self.file_menu.add_command(label="导入示例参与者", command=self.import_demo_participants)
+        self.file_menu.add_command(label="导入示例奖品", command=self.import_demo_prizes)
+        self.file_menu.add_separator()
+        self.file_menu.add_command(label="导出结果", command=self.export_results)
+        self.file_menu.add_separator()
+        self.file_menu.add_command(label="退出", command=self.on_exit)
+        self.menu.add_cascade(label="文件", menu=self.file_menu)
         
-        # 系统设置子菜单
-        settings_menu = tk.Menu(system_menu, tearoff=0)
-        system_menu.add_cascade(label="系统设置", menu=settings_menu)
-        settings_menu.add_command(label="软件设置", command=self.open_settings)
-        settings_menu.add_command(label="语言设置", command=self.change_language)
-        settings_menu.add_command(label="主题设置", command=self.change_theme)
-        
-        # Web服务子菜单
-        web_menu = tk.Menu(system_menu, tearoff=0)
-        system_menu.add_cascade(label="Web服务", menu=web_menu)
-        
-        # Web服务状态变量
-        self.web_server_var = tk.BooleanVar(value=False)
-        
-        # 添加Web服务选项
-        web_menu.add_checkbutton(
-            label="启动Web服务", 
-            command=self.toggle_web_server,
-            variable=self.web_server_var
-        )
-        web_menu.add_command(label="Web服务设置", command=self.open_web_settings)
-        web_menu.add_command(label="打开浏览器访问", command=self.open_web_browser)
-        
-        # 演示数据子菜单
-        demo_menu = tk.Menu(system_menu, tearoff=0)
-        system_menu.add_cascade(label="演示数据", menu=demo_menu)
-        demo_menu.add_command(label="导入示例参与者", command=self.import_demo_participants)
-        demo_menu.add_command(label="导入示例奖品", command=self.import_demo_prizes)
-        
-        system_menu.add_separator()
-        # 添加全屏模式选项
-        self.fullscreen_var = tk.BooleanVar(value=False)
-        system_menu.add_checkbutton(
-            label="全屏模式 (F11)", 
-            command=self.toggle_fullscreen,
-            variable=self.fullscreen_var
-        )
-        system_menu.add_separator()
-        system_menu.add_command(label="退出", command=self.on_exit)
-        
-        # 抽奖菜单
-        lottery_menu = tk.Menu(self.menubar, tearoff=0)
-        self.menubar.add_cascade(label="抽奖", menu=lottery_menu)
-        lottery_menu.add_command(label="开始抽奖", command=self.start_lottery)
-        lottery_menu.add_command(label="重置", command=self.reset_lottery)
-        lottery_menu.add_separator()
-        lottery_menu.add_command(label="导出结果", command=self.export_results)
-        
-        # 点名菜单
-        roll_menu = tk.Menu(self.menubar, tearoff=0)
-        self.menubar.add_cascade(label="点名", menu=roll_menu)
-        roll_menu.add_command(label="开始点名", command=self.start_roll)
-        roll_menu.add_command(label="重置", command=self.reset_roll)
-        
-        # 人员菜单
-        person_menu = tk.Menu(self.menubar, tearoff=0)
-        self.menubar.add_cascade(label="人员", menu=person_menu)
-        person_menu.add_command(label="添加人员", command=self.add_participant)
-        person_menu.add_command(label="导入人员", command=self.import_participants)
-        person_menu.add_command(label="导出人员", command=self.export_participants)
-        person_menu.add_separator()
-        person_menu.add_command(label="清空人员", command=self.clear_participants)
+        # 参与者菜单
+        self.participants_menu = tk.Menu(self.menu, tearoff=0)
+        self.participants_menu.add_command(label="添加参与者", command=self.add_participant)
+        self.participants_menu.add_command(label="导入参与者", command=self.import_participants)
+        self.participants_menu.add_command(label="导出参与者", command=self.export_participants)
+        self.participants_menu.add_separator()
+        self.participants_menu.add_command(label="清空参与者", command=self.clear_participants)
+        self.menu.add_cascade(label="参与者", menu=self.participants_menu)
         
         # 奖品菜单
-        prize_menu = tk.Menu(self.menubar, tearoff=0)
-        self.menubar.add_cascade(label="奖品", menu=prize_menu)
-        prize_menu.add_command(label="添加奖品", command=self.add_prize)
-        prize_menu.add_command(label="导入奖品", command=self.import_prizes)
-        prize_menu.add_command(label="导出奖品", command=self.export_prizes)
-        prize_menu.add_separator()
-        prize_menu.add_command(label="清空奖品", command=self.clear_prizes)
+        self.prizes_menu = tk.Menu(self.menu, tearoff=0)
+        self.prizes_menu.add_command(label="添加奖品", command=self.add_prize)
+        self.prizes_menu.add_command(label="导入奖品", command=self.import_prizes)
+        self.prizes_menu.add_command(label="导出奖品", command=self.export_prizes)
+        self.prizes_menu.add_separator()
+        self.prizes_menu.add_command(label="清空奖品", command=self.clear_prizes)
+        self.menu.add_cascade(label="奖品", menu=self.prizes_menu)
         
-        # 音乐菜单
-        music_menu = tk.Menu(self.menubar, tearoff=0)
-        self.menubar.add_cascade(label="音乐", menu=music_menu)
-        music_menu.add_command(label="播放音乐", command=lambda: self.play_music(from_lottery=False))
-        music_menu.add_command(label="停止音乐", command=self.stop_music)
-        music_menu.add_command(label="管理音乐", command=self.manage_music)
+        # 抽奖菜单
+        self.lottery_menu = tk.Menu(self.menu, tearoff=0)
+        self.lottery_menu.add_command(label="开始抽奖", command=self.start_lottery)
+        self.lottery_menu.add_command(label="重置抽奖", command=self.reset_lottery)
+        self.lottery_menu.add_separator()
+        self.lottery_menu.add_command(label="开始点名", command=self.start_roll)
+        self.lottery_menu.add_command(label="重置点名", command=self.reset_roll)
+        self.lottery_menu.add_separator()
+        self.lottery_menu.add_command(label="清空结果", command=self.clear_results)
+        self.menu.add_cascade(label="抽奖", menu=self.lottery_menu)
         
-        # 视频菜单
-        video_menu = tk.Menu(self.menubar, tearoff=0)
-        self.menubar.add_cascade(label="视频", menu=video_menu)
-        video_menu.add_command(label="播放视频", command=self.play_video)
-        video_menu.add_command(label="停止播放", command=self.stop_video)
-        video_menu.add_separator()
-        video_menu.add_command(label="视频管理", command=self.manage_video)
+        # 多媒体菜单
+        self.media_menu = tk.Menu(self.menu, tearoff=0)
+        self.media_menu.add_command(label="播放音乐", command=lambda: self.play_music(from_lottery=False))
+        self.media_menu.add_command(label="停止音乐", command=self.stop_music)
+        self.media_menu.add_command(label="音乐管理", command=self.manage_music)
+        self.media_menu.add_separator()
+        self.media_menu.add_command(label="播放视频", command=self.play_video)
+        self.media_menu.add_command(label="停止视频", command=self.stop_video)
+        self.media_menu.add_command(label="视频管理", command=self.manage_video)
+        self.menu.add_cascade(label="多媒体", menu=self.media_menu)
+        
+        # 设置菜单
+        self.settings_menu = tk.Menu(self.menu, tearoff=0)
+        self.settings_menu.add_command(label="一般设置", command=self.open_settings)
+        
+        # 语言子菜单
+        self.language_menu = tk.Menu(self.settings_menu, tearoff=0)
+        self.language_menu.add_command(label="简体中文", command=lambda: self.change_language("zh_CN"))
+        self.language_menu.add_command(label="English", command=lambda: self.change_language("en_US"))
+        self.settings_menu.add_cascade(label="语言", menu=self.language_menu)
+        
+        # 主题子菜单
+        self.theme_menu = tk.Menu(self.settings_menu, tearoff=0)
+        self.theme_menu.add_command(label="亮色主题", command=lambda: self.change_theme("light"))
+        self.theme_menu.add_command(label="深色主题", command=lambda: self.change_theme("dark"))
+        self.settings_menu.add_cascade(label="主题", menu=self.theme_menu)
+        
+        # Web服务器子菜单
+        self.web_menu = tk.Menu(self.settings_menu, tearoff=0)
+        self.web_menu.add_command(label="启动Web服务器", command=self.toggle_web_server)
+        self.web_menu.add_command(label="Web服务器设置", command=self.open_web_settings)
+        self.web_menu.add_command(label="在浏览器中打开", command=self.open_web_browser)
+        self.settings_menu.add_cascade(label="Web服务器", menu=self.web_menu)
+        
+        # 添加显示设置菜单
+        self.create_display_settings_menu()
+        
+        self.menu.add_cascade(label="设置", menu=self.settings_menu)
         
         # 帮助菜单
-        help_menu = tk.Menu(self.menubar, tearoff=0)
-        self.menubar.add_cascade(label="帮助", menu=help_menu)
-        help_menu.add_command(label="使用说明", command=self.show_help)
-        help_menu.add_command(label="购买激活码", command=self.purchase_license)
-        help_menu.add_command(label="激活软件", command=lambda: self.activate_license())
-        help_menu.add_separator()
-        help_menu.add_command(label="检查更新", command=self.check_update)
-        help_menu.add_command(label="关于", command=self.show_about)
+        self.help_menu = tk.Menu(self.menu, tearoff=0)
+        self.help_menu.add_command(label="查看帮助", command=self.show_help)
+        self.help_menu.add_command(label="检查更新", command=self.check_update)
+        self.help_menu.add_separator()
+        self.help_menu.add_command(label="购买授权", command=self.purchase_license)
+        self.help_menu.add_command(label="激活软件", command=self.activate_license)
+        self.help_menu.add_separator()
+        self.help_menu.add_command(label="关于", command=self.show_about)
+        self.menu.add_cascade(label="帮助", menu=self.help_menu)
         
     def create_lottery_settings(self) -> None:
         """创建抽奖设置区域"""
@@ -785,7 +787,7 @@ class LotteryApp:
         
         # 更新状态栏
         status_text = f"参与者: {p_count} | 奖品: {prize_count} | 许可证: {license_text}{web_status}"
-        self.status_var.set(status_text)
+        self.status_label.config(text=status_text)
         
     # 菜单命令方法
     def open_settings(self) -> None:
@@ -983,11 +985,6 @@ class LotteryApp:
         # 清空表格
         self.participants_table.clear()
         
-        # 调整列宽以显示完整内容 - 增加列宽
-        self.participants_table.tree.column("name", width=150, minwidth=120)
-        self.participants_table.tree.column("id", width=120, minwidth=100)
-        self.participants_table.tree.column("department", width=180, minwidth=150)
-        
         # 添加参与者数据
         for participant in self.engine.participants:
             # 设置标签
@@ -998,6 +995,9 @@ class LotteryApp:
                 [participant.name, participant.id, participant.department],
                 tags
             )
+            
+        # 自动调整列宽，确保所有内容可见
+        self.participants_table.adjust_column_widths(max_width=250)
         
     def import_participants(self) -> None:
         """导入参与者"""
@@ -1246,11 +1246,6 @@ class LotteryApp:
         # 清空表格
         self.prizes_table.clear()
         
-        # 调整列宽以显示完整内容
-        self.prizes_table.tree.column("name", width=160, minwidth=120)
-        self.prizes_table.tree.column("count", width=80, minwidth=60)
-        self.prizes_table.tree.column("remaining", width=80, minwidth=60)
-        
         # 添加奖品数据
         for prize in self.engine.prizes:
             self.prizes_table.insert([
@@ -1258,6 +1253,9 @@ class LotteryApp:
                 prize.count,
                 prize.remaining
             ])
+            
+        # 自动调整列宽，确保所有内容可见
+        self.prizes_table.adjust_column_widths(max_width=250)
         
     def import_prizes(self) -> None:
         """导入奖品"""
@@ -2301,10 +2299,6 @@ class LotteryApp:
         # 阻止自动大小调整
         display_bg.pack_propagate(False)
         
-        # 添加奖品图片显示标签
-        self.fs_image_label = ttk.Label(display_bg)
-        self.fs_image_label.pack(side=tk.TOP, pady=(10, 30))
-        
         # 显示标签 - 使用成员变量保存引用
         self.fullscreen_display_label = ttk.Label(
             display_bg,
@@ -3248,6 +3242,9 @@ class LotteryApp:
             timestamp = result.timestamp
             
             self.results_table.insert([prize_name, winner_name, winner_id, timestamp])
+            
+        # 自动调整列宽，确保所有内容可见
+        self.results_table.adjust_column_widths(max_width=250)
 
     def save_settings(self) -> None:
         """保存设置"""
@@ -3464,8 +3461,11 @@ class LotteryApp:
             current_participant.is_winner = True
             current_participant.prize_name = prize.name
             
-            # 减少奖品剩余数量
-            prize.remaining -= 1
+            # 减少奖品剩余数量，确保不为负数
+            if prize.remaining > 0:
+                prize.remaining -= 1
+            else:
+                prize.remaining = 0
             
             # 添加到结果列表
             self.engine.results.append(result)
@@ -3505,3 +3505,87 @@ class LotteryApp:
         # 停止背景音乐（如果需要）
         if not self.settings.get("keep_music_playing", False):
             self.stop_music()
+
+    def show_color_selector(self, for_lottery=True):
+        """
+        显示颜色选择器，用于更改抽奖或点名文本颜色
+        
+        Args:
+            for_lottery: 是否为抽奖文本颜色(True)或点名文本颜色(False)
+        """
+        from tkinter import colorchooser
+        
+        # 获取当前颜色
+        current_color = self.lottery_display_label.cget("foreground") if for_lottery else self.roll_display_label.cget("foreground")
+        if not current_color or current_color == "":
+            current_color = "#000000"  # 默认黑色
+            
+        # 显示颜色选择对话框
+        color = colorchooser.askcolor(
+            title="选择文本颜色", 
+            initialcolor=current_color
+        )
+        
+        # 如果用户选择了颜色
+        if color and color[1]:
+            selected_color = color[1]
+            
+            if for_lottery:
+                # 更新抽奖文本颜色
+                self.lottery_display_label.configure(foreground=selected_color)
+                # 保存到设置中
+                self.settings["lottery_text_color"] = selected_color
+            else:
+                # 更新点名文本颜色
+                self.roll_display_label.configure(foreground=selected_color)
+                # 保存到设置中
+                self.settings["roll_text_color"] = selected_color
+                
+            # 保存设置
+            self.save_settings()
+            
+            # 提示用户
+            messagebox.showinfo("颜色已更改", f"{'抽奖' if for_lottery else '点名'}文本颜色已更改为 {selected_color}")
+    
+    def create_display_settings_menu(self):
+        """创建显示设置菜单项"""
+        # 创建显示设置菜单
+        display_menu = tk.Menu(self.menu, tearoff=0)
+        
+        # 添加显示设置菜单项
+        display_menu.add_command(label="抽奖文本颜色", command=lambda: self.show_color_selector(True))
+        display_menu.add_command(label="点名文本颜色", command=lambda: self.show_color_selector(False))
+        display_menu.add_separator()
+        display_menu.add_command(label="重置文本颜色", command=self.reset_text_colors)
+        
+        # 添加到设置菜单
+        self.settings_menu.add_cascade(label="显示设置", menu=display_menu)
+        
+    def reset_text_colors(self):
+        """重置文本颜色为默认"""
+        default_color = "#000000"  # 默认黑色
+        
+        # 更新抽奖文本颜色
+        self.lottery_display_label.configure(foreground=default_color)
+        # 更新点名文本颜色
+        self.roll_display_label.configure(foreground=default_color)
+        
+        # 保存到设置中
+        self.settings["lottery_text_color"] = default_color
+        self.settings["roll_text_color"] = default_color
+        
+        # 保存设置
+        self.save_settings()
+        
+        # 提示用户
+        messagebox.showinfo("颜色已重置", "文本颜色已重置为默认")
+        
+    def apply_text_colors(self):
+        """应用保存的文本颜色设置"""
+        # 应用抽奖文本颜色
+        lottery_color = self.settings.get("lottery_text_color", "#000000")
+        self.lottery_display_label.configure(foreground=lottery_color)
+        
+        # 应用点名文本颜色
+        roll_color = self.settings.get("roll_text_color", "#000000")
+        self.roll_display_label.configure(foreground=roll_color)
