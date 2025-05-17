@@ -6,14 +6,12 @@ import csv
 import os
 import sys
 import random
-import shutil
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, colorchooser
 from typing import Dict, List, Any, Optional, Tuple
 from datetime import datetime
-import webbrowser
+import webbrowser # 暂时注释，确认是否只用于音视频
 import time
-import subprocess
 import logging
 
 # 检查平台
@@ -32,12 +30,12 @@ except ImportError:
     BOOTSTRAP_AVAILABLE = False
 
 # 尝试导入pygame
-try:
-    import pygame
-    pygame.mixer.init()
-    PYGAME_AVAILABLE = True
-except (ImportError, pygame.error):
-    PYGAME_AVAILABLE = False
+# try:
+#     import pygame
+#     pygame.mixer.init()
+#     PYGAME_AVAILABLE = True
+# except (ImportError, pygame.error):
+#     PYGAME_AVAILABLE = False
 
 # 尝试导入pandas
 try:
@@ -56,7 +54,7 @@ except ImportError:
 # 导入自定义模块
 from .engine import LotteryEngine
 from .models import Participant, Prize, DrawResult, DataManager, House, HouseBuyer
-from .utils import FileHandler, get_logger, AudioPlayer
+from .utils import FileHandler, get_logger # AudioPlayer移除
 from .components import DataTable, FormDialog, MessageDialog, ConfirmDialog, ScrollableFrame
 from .license import LicenseManager
 
@@ -95,22 +93,17 @@ class LotteryApp:
         self.web_server_active = tk.BooleanVar(value=False)
         self.web_server_available = False
         
-        # 初始化音乐播放相关变量
-        self.is_music_playing = False
-        self.current_music = None
-        self.music_files = []
-        
         # 初始化动画速度变量
         self.animation_speed = tk.DoubleVar(value=10.0)
         
         # 初始化pygame
-        try:
-            pygame.mixer.init()
-        except Exception as e:
-            print(f"初始化音频系统失败: {e}")
+        # try:
+        #     pygame.mixer.init()
+        # except Exception as e:
+        #     print(f"初始化音频系统失败: {e}")
         
         # 加载音乐文件
-        self.load_music_files()
+        # self.load_music_files()
         
         # 创建菜单变量
         self.fullscreen_var = tk.BooleanVar(value=False)
@@ -121,7 +114,7 @@ class LotteryApp:
         self.save_screenshot_var = tk.BooleanVar(value=False)
         
         # 创建音频播放器
-        self.audio_player = AudioPlayer()
+        # self.audio_player = AudioPlayer()
         
         # 创建Web服务器
         try:
@@ -169,8 +162,8 @@ class LotteryApp:
         """加载数据"""
         # 确保目录存在
         os.makedirs("data", exist_ok=True)
-        os.makedirs("music", exist_ok=True)
-        os.makedirs("sounds", exist_ok=True)
+        # os.makedirs("music", exist_ok=True) # 移除music目录创建
+        # os.makedirs("sounds", exist_ok=True) # 移除sounds目录创建
         
         try:
             # 加载参与者
@@ -457,28 +450,6 @@ class LotteryApp:
             theme_menu.add_command(label="蓝色(Bootstrap)", command=lambda: self.change_theme("flatly"))
             theme_menu.add_command(label="深蓝(Bootstrap)", command=lambda: self.change_theme("superhero"))
             theme_menu.add_command(label="炫酷(Bootstrap)", command=lambda: self.change_theme("vapor"))
-        
-        # 多媒体菜单
-        media_menu = tk.Menu(self.menu, tearoff=0)
-        self.menu.add_cascade(label="多媒体", menu=media_menu)
-        
-        # 音乐子菜单
-        music_menu = tk.Menu(media_menu, tearoff=0)
-        media_menu.add_cascade(label="音乐", menu=music_menu)
-        music_menu.add_command(label="播放背景音乐", command=lambda: self.play_music(from_lottery=False))
-        music_menu.add_command(label="停止音乐", command=self.stop_music)
-        music_menu.add_command(label="下一首", command=self.play_next_music)
-        music_menu.add_command(label="上一首", command=self.play_prev_music)
-        music_menu.add_separator()
-        music_menu.add_command(label="管理音乐文件", command=self.manage_music)
-        
-        # 视频子菜单
-        video_menu = tk.Menu(media_menu, tearoff=0)
-        media_menu.add_cascade(label="视频", menu=video_menu)
-        video_menu.add_command(label="播放视频", command=self.play_video)
-        video_menu.add_command(label="停止视频", command=self.stop_video)
-        video_menu.add_separator()
-        video_menu.add_command(label="管理视频文件", command=self.manage_video)
         
         # 设置菜单
         settings_menu = tk.Menu(self.menu, tearoff=0)
@@ -1017,14 +988,8 @@ class LotteryApp:
             if web_url:
                 web_status = f" | Web服务: {web_url}"
         
-        # 音乐状态
-        music_status = ""
-        if self.is_music_playing and self.current_music:
-            music_name = os.path.basename(self.current_music)
-            music_status = f" | 正在播放: {music_name}"
-        
         # 更新状态栏
-        status_text = f"参与者: {p_count} | 奖品: {prize_count} | 许可证: {license_text}{web_status}{music_status}"
+        status_text = f"参与者: {p_count} | 奖品: {prize_count} | 许可证: {license_text}{web_status}"
         self.status_var.set(status_text)
         
     # 菜单命令方法
@@ -1733,9 +1698,6 @@ class LotteryApp:
             self.stop_lottery()
             return
             
-        # 播放音乐
-        self.play_music(from_lottery=True)
-        
         # 开始动画
         self.animate_lottery(prize_obj)
         
@@ -1755,9 +1717,6 @@ class LotteryApp:
         # 设置点名状态
         self.is_drawing = True
         self.roll_button.config(text="停止")
-        
-        # 播放音乐
-        self.play_music(from_lottery=True)
         
         # 开始动画
         self.animate_roll()
@@ -1792,9 +1751,6 @@ class LotteryApp:
         # 设置抽签状态
         self.is_drawing = True
         self.house_lottery_btn.config(text="停止")
-        
-        # 播放音乐
-        self.play_music(from_lottery=True)
         
         # 开始动画
         self.animate_house_lottery()
@@ -1933,506 +1889,19 @@ class LotteryApp:
             
     # 视频相关方法
     def play_video(self) -> None:
-        """播放视频"""
-        # 视频目录
-        video_dir = "videos"
-        if not os.path.exists(video_dir):
-            os.makedirs(video_dir, exist_ok=True)
-            
-        # 获取视频文件
-        video_files = []
-        for file in os.listdir(video_dir):
-            if file.endswith((".mp4", ".avi", ".mkv", ".mov", ".flv", ".wmv")) and not file.startswith("."):
-                video_files.append(os.path.join(video_dir, file))
-                
-        if not video_files:
-            messagebox.showinfo("提示", "未找到可播放的视频文件，请先添加视频！")
-            self.manage_video()
-            return
-            
-        # 创建视频播放器窗口
-        video_window = tk.Toplevel(self.root)
-        video_window.title("视频播放选择")
-        video_window.geometry("800x600")
-        video_window.resizable(True, True)
-        video_window.transient(self.root)  # 设置为模态对话框
-        
-        # 居中显示
-        self.center_window(video_window)
-        
-        # 创建主框架
-        main_frame = ttk.Frame(video_window, padding=20)
-        main_frame.pack(fill=tk.BOTH, expand=True)
-        
-        # 创建标题
-        title_label = ttk.Label(
-            main_frame,
-            text="选择要播放的视频",
-            font=("Microsoft YaHei UI", 16, "bold"),
-            anchor="center"
-        )
-        title_label.pack(pady=(0, 20))
-        
-        # 创建列表框显示视频
-        listbox_frame = ttk.Frame(main_frame)
-        listbox_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        
-        # 视频列表标签
-        list_label = ttk.Label(
-            listbox_frame,
-            text="可用视频文件:",
-            font=("Microsoft YaHei UI", 12)
-        )
-        list_label.pack(anchor=tk.W, pady=(0, 10))
-        
-        # 创建表格显示视频文件
-        columns = ("文件名", "大小", "修改时间")
-        video_tree = ttk.Treeview(
-            listbox_frame,
-            columns=columns,
-            show="headings",
-            height=12
-        )
-        
-        # 设置列宽和对齐方式
-        video_tree.heading("文件名", text="文件名")
-        video_tree.heading("大小", text="大小")
-        video_tree.heading("修改时间", text="修改时间")
-        
-        video_tree.column("文件名", width=300, anchor="w")
-        video_tree.column("大小", width=100, anchor="center")
-        video_tree.column("修改时间", width=180, anchor="center")
-        
-        # 添加滚动条
-        scrollbar = ttk.Scrollbar(listbox_frame, orient=tk.VERTICAL, command=video_tree.yview)
-        video_tree.config(yscrollcommand=scrollbar.set)
-        
-        # 放置表格和滚动条
-        video_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        
-        # 添加视频文件到表格
-        file_data = []
-        for file_path in video_files:
-            file_name = os.path.basename(file_path)
-            # 获取文件大小
-            try:
-                file_size = os.path.getsize(file_path)
-                if file_size < 1024:
-                    size_str = f"{file_size} B"
-                elif file_size < 1024 * 1024:
-                    size_str = f"{file_size/1024:.1f} KB"
-                elif file_size < 1024 * 1024 * 1024:
-                    size_str = f"{file_size/(1024*1024):.1f} MB"
-                else:
-                    size_str = f"{file_size/(1024*1024*1024):.2f} GB"
-            except:
-                size_str = "未知"
-                
-            # 获取修改时间
-            try:
-                mod_time = os.path.getmtime(file_path)
-                time_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(mod_time))
-            except:
-                time_str = "未知"
-                
-            file_data.append((file_path, file_name, size_str, time_str))
-            video_tree.insert("", tk.END, values=(file_name, size_str, time_str))
-        
-        # 如果有视频文件，默认选中第一个
-        if file_data:
-            video_tree.selection_set(video_tree.get_children()[0])
-            
-        # 预览区域
-        preview_frame = ttk.LabelFrame(main_frame, text="视频信息")
-        preview_frame.pack(fill=tk.X, pady=15, padx=10)
-        
-        preview_info = ttk.Label(
-            preview_frame,
-            text="选择视频以查看详细信息",
-            font=("Microsoft YaHei UI", 11),
-            padding=15
-        )
-        preview_info.pack(fill=tk.X)
-        
-        # 更新预览信息
-        def update_preview(event=None):
-            selected = video_tree.selection()
-            if not selected:
-                preview_info.config(text="选择视频以查看详细信息")
-                return
-                
-            item = video_tree.item(selected[0])
-            file_name = item["values"][0]
-            size = item["values"][1]
-            mod_time = item["values"][2]
-            
-            # 查找完整路径
-            file_path = None
-            for data in file_data:
-                if data[1] == file_name:
-                    file_path = data[0]
-                    break
-                    
-            if file_path:
-                # 获取文件扩展名
-                extension = os.path.splitext(file_path)[1].lower()
-                preview_info.config(
-                    text=f"文件名: {file_name}\n"
-                         f"文件大小: {size}\n"
-                         f"修改时间: {mod_time}\n"
-                         f"文件类型: {extension[1:].upper()} 视频文件"
-                )
-            else:
-                preview_info.config(text="无法获取文件信息")
-        
-        # 绑定选择事件
-        video_tree.bind("<<TreeviewSelect>>", update_preview)
-        
-        # 按钮区域
-        button_frame = ttk.Frame(main_frame)
-        button_frame.pack(fill=tk.X, pady=20)
-        
-        # 播放选中视频
-        def play_selected():
-            selected = video_tree.selection()
-            if not selected:
-                messagebox.showinfo("提示", "请先选择要播放的视频")
-                return
-                
-            # 获取选中的视频文件名
-            item = video_tree.item(selected[0])
-            file_name = item["values"][0]
-            
-            # 查找完整路径
-            file_path = None
-            for data in file_data:
-                if data[1] == file_name:
-                    file_path = data[0]
-                    break
-                    
-            if not file_path:
-                messagebox.showerror("错误", "无法获取视频文件路径")
-                return
-                
-            # 关闭选择窗口
-            video_window.destroy()
-            
-            # 播放视频
-            try:
-                # 使用系统默认播放器播放
-                if sys.platform.startswith('win'):
-                    os.startfile(file_path)
-                else:
-                    # Linux或Mac系统
-                    if sys.platform == "darwin":  # macOS
-                        subprocess.call(["open", file_path])
-                    else:  # linux
-                        subprocess.call(["xdg-open", file_path])
-                        
-                messagebox.showinfo("视频播放", "视频正在使用系统默认播放器播放，请在播放完毕后关闭播放器窗口。")
-            except Exception as e:
-                messagebox.showerror("播放失败", f"无法播放视频: {e}")
-        
-        # 添加播放按钮
-        play_button = ttk.Button(
-            button_frame,
-            text="播放选中视频",
-            command=play_selected,
-            padding=10
-        )
-        play_button.pack(side=tk.LEFT, padx=(0, 10))
-        
-        # 管理视频按钮
-        manage_button = ttk.Button(
-            button_frame,
-            text="管理视频",
-            command=lambda: [video_window.destroy(), self.manage_video()],
-            padding=10
-        )
-        manage_button.pack(side=tk.LEFT, padx=(0, 10))
-        
-        # 关闭按钮
-        close_button = ttk.Button(
-            button_frame,
-            text="关闭",
-            command=video_window.destroy,
-            padding=10
-        )
-        close_button.pack(side=tk.RIGHT)
-        
-        # 提示用户如何使用VLC
-        vlc_frame = ttk.Frame(main_frame)
-        vlc_frame.pack(fill=tk.X, padx=10, pady=(0, 10))
-        
-        vlc_label = ttk.Label(
-            vlc_frame,
-            text="提示：要获得更好的视频播放体验，建议安装VLC播放器，它可以播放几乎所有视频格式。",
-            wraplength=780,
-            justify="center",
-            font=("Microsoft YaHei UI", 10)
-        )
-        vlc_label.pack(pady=5)
-        
-        # 下载VLC按钮
-        def open_vlc_website():
-            webbrowser.open("https://www.videolan.org/vlc/")
-        
-        vlc_button = ttk.Button(
-            vlc_frame,
-            text="下载VLC播放器",
-            command=open_vlc_website,
-            padding=5
-        )
-        vlc_button.pack()
-        
-        # 设置双击播放
-        video_tree.bind("<Double-1>", lambda e: play_selected())
-    
+        """播放视频 (功能已移除)"""
+        messagebox.showinfo("功能移除", "视频播放功能已被移除。")
+        pass
+
     def stop_video(self) -> None:
-        """停止播放视频"""
-        # 由于我们使用系统播放器，不能直接控制它
-        messagebox.showinfo("提示", "请手动关闭视频播放窗口来停止播放。")
-    
+        """停止播放视频 (功能已移除)"""
+        messagebox.showinfo("功能移除", "视频播放功能已被移除。")
+        pass
+
     def manage_video(self) -> None:
-        """视频管理"""
-        # 创建视频管理对话框
-        video_dialog = tk.Toplevel(self.root)
-        video_dialog.title("视频管理")
-        video_dialog.geometry("800x600")
-        video_dialog.minsize(800, 600)
-        video_dialog.resizable(True, True)
-        video_dialog.transient(self.root)  # 设置为模态对话框
-        video_dialog.grab_set()  # 阻止与其他窗口交互
-        
-        # 居中显示
-        self.center_window(video_dialog)
-        
-        # 创建主框架
-        main_frame = ttk.Frame(video_dialog, padding=20)  # 增加内边距
-        main_frame.pack(fill=tk.BOTH, expand=True)
-        
-        # 创建标签框架
-        video_frame = ttk.LabelFrame(main_frame, text="视频文件列表")
-        video_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 20))  # 增加间距
-        
-        # 创建列表框
-        video_listbox = tk.Listbox(video_frame, selectmode=tk.SINGLE, height=18, font=("Microsoft YaHei UI", 11))  # 增加高度和字体大小
-        video_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=15, pady=15)  # 增加内边距
-        
-        # 添加滚动条
-        scrollbar = ttk.Scrollbar(video_frame, orient=tk.VERTICAL, command=video_listbox.yview)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y, pady=15)
-        video_listbox.config(yscrollcommand=scrollbar.set)
-        
-        # 加载视频文件列表
-        video_dir = "videos"
-        if not os.path.exists(video_dir):
-            os.makedirs(video_dir, exist_ok=True)
-        
-        # 获取视频文件
-        video_files = []
-        for file in os.listdir(video_dir):
-            if file.endswith((".mp4", ".avi", ".mkv", ".mov", ".flv", ".wmv")) and not file.startswith("."):
-                video_files.append(file)
-        
-        # 按字母排序
-        video_files.sort()
-        
-        # 显示视频文件
-        for file in video_files:
-            video_listbox.insert(tk.END, file)
-        
-        # 创建视频信息框架
-        info_frame = ttk.Frame(main_frame)
-        info_frame.pack(fill=tk.X, pady=(0, 15))
-        
-        # 显示视频数量信息
-        video_count_var = tk.StringVar(value=f"共 {len(video_files)} 个视频文件")
-        video_count_label = ttk.Label(info_frame, textvariable=video_count_var, font=("Microsoft YaHei UI", 11))
-        video_count_label.pack(side=tk.LEFT, padx=5)
-        
-        # 显示选中视频信息的变量
-        selected_video_info = tk.StringVar(value="未选择视频")
-        selected_info_label = ttk.Label(info_frame, textvariable=selected_video_info, font=("Microsoft YaHei UI", 11))
-        selected_info_label.pack(side=tk.RIGHT, padx=5)
-        
-        # 添加视频功能
-        def add_video():
-            # 获取视频文件
-            file_path = filedialog.askopenfilename(
-                title="选择视频文件",
-                filetypes=[("视频文件", "*.mp4 *.avi *.mkv *.mov *.flv *.wmv"), ("所有文件", "*.*")]
-            )
-            
-            if not file_path:
-                return
-            
-            # 获取文件名
-            file_name = os.path.basename(file_path)
-            
-            # 复制文件到视频目录
-            target_path = os.path.join(video_dir, file_name)
-            try:
-                shutil.copy2(file_path, target_path)
-                
-                # 更新列表
-                video_listbox.insert(tk.END, file_name)
-                video_files.append(file_name)
-                video_count_var.set(f"共 {len(video_files)} 个视频文件")
-                messagebox.showinfo("添加成功", f"视频文件 {file_name} 添加成功")
-            except Exception as e:
-                messagebox.showerror("添加失败", f"添加视频文件失败: {e}")
-        
-        # 删除视频功能
-        def delete_video():
-            # 获取选中的视频文件
-            selected = video_listbox.curselection()
-            if not selected:
-                messagebox.showinfo("提示", "请先选择要删除的视频文件")
-                return
-            
-            # 获取文件名
-            file_name = video_listbox.get(selected[0])
-            
-            # 确认删除
-            if not messagebox.askyesno("确认删除", f"确定要删除视频文件 {file_name} 吗？"):
-                return
-            
-            # 删除文件
-            file_path = os.path.join(video_dir, file_name)
-            try:
-                os.remove(file_path)
-                
-                # 更新列表
-                video_listbox.delete(selected[0])
-                if file_name in video_files:
-                    video_files.remove(file_name)
-                video_count_var.set(f"共 {len(video_files)} 个视频文件")
-                selected_video_info.set("未选择视频")
-                messagebox.showinfo("删除成功", f"视频文件 {file_name} 删除成功")
-            except Exception as e:
-                messagebox.showerror("删除失败", f"删除视频文件失败: {e}")
-        
-        # 播放选中视频
-        def play_selected_video():
-            # 获取选中的视频文件
-            selected = video_listbox.curselection()
-            if not selected:
-                messagebox.showinfo("提示", "请先选择要播放的视频文件")
-                return
-            
-            # 获取文件名
-            file_name = video_listbox.get(selected[0])
-            
-            # 播放视频
-            file_path = os.path.join(video_dir, file_name)
-            try:
-                # 使用系统默认播放器播放
-                if sys.platform.startswith('win'):
-                    os.startfile(file_path)
-                else:
-                    # Linux或Mac系统
-                    if sys.platform == "darwin":  # macOS
-                        subprocess.call(["open", file_path])
-                    else:  # linux
-                        subprocess.call(["xdg-open", file_path])
-                        
-                messagebox.showinfo("视频播放", "视频正在使用系统默认播放器播放，请在播放完毕后关闭播放器窗口。")
-                video_dialog.focus_set()  # 将焦点设回视频管理窗口
-            except Exception as e:
-                messagebox.showerror("播放失败", f"无法播放视频: {e}")
-        
-        # 获取视频文件信息
-        def get_video_info():
-            # 获取选中的视频文件
-            selected = video_listbox.curselection()
-            if not selected:
-                selected_video_info.set("未选择视频")
-                return
-            
-            # 获取文件名
-            file_name = video_listbox.get(selected[0])
-            
-            # 获取文件信息
-            file_path = os.path.join(video_dir, file_name)
-            try:
-                # 获取文件大小
-                file_size = os.path.getsize(file_path)
-                if file_size < 1024:
-                    size_str = f"{file_size} B"
-                elif file_size < 1024 * 1024:
-                    size_str = f"{file_size/1024:.1f} KB"
-                elif file_size < 1024 * 1024 * 1024:
-                    size_str = f"{file_size/(1024*1024):.1f} MB"
-                else:
-                    size_str = f"{file_size/(1024*1024*1024):.2f} GB"
-                
-                # 获取修改时间
-                mtime = os.path.getmtime(file_path)
-                mtime_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(mtime))
-                
-                # 更新信息显示
-                selected_video_info.set(f"{file_name} ({size_str}) - {mtime_str}")
-            except Exception as e:
-                selected_video_info.set(f"获取信息失败: {e}")
-        
-        # 绑定选择事件
-        video_listbox.bind("<<ListboxSelect>>", lambda e: get_video_info())
-        
-        # 创建按钮框架
-        button_frame = ttk.Frame(main_frame)
-        button_frame.pack(fill=tk.X, pady=15)
-        
-        # 添加按钮 - 使用更大尺寸的按钮
-        button_padding = 10
-        
-        if BOOTSTRAP_AVAILABLE:
-            ttk.Button(button_frame, text="添加视频", command=add_video, bootstyle="primary", padding=button_padding).pack(side=tk.LEFT, padx=10)
-            ttk.Button(button_frame, text="删除视频", command=delete_video, bootstyle="danger", padding=button_padding).pack(side=tk.LEFT, padx=10)
-            ttk.Button(button_frame, text="播放视频", command=play_selected_video, bootstyle="success", padding=button_padding).pack(side=tk.LEFT, padx=10)
-        else:
-            ttk.Button(button_frame, text="添加视频", command=add_video).pack(side=tk.LEFT, padx=10)
-            ttk.Button(button_frame, text="删除视频", command=delete_video).pack(side=tk.LEFT, padx=10)
-            ttk.Button(button_frame, text="播放视频", command=play_selected_video).pack(side=tk.LEFT, padx=10)
-        
-        # 创建说明文本框架
-        help_frame = ttk.LabelFrame(main_frame, text="使用说明")
-        help_frame.pack(fill=tk.X, expand=False, pady=(0, 15))
-        
-        # 说明文本
-        help_text = (
-            "使用说明：\n"
-            "1. 添加视频：添加本地视频文件到程序，支持MP4、AVI、MKV等常见格式\n"
-            "2. 删除视频：从程序中删除选中的视频文件\n"
-            "3. 播放视频：使用系统默认播放器播放选中的视频\n"
-            "4. 视频播放器会在单独的窗口中打开，关闭播放器窗口即可停止播放\n"
-            "5. 建议视频分辨率不超过1080p，以确保流畅播放"
-        )
-        
-        # 使用更宽松的布局，使文本完全显示
-        help_label = ttk.Label(help_frame, text=help_text, justify=tk.LEFT, font=("Microsoft YaHei UI", 11))
-        help_label.pack(fill=tk.X, padx=15, pady=15)
-        
-        # 创建关闭按钮框架
-        close_frame = ttk.Frame(main_frame)
-        close_frame.pack(fill=tk.X, pady=(0, 10))
-        
-        # 关闭按钮
-        if BOOTSTRAP_AVAILABLE:
-            ttk.Button(
-                close_frame,
-                text="关闭",
-                command=video_dialog.destroy,
-                bootstyle="secondary",
-                padding=button_padding
-            ).pack(side=tk.RIGHT)
-        else:
-            ttk.Button(
-                close_frame,
-                text="关闭",
-                command=video_dialog.destroy
-            ).pack(side=tk.RIGHT)
+        """视频管理 (功能已移除)"""
+        messagebox.showinfo("功能移除", "视频管理功能已被移除。")
+        pass
 
     # Web服务相关方法
     def toggle_web_server(self) -> None:
@@ -3113,337 +2582,63 @@ class LotteryApp:
 
     # 音乐相关方法
     def play_music(self, from_lottery=False) -> None:
-        """播放音乐"""
-        if not hasattr(self, 'music_files') or not self.music_files:
-            self.load_music_files()
-            if not self.music_files:
-                if not from_lottery:
-                    messagebox.showwarning("提示", "没有找到音乐文件，请先添加音乐")
-                    self.manage_music()
-                else:
-                    # 从抽奖/点名调用时，不打开音乐管理对话框，只显示状态信息
-                    if hasattr(self, 'music_status_var'):
-                        self.music_status_var.set("音乐: 无可用音乐")
-                return
-        
-        if not hasattr(self, 'current_music_index'):
-            self.current_music_index = 0
-        
-        if not hasattr(self, 'current_music'):
-            self.current_music = self.music_files[self.current_music_index]
-        
-        try:
-            if not hasattr(self, 'pygame_mixer_init'):
-                pygame.mixer.init()
-                self.pygame_mixer_init = True
-            
-            if pygame.mixer.music.get_busy():
-                pygame.mixer.music.stop()
-            
-            pygame.mixer.music.load(self.current_music)
-            pygame.mixer.music.play(-1 if from_lottery else 0)  # -1表示循环播放
-            self.is_music_playing = True
-            
-            # 更新按钮状态
-            if hasattr(self, 'music_btn'):
-                self.music_btn.configure(state=tk.DISABLED)
-            if hasattr(self, 'stop_music_btn'):
-                self.stop_music_btn.configure(state=tk.NORMAL)
-            
-            # 更新音乐状态显示
-            if hasattr(self, 'music_status_var'):
-                music_name = os.path.basename(self.current_music)
-                self.music_status_var.set(f"音乐: {music_name}")
-            
-        except Exception as e:
-            messagebox.showerror("错误", f"播放音乐时出错：{str(e)}")
-            self.stop_music()
-    
+        """播放音乐 (功能已移除)"""
+        # messagebox.showinfo("功能移除", "音乐播放功能已被移除。") # Potentially annoying if called automatically
+        pass
+
     def stop_music(self) -> None:
-        """停止播放音乐"""
-        try:
-            if hasattr(self, 'pygame_mixer_init') and pygame.mixer.get_init():
-                pygame.mixer.music.stop()
-            self.is_music_playing = False
-            
-            # 更新按钮状态
-            if hasattr(self, 'music_btn'):
-                self.music_btn.configure(state=tk.NORMAL)
-            if hasattr(self, 'stop_music_btn'):
-                self.stop_music_btn.configure(state=tk.DISABLED)
-            
-            # 更新音乐状态显示
-            if hasattr(self, 'music_status_var'):
-                self.music_status_var.set("音乐: 未播放")
-                
-        except Exception as e:
-            messagebox.showerror("错误", f"停止音乐时出错：{str(e)}")
-    
+        """停止播放音乐 (功能已移除)"""
+        pass
+
     def play_next_music(self) -> None:
-        """播放下一首音乐"""
-        if not hasattr(self, 'music_files') or not self.music_files:
-            return
-        
-        if not hasattr(self, 'current_music_index'):
-            self.current_music_index = 0
-        else:
-            self.current_music_index = (self.current_music_index + 1) % len(self.music_files)
-        
-        self.current_music = self.music_files[self.current_music_index]
-        was_playing = self.is_music_playing
-        self.stop_music()
-        if was_playing:
-            self.play_music()
-    
+        """播放下一首音乐 (功能已移除)"""
+        pass
+
     def play_prev_music(self) -> None:
-        """播放上一首音乐"""
-        if not hasattr(self, 'music_files') or not self.music_files:
-            return
-        
-        if not hasattr(self, 'current_music_index'):
-            self.current_music_index = 0
-        else:
-            self.current_music_index = (self.current_music_index - 1) % len(self.music_files)
-        
-        self.current_music = self.music_files[self.current_music_index]
-        was_playing = self.is_music_playing
-        self.stop_music()
-        if was_playing:
-            self.play_music()
-    
+        """播放上一首音乐 (功能已移除)"""
+        pass
+
     def load_music_files(self) -> None:
-        """加载音乐文件列表"""
-        if not hasattr(self, 'music_files'):
+        """加载音乐文件列表 (功能已移除)"""
+        if hasattr(self, 'music_files'): # Keep self.music_files as an empty list if it exists
             self.music_files = []
-        
-        music_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "music")
-        if not os.path.exists(music_dir):
-            os.makedirs(music_dir)
-        
-        # 支持的音乐文件格式
-        music_extensions = ('.mp3', '.wav', '.ogg')
-        
-        # 获取所有音乐文件
-        self.music_files = [
-            os.path.join(music_dir, f) 
-            for f in os.listdir(music_dir) 
-            if f.lower().endswith(music_extensions)
-        ]
-        
-        # 按文件名排序
-        self.music_files.sort()
-    
+        pass
+
     def manage_music(self) -> None:
-        """管理音乐文件"""
-        # 创建对话框
-        dialog = tk.Toplevel(self.root)
-        dialog.title("音乐管理")
-        dialog.geometry("600x400")
-        self.center_window(dialog)
-        
-        # 创建主框架
-        main_frame = ttk.Frame(dialog, padding=10)
-        main_frame.pack(fill=tk.BOTH, expand=True)
-        
-        # 创建列表框和滚动条
-        list_frame = ttk.Frame(main_frame)
-        list_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
-        
-        scrollbar = ttk.Scrollbar(list_frame)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        
-        self.music_listbox = tk.Listbox(
-            list_frame,
-            selectmode=tk.SINGLE,
-            yscrollcommand=scrollbar.set
-        )
-        self.music_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        
-        scrollbar.config(command=self.music_listbox.yview)
-        
-        # 刷新音乐列表
-        self.load_music_files()
-        for music_file in self.music_files:
-            self.music_listbox.insert(tk.END, os.path.basename(music_file))
-        
-        # 创建按钮框架
-        btn_frame = ttk.Frame(main_frame)
-        btn_frame.pack(fill=tk.X, pady=(0, 10))
-        
-        # 添加按钮
-        add_btn = ttk.Button(
-            btn_frame,
-            text="添加",
-            command=self.add_music,
-            width=10
-        )
-        add_btn.pack(side=tk.LEFT, padx=5)
-        
-        remove_btn = ttk.Button(
-            btn_frame,
-            text="删除",
-            command=self.remove_music,
-            width=10
-        )
-        remove_btn.pack(side=tk.LEFT, padx=5)
-        
-        preview_btn = ttk.Button(
-            btn_frame,
-            text="试听",
-            command=self.preview_music,
-            width=10
-        )
-        preview_btn.pack(side=tk.LEFT, padx=5)
-        
-        # 添加确定按钮
-        confirm_btn = ttk.Button(
-            main_frame,
-            text="确定",
-            command=lambda: self.confirm_music(dialog),
-            width=10
-        )
-        confirm_btn.pack(side=tk.RIGHT)
-        
-        # 绑定关闭事件
-        dialog.protocol("WM_DELETE_WINDOW", lambda: self.on_dialog_close(dialog))
-        
-        # 设置模态
-        dialog.transient(self.root)
-        dialog.grab_set()
-        dialog.focus_set()
-        
+        """管理音乐文件 (功能已移除)"""
+        messagebox.showinfo("功能移除", "音乐管理功能已被移除。")
+        pass
+
     def add_music(self) -> None:
-        """添加音乐文件"""
-        file_types = [
-            ("音乐文件", "*.mp3;*.wav;*.ogg"),
-            ("MP3文件", "*.mp3"),
-            ("WAV文件", "*.wav"),
-            ("OGG文件", "*.ogg"),
-            ("所有文件", "*.*")
-        ]
-        
-        files = filedialog.askopenfilenames(
-            title="选择音乐文件",
-            filetypes=file_types
-        )
-        
-        if files:
-            music_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "music")
-            if not os.path.exists(music_dir):
-                os.makedirs(music_dir)
-            
-            for file in files:
-                # 复制文件到music目录
-                dest = os.path.join(music_dir, os.path.basename(file))
-                try:
-                    shutil.copy2(file, dest)
-                    self.music_listbox.insert(tk.END, os.path.basename(file))
-                except Exception as e:
-                    messagebox.showerror("错误", f"添加音乐文件时出错：{str(e)}")
-            
-            # 重新加载音乐文件列表
-            self.load_music_files()
-    
+        """添加音乐文件 (功能已移除)"""
+        messagebox.showinfo("功能移除", "此功能已被移除。")
+        pass
+
     def remove_music(self) -> None:
-        """删除音乐文件"""
-        selection = self.music_listbox.curselection()
-        if not selection:
-            messagebox.showwarning("提示", "请先选择要删除的音乐文件")
-            return
-        
-        file_name = self.music_listbox.get(selection[0])
-        music_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "music")
-        file_path = os.path.join(music_dir, file_name)
-        
-        try:
-            os.remove(file_path)
-            self.music_listbox.delete(selection[0])
-            
-            # 重新加载音乐文件列表
-            self.load_music_files()
-            
-            # 如果删除的是当前播放的音乐，则停止播放
-            if hasattr(self, 'current_music') and self.current_music == file_path:
-                self.stop_music()
-                
-        except Exception as e:
-            messagebox.showerror("错误", f"删除音乐文件时出错：{str(e)}")
-    
+        """删除音乐文件 (功能已移除)"""
+        messagebox.showinfo("功能移除", "此功能已被移除。")
+        pass
+
     def preview_music(self) -> None:
-        """试听音乐"""
-        selection = self.music_listbox.curselection()
-        if not selection:
-            messagebox.showwarning("提示", "请先选择要试听的音乐文件")
-            return
-        
-        file_name = self.music_listbox.get(selection[0])
-        music_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "music")
-        file_path = os.path.join(music_dir, file_name)
-        
-        # 保存当前播放状态
-        was_playing = False
-        current_music = None
-        if hasattr(self, 'is_music_playing'):
-            was_playing = self.is_music_playing
-            current_music = self.current_music
-        
-        # 停止当前播放
-        self.stop_music()
-        
-        # 播放选中的音乐
-        self.current_music = file_path
-        self.play_music()
-        
-        # 保存状态用于恢复
-        self.preview_state = {
-            'was_playing': was_playing,
-            'current_music': current_music
-        }
-    
+        """试听音乐 (功能已移除)"""
+        messagebox.showinfo("功能移除", "此功能已被移除。")
+        pass
+
     def confirm_music(self, dialog) -> None:
-        """确认音乐管理"""
-        # 如果在试听，则停止
-        if hasattr(self, 'preview_state'):
-            self.stop_music()
-            # 恢复之前的播放状态
-            if self.preview_state['was_playing']:
-                self.current_music = self.preview_state['current_music']
-                self.play_music()
-            delattr(self, 'preview_state')
-        
-        dialog.destroy()
-    
+        """确认音乐管理 (功能已移除)"""
+        if dialog:
+            dialog.destroy()
+        pass
+
     def on_dialog_close(self, dialog) -> None:
-        """对话框关闭事件处理"""
-        # 如果只是在试听，不是正式播放，则停止音乐
-        if hasattr(self, 'preview_state'):
-            self.stop_music()
-            # 恢复之前的播放状态
-            if self.preview_state['was_playing']:
-                self.current_music = self.preview_state['current_music']
-                self.play_music()
-            delattr(self, 'preview_state')
-        
-        dialog.destroy()
-    
+        """对话框关闭事件处理 (功能已移除)"""
+        if dialog:
+            dialog.destroy()
+        pass
+
     def play_win_sound(self) -> None:
-        """播放中奖音效"""
-        if not pygame.mixer.get_init():
-            return
-            
-        # 预设的中奖音效路径
-        sound_file = "sounds/win.wav"
-        
-        # 检查文件是否存在
-        if not os.path.exists(sound_file):
-            return
-            
-        try:
-            # 加载并播放音效
-            sound = pygame.mixer.Sound(sound_file)
-            sound.play()
-        except Exception:
-            pass
+        """播放中奖音效 (功能已移除)"""
+        pass
     
     def show_help(self) -> None:
         """显示使用说明"""
@@ -3693,23 +2888,8 @@ class LotteryApp:
             messagebox.showerror("错误", f"保存设置失败: {e}")
 
     def play_roll_sound(self) -> None:
-        """播放点名音效"""
-        if not pygame.mixer.get_init():
-            return
-            
-        # 预设的点名音效路径
-        sound_file = "sounds/roll.wav"
-        
-        # 检查文件是否存在
-        if not os.path.exists(sound_file):
-            return
-            
-        try:
-            # 加载并播放音效
-            sound = pygame.mixer.Sound(sound_file)
-            sound.play()
-        except Exception:
-            pass
+        """播放点名音效 (功能已移除)"""
+        pass
 
     def show_win_effect(self):
         """显示中奖特效"""
@@ -3992,64 +3172,14 @@ class LotteryApp:
         self.toolbar_frame = ttk.Frame(self.root)
         self.toolbar_frame.pack(fill=tk.X, padx=5, pady=2)
         
-        # 添加音乐控制区域
-        self.music_control_frame = ttk.Frame(self.toolbar_frame)
-        self.music_control_frame.pack(side=tk.RIGHT, padx=5)
-        
-        # 添加音乐状态标签
-        self.music_status_var = tk.StringVar(value="音乐: 未播放")
-        self.music_status_label = ttk.Label(
-            self.music_control_frame,
-            textvariable=self.music_status_var,
-            foreground="#666666"
-        )
-        self.music_status_label.pack(side=tk.LEFT, padx=(0, 5))
-        
-        # 添加上一首按钮
-        self.prev_music_btn = ttk.Button(
-            self.music_control_frame, 
-            text="上一首", 
-            command=self.play_prev_music,
-            width=6
-        )
-        self.prev_music_btn.pack(side=tk.LEFT, padx=2)
-        
-        # 添加播放/停止音乐按钮
-        self.music_btn = ttk.Button(
-            self.music_control_frame, 
-            text="播放音乐", 
-            command=lambda: self.play_music(from_lottery=False),
-            width=8
-        )
-        self.music_btn.pack(side=tk.LEFT, padx=2)
-        
-        # 添加停止音乐按钮
-        self.stop_music_btn = ttk.Button(
-            self.music_control_frame, 
-            text="停止", 
-            command=self.stop_music,
-            width=6,
-            state=tk.DISABLED
-        )
-        self.stop_music_btn.pack(side=tk.LEFT, padx=2)
-        
-        # 添加下一首按钮
-        self.next_music_btn = ttk.Button(
-            self.music_control_frame, 
-            text="下一首", 
-            command=self.play_next_music,
-            width=6
-        )
-        self.next_music_btn.pack(side=tk.LEFT, padx=2)
-        
-        # 添加全屏按钮
+        # 添加全屏按钮 (确保父组件正确，并靠右)
         self.toolbar_fullscreen_btn = ttk.Button(
-            self.music_control_frame, 
+            self.toolbar_frame, # 父组件应为 self.toolbar_frame
             text="全屏 (F11)", 
             command=self.toggle_fullscreen,
             width=10
         )
-        self.toolbar_fullscreen_btn.pack(side=tk.LEFT, padx=2)
+        self.toolbar_fullscreen_btn.pack(side=tk.RIGHT, padx=2) # 确保 pack 到右侧
 
     def start_house_lottery(self) -> None:
         """开始购房抽取"""

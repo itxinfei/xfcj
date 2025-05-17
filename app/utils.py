@@ -1,6 +1,6 @@
 """
 工具模块
-包含文件导入导出和音频播放等辅助功能
+包含文件导入导出等辅助功能
 """
 import os
 import csv
@@ -16,14 +16,6 @@ import datetime
 import logging
 import logging.handlers
 from pathlib import Path
-
-# 尝试导入pygame用于音频播放
-try:
-    import pygame
-    PYGAME_AVAILABLE = True
-except ImportError:
-    PYGAME_AVAILABLE = False
-    print("警告: pygame模块未安装，音频播放功能将不可用")
 
 
 class FileHandler:
@@ -226,114 +218,6 @@ class FileHandler:
         """
         return FileHandler.select_file(title, filetypes)
 
-
-class AudioPlayer:
-    """音频播放器类"""
-    
-    def __init__(self):
-        """初始化音频播放器"""
-        self.is_playing = False
-        self.current_file = None
-        
-        # 初始化pygame
-        if PYGAME_AVAILABLE:
-            try:
-                pygame.mixer.init()
-            except Exception as e:
-                print(f"初始化音频播放器失败: {e}")
-                
-    def play(self, file_path: str, loop: bool = False) -> bool:
-        """
-        播放音频
-        
-        Args:
-            file_path: 音频文件路径
-            loop: 是否循环播放
-            
-        Returns:
-            是否成功开始播放
-        """
-        if not PYGAME_AVAILABLE:
-            print("pygame模块未安装，无法播放音频")
-            return False
-            
-        try:
-            if not os.path.exists(file_path):
-                print(f"音频文件不存在: {file_path}")
-                return False
-                
-            pygame.mixer.music.load(file_path)
-            pygame.mixer.music.play(-1 if loop else 0)
-            self.is_playing = True
-            self.current_file = file_path
-            return True
-        except Exception as e:
-            print(f"播放音频失败: {e}")
-            return False
-            
-    def stop(self) -> None:
-        """停止播放"""
-        if not PYGAME_AVAILABLE:
-            return
-            
-        try:
-            if self.is_playing:
-                pygame.mixer.music.stop()
-                self.is_playing = False
-        except Exception as e:
-            print(f"停止音频失败: {e}")
-            
-    def pause(self) -> None:
-        """暂停播放"""
-        if not PYGAME_AVAILABLE or not self.is_playing:
-            return
-            
-        try:
-            pygame.mixer.music.pause()
-        except Exception as e:
-            print(f"暂停音频失败: {e}")
-            
-    def unpause(self) -> None:
-        """恢复播放"""
-        if not PYGAME_AVAILABLE or not self.is_playing:
-            return
-            
-        try:
-            pygame.mixer.music.unpause()
-        except Exception as e:
-            print(f"恢复音频播放失败: {e}")
-            
-    def set_volume(self, volume: float) -> None:
-        """
-        设置音量
-        
-        Args:
-            volume: 音量值 (0.0 - 1.0)
-        """
-        if not PYGAME_AVAILABLE:
-            return
-            
-        try:
-            # 确保音量在有效范围内
-            volume = max(0.0, min(1.0, volume))
-            pygame.mixer.music.set_volume(volume)
-        except Exception as e:
-            print(f"设置音量失败: {e}")
-            
-    def is_busy(self) -> bool:
-        """
-        检查是否正在播放
-        
-        Returns:
-            是否正在播放
-        """
-        if not PYGAME_AVAILABLE:
-            return False
-            
-        try:
-            return pygame.mixer.music.get_busy()
-        except Exception:
-            return False 
 
 class LogManager:
     """日志管理器，提供统一的日志记录功能"""
