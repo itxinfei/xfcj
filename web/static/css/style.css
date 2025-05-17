@@ -1,8 +1,8 @@
 :root {
-    --primary-color: #2c3e50;
+    --primary-color: #3498db;
     --accent-color: #e74c3c;
-    --light-color: #ecf0f1;
-    --dark-color: #34495e;
+    --light-color: #ffffff;
+    --dark-color: #2c3e50;
     --success-color: #2ecc71;
     --info-color: #3498db;
     --warning-color: #f39c12;
@@ -76,14 +76,13 @@ body {
 }
 
 .table > thead > tr > th {
-    background-color: #dde6f3;
-    color: #2c3e50;
-    font-weight: 600;
-    border-bottom: 2px solid #c4d3e6;
+    background-color: #f8f9fa;
+    color: #333;
+    border-bottom: 2px solid #dee2e6;
 }
 
 .table-striped > tbody > tr:nth-of-type(odd) {
-    background-color: #e8f0fe;
+    background-color: #f8f9fa;
 }
 
 .table-striped > tbody > tr:nth-of-type(even) {
@@ -91,7 +90,7 @@ body {
 }
 
 .table-hover > tbody > tr:hover {
-    background-color: #c7e0ff;
+    background-color: #e9ecef;
 }
 
 /* 抽奖动画样式 */
@@ -118,11 +117,11 @@ body {
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: #1e2a38;
+    background-color: #f8f9fa;
+    color: #333;
     z-index: 9999;
     display: flex;
     flex-direction: column;
-    color: white;
 }
 
 .fullscreen-header {
@@ -130,7 +129,7 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 1.5rem 2rem;
-    background-color: rgba(0, 0, 0, 0.2);
+    background-color: rgba(0, 0, 0, 0.05);
 }
 
 .fullscreen-content {
@@ -155,7 +154,7 @@ body {
     display: flex;
     justify-content: center;
     padding: 2rem;
-    background-color: rgba(0, 0, 0, 0.2);
+    background-color: rgba(0, 0, 0, 0.05);
 }
 
 .btn-xl {

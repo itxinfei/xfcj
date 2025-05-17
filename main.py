@@ -182,7 +182,7 @@ def load_settings() -> Dict[str, Any]:
         "version": "1.0.0",
         "software_name": "幸运抽奖",
         "language": "中文",
-        "theme": "darkly",
+        "theme": "cosmo",
         "lottery": {
             "allow_repeat": False,
             "winners_count": 1,

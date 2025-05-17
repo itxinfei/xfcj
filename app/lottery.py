@@ -72,6 +72,9 @@ class LotteryApp:
         self.root = root
         self.settings = settings
         
+        if BOOTSTRAP_AVAILABLE:
+            self.style = ttk.Style() # Initialize style
+        
         # 初始化日志记录器
         self.logger = logging.getLogger(__name__)
         
@@ -108,7 +111,13 @@ class LotteryApp:
         # 创建菜单变量
         self.fullscreen_var = tk.BooleanVar(value=False)
         self.web_server_var = tk.BooleanVar(value=False)
-        self.dark_mode_var = tk.BooleanVar(value=BOOTSTRAP_AVAILABLE)
+        
+        # Correctly initialize dark_mode_var based on current_theme
+        current_theme = self.settings.get("theme", "cosmo")
+        # Define which themes are considered 'dark'
+        dark_themes_list = ["darkly", "superhero", "vapor", "cyborg", "solar"]
+        self.dark_mode_var = tk.BooleanVar(value=(current_theme in dark_themes_list))
+        
         self.winners_count_var = tk.IntVar(value=1)
         self.allow_repeat_var = tk.BooleanVar(value=False)
         self.save_screenshot_var = tk.BooleanVar(value=False)
@@ -141,6 +150,10 @@ class LotteryApp:
         
         # 更新状态信息
         self.update_status_info()
+        
+        # Apply the initial theme
+        if BOOTSTRAP_AVAILABLE:
+            self.apply_theme(current_theme)
         
         # 绑定窗口状态变化事件
         self.root.bind("<Configure>", self.on_window_configure)
@@ -437,6 +450,14 @@ class LotteryApp:
         # 主题子菜单
         theme_menu = tk.Menu(view_menu, tearoff=0)
         view_menu.add_cascade(label="主题", menu=theme_menu)
+        
+        # Add a checkbutton for toggling dark/light mode
+        theme_menu.add_checkbutton(
+            label="暗色模式",
+            variable=self.dark_mode_var,
+            command=lambda: self.apply_theme("darkly" if self.dark_mode_var.get() else "cosmo")
+        )
+        theme_menu.add_separator()
         
         # 添加主题选项
         for theme in ["默认", "暗黑", "亮色", "蓝色", "绿色"]:
@@ -1047,39 +1068,52 @@ class LotteryApp:
         if not BOOTSTRAP_AVAILABLE:
             messagebox.showinfo("提示", "未安装ttkbootstrap，无法更改主题")
             return
-        
-        # 保存当前主题
-        self.settings["theme"] = theme_name
-        self.save_settings()
-        
-        # 设置文本颜色
-        if theme_name in ["darkly", "superhero", "vapor", "cyborg", "solar"]:
-            # 深色主题使用白色或浅色文字
-            lottery_text_color = "#FFFFFF"
-            roll_text_color = "#FFFFFF"
-            bg_color = "#212529"
-        else:
-            # 浅色主题使用深色文字
-            lottery_text_color = "#212529"
-            roll_text_color = "#212529"
-            bg_color = "#F8F9FA"
-            
-        # 设置抽奖区域背景和文字颜色
-        if hasattr(self, 'lottery_display_label'):
-            self.lottery_display_label.configure(foreground=lottery_text_color, background=bg_color)
-            
-        if hasattr(self, 'roll_display_label'):
-            self.roll_display_label.configure(foreground=roll_text_color, background=bg_color)
-            
-        if hasattr(self, 'house_display_label'):
-            self.house_display_label.configure(foreground=lottery_text_color, background=bg_color)
-        
-        # 更新设置
-        self.settings["lottery_text_color"] = lottery_text_color
-        self.settings["roll_text_color"] = roll_text_color
-        self.save_settings()
-        
-        self.logger.info(f"成功应用主题: {theme_name}")
+
+        try:
+            if hasattr(self, 'style') and self.style:
+                self.style.theme_use(theme_name)
+                self.settings["theme"] = theme_name # Save the applied theme
+                self.save_settings() # Persist settings
+                
+                # Update dark_mode_var based on the new theme
+                dark_themes_list = ["darkly", "superhero", "vapor", "cyborg", "solar"]
+                self.dark_mode_var.set(theme_name in dark_themes_list)
+
+                # Define text and background colors based on theme type
+                if theme_name in dark_themes_list:
+                    # Dark themes
+                    primary_text_color = "#FFFFFF"
+                    # bg_color for display areas could be a slightly lighter dark, or same as window
+                    display_bg_color = self.style.colors.get("bg") # Get theme's main background
+                else:
+                    # Light themes (like "cosmo")
+                    primary_text_color = "#212529" # Dark text for light themes
+                    display_bg_color = self.style.colors.get("bg") # Get theme's main background
+                
+                # Apply colors to specific display labels if they exist
+                if hasattr(self, 'lottery_display_label'):
+                    self.lottery_display_label.configure(foreground=primary_text_color, background=display_bg_color)
+                if hasattr(self, 'roll_display_label'):
+                    self.roll_display_label.configure(foreground=primary_text_color, background=display_bg_color)
+                if hasattr(self, 'house_display_label'):
+                    self.house_display_label.configure(foreground=primary_text_color, background=display_bg_color)
+
+                # Update settings for text colors (though these might become less critical if theme handles it)
+                self.settings["lottery_text_color"] = primary_text_color
+                self.settings["roll_text_color"] = primary_text_color
+                # self.save_settings() # Already saved above
+
+                self.logger.info(f"成功应用主题: {theme_name}")
+                # Force UI update to reflect changes, especially background colors
+                self.root.update_idletasks()
+                if hasattr(self, 'fix_all_backgrounds'): # Call fix_all_backgrounds if it exists
+                     self.root.after(50, self.fix_all_backgrounds)
+
+            else:
+                messagebox.showinfo("提示", "主题样式对象未初始化")
+        except Exception as e:
+            self.logger.error(f"应用主题 {theme_name} 时出错: {e}")
+            messagebox.showerror("主题错误", f"应用主题 {theme_name} 时出错: {e}")
         
     def change_theme(self, theme=None) -> None:
         """更改主题设置
