@@ -21,9 +21,18 @@ class LotteryApp:
         # 基础设置
         print("正在进行窗口基础设置...")
         self.root.title("抽奖系统")
-        self.root.geometry("1000x700")
+        
+        # 定义样式常量
+        self.STYLES = {
+            "font": ("Arial", 12),
+            "primary_color": "#2c3e50",
+            "secondary_color": "#3498db",
+            "hover_color": "#2980b9"
+        }
+        
+        # 设置窗口最小尺寸
         self.root.minsize(800, 600)
-        print(f"窗口设置完成：尺寸={self.root.geometry()}, 最小尺寸=800x600")
+        print(f"窗口设置完成：最小尺寸=800x600")
         
         # 初始化核心组件
         print("初始化核心组件...")
@@ -139,17 +148,49 @@ class LotteryApp:
         self.participants_table.heading("id", text="ID")
         self.participants_table.heading("name", text="姓名") 
         self.participants_table.heading("department", text="部门")
+        
+        # 设置列宽
+        self.participants_table.column("id", width=100, anchor="center")
+        self.participants_table.column("name", width=150, anchor="center")
+        self.participants_table.column("department", width=150, anchor="center")
+        
+        # 添加滚动条
+        vsb = ttk.Scrollbar(frame, orient="vertical", command=self.participants_table.yview)
+        hsb = ttk.Scrollbar(frame, orient="horizontal", command=self.participants_table.xview)
+        self.participants_table.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        
+        # 先放置表格
         self.participants_table.pack(fill=tk.BOTH, expand=True)
+        # 再放置滚动条
+        vsb.pack(side=tk.RIGHT, fill=tk.Y)
+        hsb.pack(side=tk.BOTTOM, fill=tk.X)
+        
+        # 设置表格样式
+        self.participants_table.tag_configure('oddrow', background='#f2f2f2')
+        self.participants_table.tag_configure('evenrow', background='#ffffff')
         
         # 操作按钮
         btn_frame = ttk.Frame(frame)
         btn_frame.pack(fill=tk.X, pady=5)
-        
-        ttk.Button(btn_frame, text="添加", command=self.add_participant).pack(side=tk.LEFT, padx=2)
-        ttk.Button(btn_frame, text="编辑", command=self.edit_participant).pack(side=tk.LEFT, padx=2)
-        ttk.Button(btn_frame, text="删除", command=self.delete_participant).pack(side=tk.LEFT, padx=2)
-        ttk.Button(btn_frame, text="测试数据", command=self.generate_test_data).pack(side=tk.LEFT, padx=2)
 
+        # 创建居中的按钮容器
+        btn_container = ttk.Frame(btn_frame)
+        btn_container.pack(anchor=tk.CENTER)
+
+        # 创建按钮
+        btn_add = ttk.Button(btn_container, text="添加", command=self.add_participant)
+        btn_edit = ttk.Button(btn_container, text="编辑", command=self.edit_participant)
+        btn_delete = ttk.Button(btn_container, text="删除", command=self.delete_participant)
+
+        # 设置按钮大小
+        btn_add.config(width=10)
+        btn_edit.config(width=10)
+        btn_delete.config(width=10)
+
+        # 按钮布局
+        btn_add.pack(side=tk.LEFT, padx=2)
+        btn_edit.pack(side=tk.LEFT, padx=2)
+        btn_delete.pack(side=tk.LEFT, padx=2)
     def _setup_prizes_ui(self, parent):
         """初始化奖品管理界面"""
         frame = ttk.LabelFrame(parent, text="奖品管理", padding=10)
@@ -165,7 +206,26 @@ class LotteryApp:
         self.prizes_table.heading("name", text="奖品名称")
         self.prizes_table.heading("count", text="数量")
         self.prizes_table.heading("value", text="价值")
+
+        # 设置列宽和对齐方式
+        self.prizes_table.column("name", width=150, anchor="center")
+        self.prizes_table.column("count", width=100, anchor="center")
+        self.prizes_table.column("value", width=100, anchor="center")
+
+        # 添加滚动条
+        vsb = ttk.Scrollbar(frame, orient="vertical", command=self.prizes_table.yview)
+        hsb = ttk.Scrollbar(frame, orient="horizontal", command=self.prizes_table.xview)
+        self.prizes_table.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+
+        # 先放置表格
         self.prizes_table.pack(fill=tk.BOTH, expand=True)
+        # 再放置滚动条
+        vsb.pack(side=tk.RIGHT, fill=tk.Y)
+        hsb.pack(side=tk.BOTTOM, fill=tk.X)
+
+        # 设置表格样式
+        self.prizes_table.tag_configure('oddrow', background='#f2f2f2')
+        self.prizes_table.tag_configure('evenrow', background='#ffffff')
         
         # 操作按钮
         btn_frame = ttk.Frame(frame)
@@ -197,22 +257,31 @@ class LotteryApp:
 
     def _setup_lottery_tab(self, parent):
         """设置抽奖模式界面"""
+        # 主框架
+        main_frame = ttk.Frame(parent, padding=20)
+        main_frame.pack(fill=tk.BOTH, expand=True)
+        
         # 抽奖按钮
         btn_lottery = ttk.Button(
-            parent,
+            main_frame,
             text="开始抽奖",
-            command=self.start_lottery
+            command=self.start_lottery,
+            style="Large.TButton"
         )
-        btn_lottery.pack(pady=20)
+        btn_lottery.pack(pady=30)
+        
+        # 结果显示框架
+        result_frame = ttk.Frame(main_frame, padding=10)
+        result_frame.pack(pady=20, fill=tk.X)
         
         # 结果显示区域
         self.lottery_result = ttk.Label(
-            parent,
+            result_frame,
             text="等待抽奖...",
-            font=("Arial", 16)
+            font=("Arial", 20, "bold"),
+            style="Result.TLabel"
         )
         self.lottery_result.pack(pady=10)
-
     def _setup_roll_tab(self, parent):
         """设置点名模式界面"""
         # 点名按钮
@@ -233,22 +302,31 @@ class LotteryApp:
 
     def _setup_house_tab(self, parent):
         """设置购房抽签界面"""
+        # 主框架
+        main_frame = ttk.Frame(parent, padding=20)
+        main_frame.pack(fill=tk.BOTH, expand=True)
+        
         # 抽签按钮
         btn_house = ttk.Button(
-            parent,
+            main_frame,
             text="开始抽签",
-            command=self.start_house_lottery
+            command=self.start_house_lottery,
+            style="Large.TButton"
         )
-        btn_house.pack(pady=20)
+        btn_house.pack(pady=30)
+        
+        # 结果显示框架
+        result_frame = ttk.Frame(main_frame, padding=10)
+        result_frame.pack(pady=20, fill=tk.X)
         
         # 结果显示区域
         self.house_result = ttk.Label(
-            parent,
+            result_frame,
             text="等待抽签...",
-            font=("Arial", 16)
+            font=("Arial", 20, "bold"),
+            style="Result.TLabel"
         )
         self.house_result.pack(pady=10)
-
     def start_lottery(self):
         """开始抽奖"""
         if not self.participants:

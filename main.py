@@ -288,9 +288,20 @@ def main() -> None:
     settings = load_settings()
     
     # 创建主窗口
-    root = tk.Tk()
+    if BOOTSTRAP_AVAILABLE:
+        root = ttk.Window(themename=settings.get("theme", "cosmo"))
+    else:
+        root = tk.Tk()
+    
     root.title(settings.get("software_name", "幸运抽奖"))
-    root.geometry("1280x800")
+    screen_width = root.winfo_screenwidth()
+    screen_height = root.winfo_screenheight()
+    
+    # 根据屏幕大小调整窗口尺寸
+    window_width = int(screen_width * 0.8)
+    window_height = int(screen_height * 0.8)
+    
+    root.geometry(f"{window_width}x{window_height}")
     
     # 隐藏主窗口，显示启动画面
     root.withdraw()
