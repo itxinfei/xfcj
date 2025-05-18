@@ -60,7 +60,7 @@ class SplashScreen(tk.Toplevel):
         
         # 设置窗口属性
         self.title("启动中")
-        self.geometry("600x400")  # 增加启动画面大小
+        self.geometry("600x300")  # 增加启动画面大小
         self.resizable(False, False)
         self.configure(background="#2c3e50")  # 深蓝色背景
         
