@@ -1,40 +1,15 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-专业抽奖系统 - 主入口文件
+抽奖系统主入口文件
 
-开发者：心飞为你飞
-联系方式：747011882@qq.com
-版本：3.2.0 Professional Edition
-最后更新：2025-07-16
-
+用于启动抽奖应用程序，加载设置并初始化主界面
 软件特性：
-1. 🎯 智能抽奖：支持多种奖项设置和抽奖模式，公平透明
-2. 👥 点名功能：随机选择参与者，支持权重设置
-3. 📊 人员管理：批量导入、编辑、分组管理参与者
-4. 🏆 奖品管理：多级奖品、库存管理、优先级设置
-5. 🎨 主题系统：6种精美主题，适应不同场合
-6. 🎵 音效系统：专业音效增强现场氛围
-7. 📱 全屏支持：LED大屏适配，专业演示效果
-8. 📈 数据统计：详细的抽奖记录和统计分析
-9. 🔐 许可证管理：支持试用期和激活功能
-10. 💾 数据导出：支持Excel、CSV等多种格式
-
-技术架构：
-- 前端：Tkinter + ttkbootstrap 现代化界面
-- 音效：pygame 专业音效引擎
-- 数据：JSON 轻量级数据存储
-- 主题：智能配色系统
-- 架构：模块化设计，易于扩展
-
-适用场景：
-- 企业年会抽奖
-- 商务会议抽奖
-- 学术会议抽奖
-- 政府活动抽奖
-- 各类庆典抽奖
-
-Copyright (c) 2025 心飞为你飞. All rights reserved.
+1. 抽奖功能：支持多种奖项设置和抽奖模式
+2. 点名功能：随机选择参与者
+3. 人员管理：添加、编辑、导入、导出参与者
+4. 奖品管理：添加、编辑、导入、导出奖品
+5. 许可证管理：支持试用期和激活功能
 """
 import os
 import sys
@@ -130,7 +105,7 @@ class SplashScreen(tk.Toplevel):
         # 版本信息
         version_label = tk.Label(
             self.main_frame,
-            text="Version 3.2.0 - Professional Edition",
+            text="Version 2.0.0 - Enhanced Edition",
             background="#1a1a2e",
             foreground="#888888",
             font=("Microsoft YaHei UI", 8)
@@ -182,7 +157,7 @@ class SplashScreen(tk.Toplevel):
         # 主标题 - 带渐变效果
         self.title_label = tk.Label(
             logo_frame,
-            text="🎯 专业抽奖系统",
+            text="🎯 幸运抽奖系统",
             font=("Microsoft YaHei UI", 28, "bold"),
             background="#1a1a2e",
             foreground="#4fc3f7"  # 亮蓝色
@@ -192,28 +167,18 @@ class SplashScreen(tk.Toplevel):
         # 副标题 - 带动画效果
         self.subtitle_label = tk.Label(
             logo_frame,
-            text="✨ 让每一次抽奖都公平、透明、专业 ✨",
+            text="✨ 让每一次抽奖都公平、透明、有趣 ✨",
             font=("Microsoft YaHei UI", 12),
             background="#1a1a2e",
             foreground="#81c784"  # 亮绿色
         )
         self.subtitle_label.pack(pady=(10, 0))
 
-        # 开发者信息
-        developer_label = tk.Label(
-            logo_frame,
-            text="开发者：心飞为你飞 | 747011882@qq.com",
-            font=("Microsoft YaHei UI", 9),
-            background="#1a1a2e",
-            foreground="#9e9e9e"  # 灰色
-        )
-        developer_label.pack(pady=(5, 0))
-
         # 特性说明
         features_frame = tk.Frame(self.main_frame, bg="#1a1a2e")
         features_frame.pack(pady=20)
 
-        features_text = "🎨 6种主题 | 🎵 专业音效 | 🖥️ 全屏支持 | 📊 数据统计 | 💾 批量导入"
+        features_text = "🎨 自定义界面 | ⚡ 多种动效 | 🖥️ 全屏支持 | 📊 数据管理"
         features_label = tk.Label(
             features_frame,
             text=features_text,
@@ -270,111 +235,53 @@ class SplashScreen(tk.Toplevel):
         self.progress_percent_label.pack(pady=(5, 0))
         
     def center_window(self):
-        """
-        居中显示窗口
-
-        功能说明：
-        - 计算屏幕中心位置
-        - 将启动窗口居中显示
-        """
+        """居中显示窗口"""
         self.update_idletasks()
         width = self.winfo_width()
         height = self.winfo_height()
         x = (self.winfo_screenwidth() // 2) - (width // 2)
         y = (self.winfo_screenheight() // 2) - (height // 2)
         self.geometry(f"+{x}+{y}")
-
-    def animate_title(self):
-        """
-        标题动画效果
-
-        功能说明：
-        - 创建标题颜色渐变动画
-        - 提供视觉吸引力
-        """
-        try:
-            colors = ["#4fc3f7", "#29b6f6", "#03a9f4", "#0288d1", "#0277bd", "#01579b"]
-            color = colors[self.animation_frame % len(colors)]
-
-            if hasattr(self, 'title_label'):
-                self.title_label.config(foreground=color)
-
-            self.animation_frame += 1
-            self.after(200, self.animate_title)  # 每200ms更换一次颜色
-        except:
-            pass  # 忽略动画错误
-
+        
     def update_progress(self, progress=None):
-        """
-        更新加载进度
-
-        Args:
-            progress: 直接设置的进度值（可选）
-
-        功能说明：
-        - 更新进度条和状态文本
-        - 显示加载百分比
-        - 控制加载步骤的执行
-        """
+        """更新加载进度"""
         if progress is not None:
             # 直接设置进度值
             self.progress_var.set(progress)
-            self.progress_percent_var.set(f"{int(progress)}%")
-            status_text = "🔄 正在加载..." if progress < 100 else "✅ 加载完成！"
+            status_text = "正在加载..." if progress < 100 else "加载完成"
             self.status_var.set(status_text)
             return
-
+            
         if self.current_step >= len(self.steps):
-            # 完成加载，显示完成动画
-            self.show_completion_animation()
+            # 完成加载
+            self.after(500, self.finish_loading)
             return
-
+            
         message, progress = self.steps[self.current_step]
         self.status_var.set(message)
         self.progress_var.set(progress)
-        self.progress_percent_var.set(f"{int(progress)}%")
-
+        
         self.current_step += 1
-        # 根据步骤调整延迟时间，让用户能看清每个步骤
-        delay = 400 if self.current_step < len(self.steps) else 800
-        self.after(delay, self.update_progress)
-
-    def show_completion_animation(self):
-        """
-        显示完成动画
-
-        功能说明：
-        - 在加载完成后显示成功动画
-        - 延迟关闭启动画面
-        """
-        try:
-            # 更新状态为完成
-            self.status_var.set("🎉 启动完成，欢迎使用！")
-            self.progress_percent_var.set("100%")
-
-            # 标题变为成功颜色
-            if hasattr(self, 'title_label'):
-                self.title_label.config(foreground="#4caf50")  # 绿色
-
-            # 延迟关闭
-            self.after(1000, self.finish_loading)
-        except:
-            # 如果动画失败，直接关闭
-            self.finish_loading()
-
+        self.after(300, self.update_progress)
+        
     def finish_loading(self):
-        """
-        完成加载，关闭启动画面
+        """完成加载，关闭启动画面"""
+        self.parent.deiconify()  # 显示主窗口
+        self.destroy()  # 关闭启动画面
 
-        功能说明：
-        - 显示主窗口
-        - 销毁启动画面
-        """
-        try:
-            self.parent.deiconify()  # 显示主窗口
-            self.destroy()  # 关闭启动画面
-        except:
-            pass  # 忽略关闭错误
+    def animate_title(self):
+        """标题动画效果"""
+        # 简单的标题动画，可以添加更多效果
+        self.animation_frame += 1
+        if hasattr(self, 'title_label'):
+            # 简单的颜色变化动画
+            colors = ["#4fc3f7", "#29b6f6", "#03a9f4", "#0288d1"]
+            color = colors[self.animation_frame % len(colors)]
+            self.title_label.config(foreground=color)
+
+        # 继续动画
+        if self.animation_frame < 100:  # 限制动画次数
+            self.after(200, self.animate_title)
 
 
 def load_settings() -> Dict[str, Any]:
@@ -387,27 +294,15 @@ def load_settings() -> Dict[str, Any]:
     
     # 默认设置
     default_settings = {
-        "version": "3.2.0",
-        "software_name": "专业抽奖系统",
-        "developer": "心飞为你飞",
-        "contact": "747011882@qq.com",
+        "version": "1.0.0",
+        "software_name": "幸运抽奖",
         "language": "中文",
         "theme": "cosmo",
         "lottery": {
             "allow_repeat": False,
             "winners_count": 1,
             "animation_speed": 50,
-            "animation_duration": 3000,
-            "default_theme": "现代简约",
-            "enable_audio": True,
-            "enable_fullscreen": True
-        },
-        "ui": {
-            "window_width": 1400,
-            "window_height": 900,
-            "min_width": 1200,
-            "min_height": 800,
-            "auto_save": True
+            "animation_duration": 3000
         },
         "web_server": {
             "enabled": False,

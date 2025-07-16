@@ -1,179 +1,139 @@
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import ttk, messagebox
 import random
 import json
 import os
 from typing import Dict, Any, List
 from datetime import datetime
-import threading
-import time
 
-# 尝试导入音效库
+# 尝试导入pygame用于音效
 try:
     import pygame
-    AUDIO_AVAILABLE = True
+    PYGAME_AVAILABLE = True
 except ImportError:
-    try:
-        import playsound
-        AUDIO_AVAILABLE = True
-    except ImportError:
-        AUDIO_AVAILABLE = False
+    PYGAME_AVAILABLE = False
+    print("pygame未安装，音效功能将被禁用")
 
-# 音效管理器
-class AudioManager:
-    def __init__(self):
-        self.enabled = AUDIO_AVAILABLE
-        self.volume = 0.7
-        self.muted = False
-        self.background_music = None
-        self.sound_effects = {}
-
-        if self.enabled:
-            try:
-                pygame.mixer.init()
-            except:
-                self.enabled = False
-
-    def load_sound_effect(self, name, file_path):
-        """加载音效文件"""
-        if not self.enabled or not os.path.exists(file_path):
-            return
-        try:
-            if 'pygame' in globals():
-                self.sound_effects[name] = pygame.mixer.Sound(file_path)
-        except:
-            pass
-
-    def play_effect(self, name):
-        """播放音效"""
-        if not self.enabled or self.muted or name not in self.sound_effects:
-            return
-        try:
-            sound = self.sound_effects[name]
-            sound.set_volume(self.volume)
-            sound.play()
-        except:
-            pass
-
-    def play_background_music(self, file_path):
-        """播放背景音乐"""
-        if not self.enabled or self.muted:
-            return
-        try:
-            if 'pygame' in globals():
-                pygame.mixer.music.load(file_path)
-                pygame.mixer.music.set_volume(self.volume)
-                pygame.mixer.music.play(-1)  # 循环播放
-        except:
-            pass
-
-    def stop_background_music(self):
-        """停止背景音乐"""
-        if not self.enabled:
-            return
-        try:
-            if 'pygame' in globals():
-                pygame.mixer.music.stop()
-        except:
-            pass
-
-    def set_volume(self, volume):
-        """设置音量"""
-        self.volume = max(0.0, min(1.0, volume))
-
-    def set_muted(self, muted):
-        """设置静音"""
-        self.muted = muted
-
-# 主题管理器
 class ThemeManager:
+    """主题管理器 - 6种精美主题"""
+
     def __init__(self):
+        self.current_theme = "现代简约"
         self.themes = {
             "现代简约": {
                 "name": "现代简约",
-                "background_color": "#F8F9FA",
+                "bg_color": "#F8F9FA",
                 "text_color": "#2C3E50",
+                "winner_color": "#E74C3C",
                 "primary_color": "#3498DB",
-                "secondary_color": "#E74C3C",
-                "accent_color": "#F39C12",
-                "decorations": "✨🎯🎊⭐",
-                "font_family": "Microsoft YaHei UI",
-                "description": "简洁优雅的现代设计风格"
+                "secondary_color": "#95A5A6",
+                "description": "清新专业的浅色调，适合日常使用"
             },
             "春节喜庆": {
                 "name": "春节喜庆",
-                "background_color": "#FFF5F5",
-                "text_color": "#C53030",
-                "primary_color": "#E53E3E",
-                "secondary_color": "#F56565",
-                "accent_color": "#FBD38D",
-                "decorations": "🧧🎆🐉🎊",
-                "font_family": "Microsoft YaHei UI",
-                "description": "温馨喜庆的春节氛围"
+                "bg_color": "#FFF5F5",
+                "text_color": "#8B0000",
+                "winner_color": "#DC143C",
+                "primary_color": "#FF6347",
+                "secondary_color": "#FFD700",
+                "description": "温馨舒适的红色系，适合春节活动"
             },
             "商务典雅": {
                 "name": "商务典雅",
-                "background_color": "#F7FAFC",
-                "text_color": "#2D3748",
-                "primary_color": "#4299E1",
-                "secondary_color": "#63B3ED",
-                "accent_color": "#F6AD55",
-                "decorations": "🎉🏆⭐🎯",
-                "font_family": "Microsoft YaHei UI",
-                "description": "专业典雅的商务风格"
+                "bg_color": "#F0F8FF",
+                "text_color": "#1E3A8A",
+                "winner_color": "#3B82F6",
+                "primary_color": "#1E40AF",
+                "secondary_color": "#60A5FA",
+                "description": "专业大气的蓝色调，适合企业年会"
             },
             "温馨橙光": {
                 "name": "温馨橙光",
-                "background_color": "#FFFAF0",
-                "text_color": "#C05621",
-                "primary_color": "#DD6B20",
-                "secondary_color": "#ED8936",
-                "accent_color": "#F6AD55",
-                "decorations": "🌕🥮🏮🎑",
-                "font_family": "Microsoft YaHei UI",
-                "description": "温馨舒适的橙色调"
+                "bg_color": "#FFF8DC",
+                "text_color": "#8B4513",
+                "winner_color": "#FF8C00",
+                "primary_color": "#FF7F50",
+                "secondary_color": "#FFA500",
+                "description": "舒适温暖的橙色系，适合中秋团圆"
             },
             "森林绿意": {
                 "name": "森林绿意",
-                "background_color": "#F0FFF4",
-                "text_color": "#22543D",
-                "primary_color": "#38A169",
-                "secondary_color": "#48BB78",
-                "accent_color": "#68D391",
-                "decorations": "🎄🎅⛄🎁",
-                "font_family": "Microsoft YaHei UI",
-                "description": "清新自然的绿色主题"
+                "bg_color": "#F0FFF0",
+                "text_color": "#006400",
+                "winner_color": "#228B22",
+                "primary_color": "#32CD32",
+                "secondary_color": "#90EE90",
+                "description": "清新自然的绿色调，适合环保主题"
             },
             "深邃夜空": {
                 "name": "深邃夜空",
-                "background_color": "#1A202C",
-                "text_color": "#E2E8F0",
-                "primary_color": "#63B3ED",
-                "secondary_color": "#90CDF4",
-                "accent_color": "#BEE3F8",
-                "decorations": "🌟💫⭐✨",
-                "font_family": "Microsoft YaHei UI",
-                "description": "神秘优雅的深色主题"
+                "bg_color": "#1A1A2E",
+                "text_color": "#E0E0E0",
+                "winner_color": "#533483",
+                "primary_color": "#16213E",
+                "secondary_color": "#0F3460",
+                "description": "优雅神秘的深色系，适合高端场合"
             }
         }
-        self.current_theme = "现代简约"
 
-    def get_theme(self, theme_name=None):
-        """获取主题配置"""
+    def get_theme(self, theme_name: str = None) -> Dict[str, str]:
         if theme_name is None:
             theme_name = self.current_theme
         return self.themes.get(theme_name, self.themes["现代简约"])
 
-    def set_theme(self, theme_name):
-        """设置当前主题"""
+    def set_theme(self, theme_name: str):
         if theme_name in self.themes:
             self.current_theme = theme_name
-            return True
-        return False
 
-    def get_theme_names(self):
-        """获取所有主题名称"""
+    def get_all_themes(self) -> List[str]:
         return list(self.themes.keys())
+
+class AudioManager:
+    """音效管理器"""
+
+    def __init__(self):
+        self.enabled = PYGAME_AVAILABLE
+        self.volume = 0.7
+        self.effects = {}
+
+        if self.enabled:
+            try:
+                pygame.mixer.init()
+                self._load_effects()
+            except Exception as e:
+                print(f"音效初始化失败: {e}")
+                self.enabled = False
+
+    def _load_effects(self):
+        """加载音效文件"""
+        effect_files = {
+            "start": "assets/music/start.wav",
+            "rolling": "assets/music/rolling.wav",
+            "winner": "assets/music/winner.wav",
+            "applause": "assets/music/applause.wav"
+        }
+
+        for name, filepath in effect_files.items():
+            if os.path.exists(filepath):
+                try:
+                    self.effects[name] = pygame.mixer.Sound(filepath)
+                except Exception as e:
+                    print(f"加载音效 {name} 失败: {e}")
+
+    def play_effect(self, effect_name: str):
+        if self.enabled and effect_name in self.effects:
+            try:
+                sound = self.effects[effect_name]
+                sound.set_volume(self.volume)
+                sound.play()
+            except Exception as e:
+                print(f"播放音效失败: {e}")
+
+    def set_volume(self, volume: float):
+        self.volume = max(0.0, min(1.0, volume))
+
+    def toggle_enabled(self):
+        self.enabled = not self.enabled and PYGAME_AVAILABLE
 
 # 简单的数据类
 class Participant:
@@ -303,39 +263,15 @@ class LotteryApp:
         self.data_manager = SimpleDataManager()
         print("数据管理器初始化完成")
 
-        # 初始化音效管理器
-        self.audio_manager = AudioManager()
-        print(f"音效管理器初始化完成：{'可用' if self.audio_manager.enabled else '不可用'}")
-
-        # 初始化主题管理器
+        # 初始化主题和音效管理器
         self.theme_manager = ThemeManager()
-        print("主题管理器初始化完成")
-
-        # 设置快捷键
-        self.setup_shortcuts()
-
-        # 启动自动保存
-        self.setup_auto_save()
+        self.audio_manager = AudioManager()
+        print(f"主题管理器初始化完成：当前主题={self.theme_manager.current_theme}")
+        print(f"音效管理器初始化完成：音效状态={'启用' if self.audio_manager.enabled else '禁用'}")
         
-        # 设置现代化主题样式
         style = ttk.Style()
-
-        # 尝试使用更美观的主题
-        available_themes = style.theme_names()
-        preferred_themes = ["vista", "xpnative", "winnative", "clam", "alt", "default"]
-
-        selected_theme = "clam"  # 默认主题
-        for theme in preferred_themes:
-            if theme in available_themes:
-                selected_theme = theme
-                break
-
-        style.theme_use(selected_theme)
-
-        # 自定义样式配置
-        self.configure_modern_styles(style)
-
-        print(f"主题设置完成：当前主题={selected_theme}")
+        style.theme_use("clam")
+        print(f"主题设置完成：当前主题={style.theme_use()}")
         
         # 单次UI初始化流程
         if not self._initialized:
@@ -360,63 +296,7 @@ class LotteryApp:
             print("初始数据刷新完成")
             
             self._initialized = True
-
-    def configure_modern_styles(self, style):
-        """配置现代化样式"""
-        try:
-            # 配置按钮样式
-            style.configure("Modern.TButton",
-                          padding=(10, 5),
-                          font=("Microsoft YaHei UI", 10),
-                          relief="flat")
-
-            # 配置标签样式
-            style.configure("Modern.TLabel",
-                          font=("Microsoft YaHei UI", 10),
-                          background="#f8f9fa")
-
-            # 配置框架样式
-            style.configure("Modern.TFrame",
-                          background="#f8f9fa",
-                          relief="flat")
-
-            # 配置笔记本样式
-            style.configure("Modern.TNotebook",
-                          background="#f8f9fa",
-                          tabposition="n")
-
-            style.configure("Modern.TNotebook.Tab",
-                          padding=(12, 8),
-                          font=("Microsoft YaHei UI", 10))
-
-            # 配置表格样式
-            style.configure("Modern.Treeview",
-                          background="white",
-                          foreground="black",
-                          rowheight=25,
-                          fieldbackground="white",
-                          font=("Microsoft YaHei UI", 9))
-
-            style.configure("Modern.Treeview.Heading",
-                          font=("Microsoft YaHei UI", 10, "bold"),
-                          background="#e9ecef",
-                          foreground="black")
-
-            # 配置输入框样式
-            style.configure("Modern.TEntry",
-                          padding=5,
-                          font=("Microsoft YaHei UI", 10))
-
-            # 配置组合框样式
-            style.configure("Modern.TCombobox",
-                          padding=5,
-                          font=("Microsoft YaHei UI", 10))
-
-            print("现代化样式配置完成")
-
-        except Exception as e:
-            print(f"样式配置失败: {e}")
-
+        
     def _after_init(self):
         """初始化完成后处理"""
         print("应用程序初始化完成")
@@ -443,31 +323,31 @@ class LotteryApp:
         """初始化用户界面（优化版）"""
         print("开始初始化UI...")
         
-        # 基础窗口设置 - 增大初始尺寸以确保所有元素正常显示
+        # 基础窗口设置
         self.root.title("抽奖系统")
-        self.root.geometry("1400x900")  # 增大窗口尺寸
-        self.root.minsize(1200, 800)    # 增大最小尺寸
+        self.root.geometry("1000x700")
+        self.root.minsize(800, 600)
         
         # 检查并清理现有UI组件
         for widget in self.root.winfo_children():
             widget.destroy()
         
-        # 主容器 - 使用现代化样式
-        self.main_container = ttk.Frame(self.root, style="Modern.TFrame")
+        # 主容器
+        self.main_container = ttk.Frame(self.root)
         self.main_container.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
         print("主容器创建完成")
-
+        
         # 使用PanedWindow创建可调节的分割面板
         self.paned_window = ttk.PanedWindow(self.main_container, orient=tk.HORIZONTAL)
         self.paned_window.pack(fill=tk.BOTH, expand=True)
 
-        # 左侧管理面板 - 固定宽度但可调节，使用现代化样式
-        self.left_panel = ttk.Frame(self.paned_window, width=280, style="Modern.TFrame")
+        # 左侧管理面板 - 固定宽度但可调节
+        self.left_panel = ttk.Frame(self.paned_window, width=280)
         self.paned_window.add(self.left_panel, weight=0)
         print("左侧面板创建完成")
 
-        # 右侧内容区域 - 自适应宽度，占2/3，使用现代化样式
-        self.right_panel = ttk.Frame(self.paned_window, style="Modern.TFrame")
+        # 右侧内容区域 - 自适应宽度，占2/3
+        self.right_panel = ttk.Frame(self.paned_window)
         self.paned_window.add(self.right_panel, weight=2)  # 权重为2，左侧为0，确保右侧占2/3
         print("右侧面板创建完成")
 
@@ -494,34 +374,32 @@ class LotteryApp:
 
     def _setup_participants_ui(self, parent):
         """初始化参与者管理界面 - 优化布局"""
-        # 参与者管理框架 - 使用现代化样式
-        frame = ttk.LabelFrame(parent, text="👥 参与者管理", padding=10, style="Modern.TLabelframe")
+        # 参与者管理框架
+        frame = ttk.LabelFrame(parent, text="👥 参与者管理", padding=10)
         frame.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
 
-        # 统计信息 - 使用现代化样式
-        self.participant_info_frame = ttk.Frame(frame, style="Modern.TFrame")
+        # 统计信息
+        self.participant_info_frame = ttk.Frame(frame)
         self.participant_info_frame.pack(fill=tk.X, pady=(0, 10))
 
         self.participant_count_label = ttk.Label(
             self.participant_info_frame,
             text="总数: 0 人",
             font=("Microsoft YaHei UI", 10, "bold"),
-            foreground="#2c3e50",
-            style="Modern.TLabel"
+            foreground="#2c3e50"
         )
         self.participant_count_label.pack(side=tk.LEFT)
 
-        # 表格容器 - 使用现代化样式
-        table_frame = ttk.Frame(frame, style="Modern.TFrame")
+        # 表格容器
+        table_frame = ttk.Frame(frame)
         table_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
 
-        # 参与者表格 - 使用现代化样式
+        # 参与者表格
         self.participants_table = ttk.Treeview(
             table_frame,
             columns=("id", "name", "department", "phone"),
             show="headings",
-            height=8,
-            style="Modern.Treeview"
+            height=8
         )
 
         # 设置表头
@@ -553,11 +431,11 @@ class LotteryApp:
         self.participants_table.tag_configure('evenrow', background='#ffffff')
 
         # 操作按钮 - 现代化设计
-        btn_frame = ttk.Frame(frame, style="Modern.TFrame")
+        btn_frame = ttk.Frame(frame)
         btn_frame.pack(fill=tk.X)
 
-        # 按钮样式 - 使用现代化样式
-        btn_style = {"width": 8, "cursor": "hand2", "style": "Modern.TButton"}
+        # 按钮样式
+        btn_style = {"width": 8, "cursor": "hand2"}
 
         ttk.Button(btn_frame, text="➕ 添加", command=self.add_participant,
                   **btn_style).pack(side=tk.LEFT, padx=(0, 5))
@@ -738,7 +616,7 @@ class LotteryApp:
         bg_color_frame = ttk.Frame(style_frame)
         bg_color_frame.pack(fill=tk.X, pady=5)
         ttk.Label(bg_color_frame, text="背景颜色:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
-        self.bg_color = tk.StringVar(value="#F8F9FA")  # 浅灰白色背景
+        self.bg_color = tk.StringVar(value="#1a1a1a")
         bg_color_btn = tk.Button(bg_color_frame, text="选择", width=8,
                                 command=self.choose_bg_color, bg=self.bg_color.get())
         bg_color_btn.pack(side=tk.RIGHT)
@@ -748,7 +626,7 @@ class LotteryApp:
         text_color_frame = ttk.Frame(style_frame)
         text_color_frame.pack(fill=tk.X, pady=5)
         ttk.Label(text_color_frame, text="文字颜色:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
-        self.text_color = tk.StringVar(value="#2C3E50")  # 深蓝灰色文字
+        self.text_color = tk.StringVar(value="#ffffff")
         text_color_btn = tk.Button(text_color_frame, text="选择", width=8,
                                   command=self.choose_text_color, bg=self.text_color.get())
         text_color_btn.pack(side=tk.RIGHT)
@@ -768,41 +646,11 @@ class LotteryApp:
         effect_frame = ttk.Frame(style_frame)
         effect_frame.pack(fill=tk.X, pady=5)
         ttk.Label(effect_frame, text="滚动效果:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
-        self.scroll_effect = tk.StringVar(value="渐变")
+        self.scroll_effect = tk.StringVar(value="闪烁")
         effect_combo = ttk.Combobox(effect_frame, textvariable=self.scroll_effect, width=8,
-                                   values=["渐变", "跳动", "旋转", "彩虹"], state="readonly")
+                                   values=["闪烁", "渐变", "跳动", "旋转"], state="readonly")
         effect_combo.pack(side=tk.RIGHT)
         effect_combo.current(0)
-
-        # 文字设置区域
-        text_frame = ttk.LabelFrame(control_frame, text="文字设置", padding=15)
-        text_frame.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 10))
-
-        # 公司名称字体大小
-        company_font_frame = ttk.Frame(text_frame)
-        company_font_frame.pack(fill=tk.X, pady=5)
-        ttk.Label(company_font_frame, text="公司字体:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
-        self.company_font_size = tk.IntVar(value=20)
-        company_font_spinbox = ttk.Spinbox(company_font_frame, from_=16, to=40, width=8,
-                                          textvariable=self.company_font_size,
-                                          command=self.update_display_font)
-        company_font_spinbox.pack(side=tk.RIGHT)
-
-        # 活动标题设置
-        activity_frame = ttk.Frame(text_frame)
-        activity_frame.pack(fill=tk.X, pady=5)
-        ttk.Label(activity_frame, text="活动标题:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
-        self.activity_title = tk.StringVar(value="抽奖活动")
-        activity_entry = ttk.Entry(activity_frame, textvariable=self.activity_title, width=12)
-        activity_entry.pack(side=tk.RIGHT)
-
-        # 中奖提示文字
-        winner_text_frame = ttk.Frame(text_frame)
-        winner_text_frame.pack(fill=tk.X, pady=5)
-        ttk.Label(winner_text_frame, text="中奖提示:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
-        self.winner_text = tk.StringVar(value="恭喜中奖")
-        winner_entry = ttk.Entry(winner_text_frame, textvariable=self.winner_text, width=12)
-        winner_entry.pack(side=tk.RIGHT)
 
         # 其他功能按钮区域
         other_frame = ttk.LabelFrame(control_frame, text="其他功能", padding=15)
@@ -820,27 +668,21 @@ class LotteryApp:
         ttk.Button(other_frame, text="🔄 重置系统", command=self.reset_lottery,
                   width=12).pack(pady=2)
 
-        # 设置按钮
-        ttk.Button(other_frame, text="⚙️ 高级设置", command=self.show_advanced_settings,
-                  width=12).pack(pady=2)
-
-        # 音效设置按钮
-        ttk.Button(other_frame, text="🎵 音效设置", command=self.show_audio_settings,
-                  width=12).pack(pady=2)
-
-        # 主题设置按钮
-        ttk.Button(other_frame, text="🎨 主题设置", command=self.show_theme_settings,
-                  width=12).pack(pady=2)
-
-        # 关于软件按钮
-        ttk.Button(other_frame, text="ℹ️ 关于软件", command=self.show_about_dialog,
-                  width=12).pack(pady=2)
-
         # 主显示区域 - 去掉边框，更简洁
         display_container = ttk.Frame(main_frame)
         display_container.pack(fill=tk.BOTH, expand=True, pady=(20, 0))
 
+        # 公司抬头显示
+        company_title_frame = ttk.Frame(display_container)
+        company_title_frame.pack(fill=tk.X, pady=(0, 10))
 
+        self.company_title_label = ttk.Label(
+            company_title_frame,
+            text=self.company_name.get(),
+            font=("Microsoft YaHei UI", 16, "bold"),
+            foreground="#2c3e50"
+        )
+        self.company_title_label.pack()
 
         # 显示区域标题
         title_frame = ttk.Frame(display_container)
@@ -857,9 +699,8 @@ class LotteryApp:
         self.display_bg_frame.grid_rowconfigure(0, weight=1)
         self.display_bg_frame.grid_columnconfigure(0, weight=1)
 
-        # 简化初始显示文本
-        company_text = self.company_name.get() or "公司"
-        initial_text = f"{company_text}抽奖活动\n\n点击开始抽奖"
+        # 优化抽奖结果显示 - 确保文字不被遮挡
+        initial_text = f"🎉 {self.company_name.get()} 🎉\n\n点击'开始抽奖'开始"
 
         self.lottery_result = tk.Label(
             self.display_bg_frame,
@@ -869,49 +710,66 @@ class LotteryApp:
             fg=self.text_color.get(),
             justify=tk.CENTER,
             wraplength=800,  # 设置合适的换行宽度
-            anchor="center"
+            anchor="center",
+            relief=tk.FLAT,
+            bd=0
         )
-        self.lottery_result.grid(row=0, column=0, sticky="nsew", padx=20, pady=(20, 10))
+        self.lottery_result.grid(row=0, column=0, sticky="nsew", padx=30, pady=(30, 20))
+
+        # 确保抽奖结果区域有足够空间
+        self.display_bg_frame.grid_rowconfigure(0, weight=3)  # 给抽奖结果更多空间
+
+        # 创建浮动控制按钮容器
+        self.floating_controls = tk.Frame(self.display_bg_frame, bg=self.bg_color.get())
+        self.floating_controls.grid(row=1, column=0, sticky="ew", padx=20, pady=(0, 20))
 
         # 配置网格权重
         self.display_bg_frame.grid_rowconfigure(0, weight=1)  # 结果显示区域占主要空间
         self.display_bg_frame.grid_rowconfigure(1, weight=0)  # 按钮区域固定高度
 
-        # 直接在显示背景上创建按钮容器，无额外框架
-        button_container = tk.Frame(self.display_bg_frame, bg=self.bg_color.get(), relief=tk.FLAT, bd=0)
-        button_container.grid(row=1, column=0, pady=(0, 30))
+        # 创建按钮容器，居中显示
+        button_container = tk.Frame(self.floating_controls, bg=self.bg_color.get())
+        button_container.pack(expand=True)
 
-        # 获取当前主题
-        current_theme = self.theme_manager.get_theme()
-
-        # 创建高大上的开始抽奖按钮
-        self.start_btn = self.create_premium_button(
+        # 开始抽奖按钮 - 浮动样式
+        self.start_btn = tk.Button(
             button_container,
-            text="🎯 开始抽奖",
+            text="🎲 开始抽奖",
             command=self.start_lottery,
-            bg_color="#FF6B35",  # 活力橙色
-            hover_color="#E55A2B",
-            shadow_color="#D4491F",
-            width=180,
-            height=60
+            font=("Microsoft YaHei UI", 14, "bold"),
+            bg="#4CAF50",  # 绿色
+            fg="white",
+            relief=tk.FLAT,
+            bd=0,
+            padx=20,
+            pady=10,
+            cursor="hand2",
+            activebackground="#45a049",
+            activeforeground="white"
         )
-        self.start_btn.pack(side=tk.LEFT, padx=20)
+        self.start_btn.pack(side=tk.LEFT, padx=10)
 
-        # 创建高大上的停止抽奖按钮
-        self.stop_btn = self.create_premium_button(
+        # 停止抽奖按钮 - 浮动样式
+        self.stop_btn = tk.Button(
             button_container,
             text="⏹ 停止抽奖",
             command=self.stop_lottery,
-            bg_color="#4ECDC4",  # 青绿色
-            hover_color="#44B3AC",
-            shadow_color="#3A9B95",
-            width=180,
-            height=60,
-            state=tk.DISABLED
+            font=("Microsoft YaHei UI", 14, "bold"),
+            bg="#f44336",  # 红色
+            fg="white",
+            relief=tk.FLAT,
+            bd=0,
+            padx=20,
+            pady=10,
+            cursor="hand2",
+            state=tk.DISABLED,
+            activebackground="#da190b",
+            activeforeground="white"
         )
-        self.stop_btn.pack(side=tk.LEFT, padx=20)
+        self.stop_btn.pack(side=tk.LEFT, padx=10)
 
-
+        # 添加按钮悬停效果
+        self._add_button_hover_effects()
 
         # 绑定窗口大小变化事件
         self.root.bind('<Configure>', self.on_window_resize)
@@ -984,37 +842,6 @@ class LotteryApp:
         # 初始化奖品下拉框
         self.update_prize_combobox()
 
-        # 应用默认主题以确保颜色正确
-        self.apply_default_theme()
-
-    def apply_default_theme(self):
-        """应用默认主题颜色"""
-        try:
-            # 获取默认主题
-            theme = self.theme_manager.get_theme()
-
-            # 更新颜色变量
-            self.bg_color.set(theme["background_color"])
-            self.text_color.set(theme["text_color"])
-
-            # 更新显示区域
-            if hasattr(self, 'display_bg_frame'):
-                self.display_bg_frame.configure(bg=theme["background_color"])
-            if hasattr(self, 'lottery_result'):
-                self.lottery_result.configure(bg=theme["background_color"], fg=theme["text_color"])
-
-            # 更新按钮容器背景
-            if hasattr(self, 'main_container'):
-                self.main_container.configure(bg=theme["background_color"])
-
-            print(f"默认主题已应用: 背景={theme['background_color']}, 文字={theme['text_color']}")
-
-        except Exception as e:
-            print(f"应用默认主题失败: {e}")
-            # 使用安全的默认颜色
-            self.bg_color.set("#F8F9FA")  # 浅灰白色背景
-            self.text_color.set("#2C3E50")  # 深蓝灰色文字
-
     def _add_button_hover_effects(self):
         """添加按钮悬停效果"""
         def on_enter_start(event):
@@ -1038,837 +865,6 @@ class LotteryApp:
         self.start_btn.bind("<Leave>", on_leave_start)
         self.stop_btn.bind("<Enter>", on_enter_stop)
         self.stop_btn.bind("<Leave>", on_leave_stop)
-
-    def _add_tooltip(self, widget, text):
-        """
-        为控件添加工具提示
-
-        Args:
-            widget: 要添加提示的控件
-            text: 提示文本
-
-        功能说明：
-        - 创建简单的工具提示效果
-        - 鼠标悬停时显示提示信息
-        """
-        def on_enter(event):
-            # 这里可以实现更复杂的工具提示，暂时使用简单方式
-            pass
-
-        def on_leave(event):
-            pass
-
-        widget.bind("<Enter>", on_enter)
-        widget.bind("<Leave>", on_leave)
-
-    def _center_dialog(self, dialog, min_width=400, min_height=300):
-        """
-        居中显示对话框并自动调整大小
-
-        Args:
-            dialog: 对话框窗口对象
-            min_width: 最小宽度
-            min_height: 最小高度
-
-        功能说明：
-        - 根据内容自动调整对话框大小
-        - 确保对话框在屏幕中央显示
-        - 设置最小尺寸限制
-        """
-        # 更新布局以获取实际尺寸
-        dialog.update_idletasks()
-
-        # 获取实际需要的尺寸
-        req_width = max(dialog.winfo_reqwidth(), min_width)
-        req_height = max(dialog.winfo_reqheight(), min_height)
-
-        # 获取屏幕尺寸
-        screen_width = dialog.winfo_screenwidth()
-        screen_height = dialog.winfo_screenheight()
-
-        # 计算居中位置
-        x = (screen_width - req_width) // 2
-        y = (screen_height - req_height) // 2
-
-        # 确保窗口不会超出屏幕边界
-        x = max(0, min(x, screen_width - req_width))
-        y = max(0, min(y, screen_height - req_height))
-
-        # 设置窗口位置和大小
-        dialog.geometry(f"{req_width}x{req_height}+{x}+{y}")
-
-    def show_advanced_settings(self):
-        """
-        显示高级设置对话框
-
-        功能说明：
-        - 提供更多自定义选项
-        - 允许用户调整各种界面参数
-        - 支持保存和恢复设置
-        """
-        try:
-            dialog = tk.Toplevel(self.root)
-            dialog.title("高级设置")
-            dialog.transient(self.root)
-            dialog.grab_set()
-            dialog.resizable(False, False)
-
-            # 主框架
-            main_frame = ttk.Frame(dialog, padding=20)
-            main_frame.pack(fill=tk.BOTH, expand=True)
-
-            # 标题
-            title_label = ttk.Label(main_frame, text="⚙️ 高级设置",
-                                   font=("Microsoft YaHei UI", 16, "bold"),
-                                   foreground="#2c3e50")
-            title_label.pack(pady=(0, 20))
-
-            # 创建选项卡
-            notebook = ttk.Notebook(main_frame)
-            notebook.pack(fill=tk.BOTH, expand=True)
-
-            # 显示设置选项卡
-            display_frame = ttk.Frame(notebook)
-            notebook.add(display_frame, text="显示设置")
-            self._create_display_settings(display_frame)
-
-            # 动画设置选项卡
-            animation_frame = ttk.Frame(notebook)
-            notebook.add(animation_frame, text="动画设置")
-            self._create_animation_settings(animation_frame)
-
-            # 文字设置选项卡
-            text_frame = ttk.Frame(notebook)
-            notebook.add(text_frame, text="文字设置")
-            self._create_text_settings(text_frame)
-
-            # 按钮框架
-            button_frame = ttk.Frame(main_frame)
-            button_frame.pack(pady=20)
-
-            # 保存按钮
-            save_btn = ttk.Button(button_frame, text="保存设置",
-                                 command=lambda: self._save_advanced_settings(dialog),
-                                 width=12)
-            save_btn.pack(side=tk.LEFT, padx=5)
-
-            # 重置按钮
-            reset_btn = ttk.Button(button_frame, text="重置默认",
-                                  command=self._reset_advanced_settings,
-                                  width=12)
-            reset_btn.pack(side=tk.LEFT, padx=5)
-
-            # 取消按钮
-            cancel_btn = ttk.Button(button_frame, text="取消",
-                                   command=dialog.destroy,
-                                   width=12)
-            cancel_btn.pack(side=tk.LEFT, padx=5)
-
-            # 居中显示
-            self._center_dialog(dialog, min_width=500, min_height=400)
-
-        except Exception as e:
-            print(f"创建高级设置对话框时出错: {e}")
-            import traceback
-            traceback.print_exc()
-            messagebox.showerror("错误", f"无法打开高级设置: {e}")
-
-    def _create_display_settings(self, parent):
-        """创建显示设置选项"""
-        frame = ttk.LabelFrame(parent, text="显示选项", padding=15)
-        frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-
-        # 窗口透明度
-        opacity_frame = ttk.Frame(frame)
-        opacity_frame.pack(fill=tk.X, pady=5)
-        ttk.Label(opacity_frame, text="窗口透明度:").pack(side=tk.LEFT)
-        self.window_opacity = tk.DoubleVar(value=1.0)
-        opacity_scale = ttk.Scale(opacity_frame, from_=0.5, to=1.0,
-                                 variable=self.window_opacity, orient=tk.HORIZONTAL)
-        opacity_scale.pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=(10, 0))
-
-        # 显示边框
-        border_frame = ttk.Frame(frame)
-        border_frame.pack(fill=tk.X, pady=5)
-        self.show_border = tk.BooleanVar(value=True)
-        ttk.Checkbutton(border_frame, text="显示边框",
-                       variable=self.show_border).pack(side=tk.LEFT)
-
-        # 圆角边框
-        rounded_frame = ttk.Frame(frame)
-        rounded_frame.pack(fill=tk.X, pady=5)
-        self.rounded_corners = tk.BooleanVar(value=False)
-        ttk.Checkbutton(rounded_frame, text="圆角边框",
-                       variable=self.rounded_corners).pack(side=tk.LEFT)
-
-    def _create_animation_settings(self, parent):
-        """创建动画设置选项"""
-        frame = ttk.LabelFrame(parent, text="动画选项", padding=15)
-        frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-
-        # 动画持续时间
-        duration_frame = ttk.Frame(frame)
-        duration_frame.pack(fill=tk.X, pady=5)
-        ttk.Label(duration_frame, text="动画持续时间(秒):").pack(side=tk.LEFT)
-        self.animation_duration = tk.IntVar(value=3)
-        duration_spinbox = ttk.Spinbox(duration_frame, from_=1, to=10, width=8,
-                                      textvariable=self.animation_duration)
-        duration_spinbox.pack(side=tk.RIGHT)
-
-        # 缓动效果
-        easing_frame = ttk.Frame(frame)
-        easing_frame.pack(fill=tk.X, pady=5)
-        ttk.Label(easing_frame, text="缓动效果:").pack(side=tk.LEFT)
-        self.easing_effect = tk.StringVar(value="线性")
-        easing_combo = ttk.Combobox(easing_frame, textvariable=self.easing_effect,
-                                   values=["线性", "缓入", "缓出", "缓入缓出"],
-                                   state="readonly", width=12)
-        easing_combo.pack(side=tk.RIGHT)
-
-        # 启用音效
-        sound_frame = ttk.Frame(frame)
-        sound_frame.pack(fill=tk.X, pady=5)
-        self.enable_sound = tk.BooleanVar(value=False)
-        ttk.Checkbutton(sound_frame, text="启用音效",
-                       variable=self.enable_sound).pack(side=tk.LEFT)
-
-    def _create_text_settings(self, parent):
-        """创建文字设置选项"""
-        frame = ttk.LabelFrame(parent, text="文字选项", padding=15)
-        frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-
-        # 字体族
-        font_family_frame = ttk.Frame(frame)
-        font_family_frame.pack(fill=tk.X, pady=5)
-        ttk.Label(font_family_frame, text="字体族:").pack(side=tk.LEFT)
-        self.font_family = tk.StringVar(value="Microsoft YaHei UI")
-        font_combo = ttk.Combobox(font_family_frame, textvariable=self.font_family,
-                                 values=["Microsoft YaHei UI", "SimHei", "Arial", "Times New Roman"],
-                                 state="readonly", width=15)
-        font_combo.pack(side=tk.RIGHT)
-
-        # 文字阴影
-        shadow_frame = ttk.Frame(frame)
-        shadow_frame.pack(fill=tk.X, pady=5)
-        self.text_shadow = tk.BooleanVar(value=False)
-        ttk.Checkbutton(shadow_frame, text="文字阴影",
-                       variable=self.text_shadow).pack(side=tk.LEFT)
-
-        # 文字描边
-        outline_frame = ttk.Frame(frame)
-        outline_frame.pack(fill=tk.X, pady=5)
-        self.text_outline = tk.BooleanVar(value=False)
-        ttk.Checkbutton(outline_frame, text="文字描边",
-                       variable=self.text_outline).pack(side=tk.LEFT)
-
-        # 行间距
-        spacing_frame = ttk.Frame(frame)
-        spacing_frame.pack(fill=tk.X, pady=5)
-        ttk.Label(spacing_frame, text="行间距:").pack(side=tk.LEFT)
-        self.line_spacing = tk.IntVar(value=5)
-        spacing_spinbox = ttk.Spinbox(spacing_frame, from_=0, to=20, width=8,
-                                     textvariable=self.line_spacing)
-        spacing_spinbox.pack(side=tk.RIGHT)
-
-    def _save_advanced_settings(self, dialog):
-        """保存高级设置"""
-        try:
-            # 应用窗口透明度
-            if hasattr(self, 'window_opacity') and hasattr(self.root, 'attributes'):
-                self.root.attributes('-alpha', self.window_opacity.get())
-
-            # 更新字体设置
-            self.update_display_font()
-
-            # 显示成功消息
-            messagebox.showinfo("成功", "设置已保存并应用！")
-            dialog.destroy()
-
-        except Exception as e:
-            print(f"保存高级设置时出错: {e}")
-            messagebox.showerror("错误", f"保存设置失败: {e}")
-
-    def _reset_advanced_settings(self):
-        """重置高级设置为默认值"""
-        if messagebox.askyesno("确认", "确定要重置所有设置为默认值吗？"):
-            try:
-                # 重置所有变量为默认值（安全检查）
-                if hasattr(self, 'window_opacity'):
-                    self.window_opacity.set(1.0)
-                if hasattr(self, 'show_border'):
-                    self.show_border.set(True)
-                if hasattr(self, 'rounded_corners'):
-                    self.rounded_corners.set(False)
-                if hasattr(self, 'animation_duration'):
-                    self.animation_duration.set(3)
-                if hasattr(self, 'easing_effect'):
-                    self.easing_effect.set("线性")
-                if hasattr(self, 'enable_sound'):
-                    self.enable_sound.set(False)
-                if hasattr(self, 'font_family'):
-                    self.font_family.set("Microsoft YaHei UI")
-                if hasattr(self, 'text_shadow'):
-                    self.text_shadow.set(False)
-                if hasattr(self, 'text_outline'):
-                    self.text_outline.set(False)
-                if hasattr(self, 'line_spacing'):
-                    self.line_spacing.set(5)
-
-                messagebox.showinfo("成功", "设置已重置为默认值！")
-
-            except Exception as e:
-                print(f"重置高级设置时出错: {e}")
-                messagebox.showerror("错误", f"重置设置失败: {e}")
-
-    def show_audio_settings(self):
-        """显示音效设置对话框"""
-        dialog = tk.Toplevel(self.root)
-        dialog.title("🎵 音效设置")
-        dialog.geometry("500x400")
-        dialog.transient(self.root)
-        dialog.grab_set()
-        dialog.resizable(False, False)
-
-        # 主框架
-        main_frame = ttk.Frame(dialog, padding=20)
-        main_frame.pack(fill=tk.BOTH, expand=True)
-
-        # 标题
-        title_label = ttk.Label(main_frame, text="🎵 音效设置",
-                               font=("Microsoft YaHei UI", 16, "bold"))
-        title_label.pack(pady=(0, 20))
-
-        # 音效状态
-        status_frame = ttk.LabelFrame(main_frame, text="音效状态", padding=15)
-        status_frame.pack(fill=tk.X, pady=(0, 10))
-
-        status_text = "音效系统可用" if self.audio_manager.enabled else "音效系统不可用（需要安装pygame）"
-        status_color = "green" if self.audio_manager.enabled else "red"
-        ttk.Label(status_frame, text=status_text, foreground=status_color).pack()
-
-        if self.audio_manager.enabled:
-            # 音量控制
-            volume_frame = ttk.LabelFrame(main_frame, text="音量控制", padding=15)
-            volume_frame.pack(fill=tk.X, pady=(0, 10))
-
-            ttk.Label(volume_frame, text="音量:").pack(side=tk.LEFT)
-            volume_var = tk.DoubleVar(value=self.audio_manager.volume * 100)
-            volume_scale = ttk.Scale(volume_frame, from_=0, to=100, variable=volume_var,
-                                   orient=tk.HORIZONTAL, command=lambda v: self.audio_manager.set_volume(float(v)/100))
-            volume_scale.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=10)
-
-            mute_var = tk.BooleanVar(value=self.audio_manager.muted)
-            ttk.Checkbutton(volume_frame, text="静音", variable=mute_var,
-                           command=lambda: self.audio_manager.set_muted(mute_var.get())).pack(side=tk.RIGHT)
-
-            # 背景音乐
-            music_frame = ttk.LabelFrame(main_frame, text="背景音乐", padding=15)
-            music_frame.pack(fill=tk.X, pady=(0, 10))
-
-            music_file_var = tk.StringVar()
-            ttk.Entry(music_frame, textvariable=music_file_var, width=40).pack(side=tk.LEFT, padx=(0, 5))
-            ttk.Button(music_frame, text="选择文件",
-                      command=lambda: self.select_music_file(music_file_var)).pack(side=tk.LEFT, padx=5)
-            ttk.Button(music_frame, text="播放",
-                      command=lambda: self.play_background_music(music_file_var.get())).pack(side=tk.LEFT, padx=5)
-            ttk.Button(music_frame, text="停止",
-                      command=self.audio_manager.stop_background_music).pack(side=tk.LEFT, padx=5)
-
-            # 音效测试
-            effects_frame = ttk.LabelFrame(main_frame, text="音效测试", padding=15)
-            effects_frame.pack(fill=tk.BOTH, expand=True)
-
-            effects = [
-                ("开始抽奖", "🚀"),
-                ("滚动中", "🎲"),
-                ("中奖了", "🎉"),
-                ("掌声", "👏")
-            ]
-
-            for i, (name, icon) in enumerate(effects):
-                effect_frame = ttk.Frame(effects_frame)
-                effect_frame.pack(fill=tk.X, pady=2)
-
-                ttk.Label(effect_frame, text=f"{icon} {name}").pack(side=tk.LEFT)
-                ttk.Button(effect_frame, text="试听",
-                          command=lambda n=name: self.test_sound_effect(n)).pack(side=tk.RIGHT)
-
-        # 按钮区域
-        button_frame = ttk.Frame(main_frame)
-        button_frame.pack(pady=20)
-
-        ttk.Button(button_frame, text="关闭", command=dialog.destroy).pack()
-
-        # 居中显示
-        self._center_dialog(dialog, min_width=500, min_height=400)
-
-    def show_theme_settings(self):
-        """显示主题设置对话框"""
-        dialog = tk.Toplevel(self.root)
-        dialog.title("🎨 主题设置")
-        dialog.geometry("600x500")
-        dialog.transient(self.root)
-        dialog.grab_set()
-        dialog.resizable(False, False)
-
-        # 主框架
-        main_frame = ttk.Frame(dialog, padding=20)
-        main_frame.pack(fill=tk.BOTH, expand=True)
-
-        # 标题
-        title_label = ttk.Label(main_frame, text="🎨 主题设置",
-                               font=("Microsoft YaHei UI", 16, "bold"))
-        title_label.pack(pady=(0, 20))
-
-        # 主题选择区域
-        selection_frame = ttk.Frame(main_frame)
-        selection_frame.pack(fill=tk.BOTH, expand=True)
-
-        # 左侧主题列表
-        list_frame = ttk.LabelFrame(selection_frame, text="选择主题", padding=15)
-        list_frame.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 10))
-
-        selected_theme = tk.StringVar(value=self.theme_manager.current_theme)
-
-        for theme_name in self.theme_manager.get_theme_names():
-            ttk.Radiobutton(list_frame, text=theme_name, variable=selected_theme,
-                           value=theme_name, command=lambda: self.update_theme_preview(selected_theme.get(), preview_frame)).pack(anchor=tk.W, pady=2)
-
-        # 右侧主题预览
-        preview_frame = ttk.LabelFrame(selection_frame, text="主题预览", padding=15)
-        preview_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
-
-        # 预览画布
-        preview_canvas = tk.Canvas(preview_frame, width=300, height=200, bg="white")
-        preview_canvas.pack(pady=10)
-
-        # 主题详情
-        details_text = tk.Text(preview_frame, height=8, width=40)
-        details_text.pack(fill=tk.BOTH, expand=True)
-
-        # 初始化预览
-        self.update_theme_preview(selected_theme.get(), preview_frame, preview_canvas, details_text)
-
-        # 按钮区域
-        button_frame = ttk.Frame(main_frame)
-        button_frame.pack(pady=20)
-
-        ttk.Button(button_frame, text="应用主题",
-                  command=lambda: self.apply_theme(selected_theme.get(), dialog)).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="取消", command=dialog.destroy).pack(side=tk.LEFT, padx=5)
-
-        # 居中显示
-        self._center_dialog(dialog, min_width=600, min_height=500)
-
-    def show_about_dialog(self):
-        """显示关于软件对话框"""
-        dialog = tk.Toplevel(self.root)
-        dialog.title("关于软件")
-        dialog.geometry("500x600")
-        dialog.transient(self.root)
-        dialog.grab_set()
-        dialog.resizable(False, False)
-
-        # 主框架
-        main_frame = ttk.Frame(dialog, padding=20)
-        main_frame.pack(fill=tk.BOTH, expand=True)
-
-        # 软件图标和标题
-        title_frame = ttk.Frame(main_frame)
-        title_frame.pack(fill=tk.X, pady=(0, 20))
-
-        # 软件图标
-        icon_label = ttk.Label(title_frame, text="🎯", font=("Arial", 48))
-        icon_label.pack()
-
-        # 软件名称
-        name_label = ttk.Label(title_frame, text="专业抽奖系统",
-                              font=("Microsoft YaHei UI", 18, "bold"))
-        name_label.pack(pady=(10, 5))
-
-        # 版本信息
-        version_label = ttk.Label(title_frame, text="Version 3.2.0 Professional Edition",
-                                 font=("Microsoft YaHei UI", 10))
-        version_label.pack()
-
-        # 分隔线
-        separator = ttk.Separator(main_frame, orient='horizontal')
-        separator.pack(fill=tk.X, pady=20)
-
-        # 开发者信息
-        info_frame = ttk.Frame(main_frame)
-        info_frame.pack(fill=tk.X, pady=(0, 20))
-
-        info_text = """开发者：心飞为你飞
-联系方式：747011882@qq.com
-开发时间：2025年7月
-
-软件特色：
-🎯 智能抽奖算法，确保公平透明
-🎨 6种精美主题，适应不同场合
-🎵 专业音效系统，增强现场氛围
-🖥️ 全屏演示支持，适配LED大屏
-📊 详细数据统计，支持多格式导出
-👥 批量人员管理，支持Excel导入
-🏆 多级奖品设置，库存智能管理
-⚡ 现代化界面，操作简单直观
-
-技术架构：
-• 前端界面：Tkinter + ttkbootstrap
-• 音效引擎：pygame 专业音效
-• 数据存储：JSON 轻量级存储
-• 主题系统：智能配色算法
-• 模块设计：高内聚低耦合
-
-适用场景：
-企业年会、商务会议、学术会议
-政府活动、各类庆典抽奖活动
-
-版权声明：
-Copyright © 2025 心飞为你飞
-All rights reserved."""
-
-        # 创建文本显示区域
-        text_widget = tk.Text(info_frame, wrap=tk.WORD, height=15, width=50,
-                             font=("Microsoft YaHei UI", 9))
-        text_widget.insert(tk.END, info_text)
-        text_widget.config(state=tk.DISABLED)
-
-        # 添加滚动条
-        scrollbar = ttk.Scrollbar(info_frame, orient="vertical", command=text_widget.yview)
-        text_widget.configure(yscrollcommand=scrollbar.set)
-
-        text_widget.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-
-        # 按钮区域
-        button_frame = ttk.Frame(main_frame)
-        button_frame.pack(pady=20)
-
-        ttk.Button(button_frame, text="确定", command=dialog.destroy).pack()
-
-        # 居中显示
-        self._center_dialog(dialog, min_width=500, min_height=600)
-
-    def setup_shortcuts(self):
-        """设置快捷键"""
-        # F11 - 全屏切换
-        self.root.bind('<F11>', lambda e: self.show_fullscreen())
-
-        # Ctrl+S - 保存数据
-        self.root.bind('<Control-s>', lambda e: self.save_all_data())
-
-        # Ctrl+O - 导入参与者
-        self.root.bind('<Control-o>', lambda e: self.import_participants())
-
-        # Ctrl+E - 导出历史记录
-        self.root.bind('<Control-e>', lambda e: self.export_history())
-
-        # Space - 开始/停止抽奖
-        self.root.bind('<space>', self.toggle_lottery)
-
-        # Ctrl+T - 主题设置
-        self.root.bind('<Control-t>', lambda e: self.show_theme_settings())
-
-        # Ctrl+A - 音效设置
-        self.root.bind('<Control-a>', lambda e: self.show_audio_settings())
-
-        # F1 - 关于软件
-        self.root.bind('<F1>', lambda e: self.show_about_dialog())
-
-    def setup_auto_save(self):
-        """设置自动保存"""
-        def auto_save():
-            try:
-                self.save_all_data()
-                print("自动保存完成")
-            except Exception as e:
-                print(f"自动保存失败: {e}")
-
-            # 每5分钟自动保存一次
-            self.root.after(300000, auto_save)
-
-        # 启动自动保存
-        self.root.after(300000, auto_save)  # 5分钟后开始
-
-    def toggle_lottery(self, event=None):
-        """切换抽奖状态（快捷键用）"""
-        if self.is_running:
-            self.stop_lottery()
-        else:
-            self.start_lottery()
-
-    def save_all_data(self):
-        """保存所有数据"""
-        try:
-            # 保存参与者数据
-            self.data_manager.save_participants(self.participants)
-
-            # 保存奖品数据
-            self.data_manager.save_prizes(self.prizes)
-
-            # 保存设置
-            current_settings = {
-                "company_name": self.company_name.get(),
-                "activity_title": self.activity_title.get(),
-                "current_theme": self.theme_manager.current_theme,
-                "audio_volume": self.audio_manager.volume,
-                "audio_muted": self.audio_manager.muted
-            }
-
-            with open("data/settings.json", "w", encoding="utf-8") as f:
-                json.dump(current_settings, f, ensure_ascii=False, indent=2)
-
-            return True
-        except Exception as e:
-            print(f"保存数据失败: {e}")
-            return False
-
-    def select_music_file(self, music_var):
-        """选择背景音乐文件"""
-        filename = filedialog.askopenfilename(
-            title="选择背景音乐",
-            filetypes=[("音频文件", "*.mp3 *.wav *.ogg"), ("所有文件", "*.*")]
-        )
-        if filename:
-            music_var.set(filename)
-
-    def play_background_music(self, file_path):
-        """播放背景音乐"""
-        if file_path and os.path.exists(file_path):
-            self.audio_manager.play_background_music(file_path)
-            messagebox.showinfo("音效", "背景音乐开始播放")
-        else:
-            messagebox.showwarning("警告", "请先选择音乐文件")
-
-    def test_sound_effect(self, effect_name):
-        """测试音效"""
-        # 这里可以播放预设的音效文件
-        messagebox.showinfo("音效测试", f"播放音效: {effect_name}")
-
-    def update_theme_preview(self, theme_name, preview_frame, canvas=None, details_text=None):
-        """更新主题预览"""
-        theme = self.theme_manager.get_theme(theme_name)
-
-        if canvas:
-            # 更新预览画布
-            canvas.delete("all")
-            canvas.configure(bg=theme["background_color"])
-
-            # 绘制示例文字
-            canvas.create_text(150, 50, text="公司抽奖活动",
-                             font=(theme["font_family"], 14, "bold"),
-                             fill=theme["text_color"])
-            canvas.create_text(150, 100, text="🎉 恭喜中奖 🎉",
-                             font=(theme["font_family"], 12),
-                             fill=theme["primary_color"])
-            canvas.create_text(150, 130, text="张三",
-                             font=(theme["font_family"], 16, "bold"),
-                             fill=theme["accent_color"])
-            canvas.create_text(150, 170, text=theme["decorations"],
-                             font=("Arial", 16))
-
-        if details_text:
-            # 更新详情文本
-            details_text.delete(1.0, tk.END)
-            details = f"""主题: {theme['name']}
-
-描述: {theme['description']}
-
-配色方案:
-• 背景色: {theme['background_color']}
-• 文字色: {theme['text_color']}
-• 主色调: {theme['primary_color']}
-• 辅助色: {theme['secondary_color']}
-• 强调色: {theme['accent_color']}
-
-装饰元素: {theme['decorations']}
-推荐字体: {theme['font_family']}"""
-            details_text.insert(1.0, details)
-
-    def apply_theme(self, theme_name, dialog):
-        """应用主题"""
-        if self.theme_manager.set_theme(theme_name):
-            theme = self.theme_manager.get_theme(theme_name)
-
-            # 应用主题到界面
-            self.bg_color.set(theme["background_color"])
-            self.text_color.set(theme["text_color"])
-
-            # 更新显示区域
-            if hasattr(self, 'display_bg_frame'):
-                self.display_bg_frame.configure(bg=theme["background_color"])
-            if hasattr(self, 'lottery_result'):
-                self.lottery_result.configure(bg=theme["background_color"], fg=theme["text_color"])
-
-            # 更新颜色按钮
-            if hasattr(self, 'bg_color_btn'):
-                self.bg_color_btn.configure(bg=theme["background_color"])
-            if hasattr(self, 'text_color_btn'):
-                self.text_color_btn.configure(bg=theme["text_color"])
-
-            # 更新抽奖按钮颜色
-            self.update_button_colors()
-
-            messagebox.showinfo("成功", f"已应用主题: {theme_name}")
-            if dialog:
-                dialog.destroy()
-        else:
-            messagebox.showerror("错误", "应用主题失败")
-
-    def create_modern_button(self, parent, text, command, bg_color, hover_color=None):
-        """创建现代化按钮"""
-        if hover_color is None:
-            # 自动生成悬停颜色（稍微暗一点）
-            hover_color = self.darken_color(bg_color, 0.1)
-
-        button = tk.Button(
-            parent,
-            text=text,
-            command=command,
-            font=("Microsoft YaHei UI", 16, "bold"),
-            bg=bg_color,
-            fg="white",
-            relief=tk.FLAT,
-            bd=0,
-            padx=30,
-            pady=15,
-            cursor="hand2",
-            activebackground=hover_color,
-            activeforeground="white"
-        )
-
-        # 添加悬停效果
-        def on_enter(e):
-            button.config(bg=hover_color)
-
-        def on_leave(e):
-            if button['state'] != tk.DISABLED:
-                button.config(bg=bg_color)
-
-        button.bind("<Enter>", on_enter)
-        button.bind("<Leave>", on_leave)
-
-        return button
-
-    def darken_color(self, color, factor):
-        """使颜色变暗"""
-        try:
-            # 移除#号
-            color = color.lstrip('#')
-            # 转换为RGB
-            r = int(color[0:2], 16)
-            g = int(color[2:4], 16)
-            b = int(color[4:6], 16)
-
-            # 变暗
-            r = int(r * (1 - factor))
-            g = int(g * (1 - factor))
-            b = int(b * (1 - factor))
-
-            # 转换回十六进制
-            return f"#{r:02x}{g:02x}{b:02x}"
-        except:
-            return color
-
-    def update_button_colors(self):
-        """根据当前主题更新按钮颜色"""
-        theme = self.theme_manager.get_theme()
-
-        # 更新开始按钮
-        if hasattr(self, 'start_btn'):
-            self.start_btn.config(
-                bg=theme["primary_color"],
-                activebackground=self.darken_color(theme["primary_color"], 0.1)
-            )
-
-        # 更新停止按钮
-        if hasattr(self, 'stop_btn'):
-            self.stop_btn.config(
-                bg=theme["secondary_color"],
-                activebackground=self.darken_color(theme["secondary_color"], 0.1)
-            )
-
-        # 更新浮动控制容器背景
-        if hasattr(self, 'floating_controls'):
-            self.floating_controls.config(bg=theme["background_color"])
-
-    def create_premium_button(self, parent, text, command, bg_color, hover_color, shadow_color, width=160, height=50, state=tk.NORMAL):
-        """创建高大上的3D按钮"""
-        # 创建按钮容器框架
-        button_frame = tk.Frame(parent, bg=parent['bg'])
-
-        # 创建阴影层（底层）
-        shadow_btn = tk.Label(
-            button_frame,
-            text=text,
-            font=("Microsoft YaHei UI", 18, "bold"),
-            bg=shadow_color,
-            fg="#FFFFFF",
-            width=int(width/10),
-            height=int(height/25),
-            relief=tk.FLAT,
-            bd=0
-        )
-        shadow_btn.place(x=3, y=3, width=width, height=height)
-
-        # 创建主按钮（上层）
-        main_btn = tk.Button(
-            button_frame,
-            text=text,
-            command=command,
-            font=("Microsoft YaHei UI", 18, "bold"),
-            bg=bg_color,
-            fg="white",
-            relief=tk.FLAT,
-            bd=0,
-            cursor="hand2" if state != tk.DISABLED else "",
-            state=state,
-            activebackground=hover_color,
-            activeforeground="white"
-        )
-        main_btn.place(x=0, y=0, width=width, height=height)
-
-        # 添加渐变效果和悬停动画
-        def on_enter(e):
-            if main_btn['state'] != tk.DISABLED:
-                main_btn.config(bg=hover_color)
-                # 按钮按下效果
-                main_btn.place(x=1, y=1, width=width, height=height)
-
-        def on_leave(e):
-            if main_btn['state'] != tk.DISABLED:
-                main_btn.config(bg=bg_color)
-                # 恢复原位置
-                main_btn.place(x=0, y=0, width=width, height=height)
-
-        def on_press(e):
-            if main_btn['state'] != tk.DISABLED:
-                # 按下时更深的位置
-                main_btn.place(x=2, y=2, width=width, height=height)
-
-        def on_release(e):
-            if main_btn['state'] != tk.DISABLED:
-                # 释放时回到悬停位置
-                main_btn.place(x=1, y=1, width=width, height=height)
-
-        # 绑定事件
-        main_btn.bind("<Enter>", on_enter)
-        main_btn.bind("<Leave>", on_leave)
-        main_btn.bind("<Button-1>", on_press)
-        main_btn.bind("<ButtonRelease-1>", on_release)
-
-        # 设置容器大小
-        button_frame.config(width=width+3, height=height+3)
-        button_frame.pack_propagate(False)
-
-        # 保存引用以便后续操作
-        button_frame.main_btn = main_btn
-        button_frame.shadow_btn = shadow_btn
-        button_frame.bg_color = bg_color
-        button_frame.hover_color = hover_color
-
-        return button_frame
 
     def _setup_history_ui(self, parent):
         """设置抽奖历史记录界面"""
@@ -2038,32 +1034,15 @@ All rights reserved."""
         # 初始化抽签状态
         self.house_running = False
     def update_display_font(self):
-        """
-        更新显示字体大小和样式
-
-        功能说明：
-        - 更新主显示区域的字体大小
-        - 更新公司抬头的字体和内容
-        - 支持自定义字体族设置
-        """
+        """更新显示字体大小"""
         try:
-            # 获取字体设置
             size = self.font_size.get()
-            font_family = getattr(self, 'font_family', tk.StringVar(value="Microsoft YaHei UI")).get()
-
-            # 更新主显示区域字体
-            self.lottery_result.config(font=(font_family, size, "bold"))
-
-
-
-            # 重新生成简化的初始显示文本
-            if not self.is_running:
-                company_text = self.company_name.get() or "公司"
-                initial_text = f"{company_text}抽奖活动\n\n点击开始抽奖"
-                self.lottery_result.config(text=initial_text)
-
-        except Exception as e:
-            print(f"更新字体失败: {e}")
+            self.lottery_result.config(font=("Microsoft YaHei UI", size, "bold"))
+            # 更新公司抬头
+            if hasattr(self, 'company_title_label'):
+                self.company_title_label.config(text=self.company_name.get())
+        except:
+            pass
 
     def choose_bg_color(self):
         """选择背景颜色"""
@@ -2182,68 +1161,26 @@ All rights reserved."""
             messagebox.showinfo("成功", "历史记录已清空")
 
     def export_history(self):
-        """
-        导出抽奖历史记录到文本文件
-
-        功能说明：
-        - 检查是否有历史记录可导出
-        - 生成带时间戳的文件名
-        - 将历史记录格式化写入文件
-        - 显示导出结果提示
-
-        文件格式：
-        - 标题行和分隔线
-        - 每条记录包含：时间、类型、中奖者、奖品、部门
-        - 记录间用分隔线分开
-        """
-        # 检查是否有历史记录
-        if not hasattr(self, 'lottery_history') or not self.lottery_history:
-            messagebox.showinfo("提示", "暂无历史记录可导出")
+        """导出历史记录"""
+        if not self.lottery_history:
+            messagebox.showinfo("提示", "暂无历史记录")
             return
 
-        # 生成文件名（包含当前时间戳）
         filename = f"抽奖历史_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
-
         try:
-            # 写入历史记录到文件
             with open(filename, 'w', encoding='utf-8') as f:
-                # 写入文件头
-                f.write("=" * 60 + "\n")
-                f.write("           抽奖系统历史记录导出文件\n")
-                f.write("=" * 60 + "\n")
-                f.write(f"导出时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-                f.write(f"记录总数: {len(self.lottery_history)} 条\n")
-                f.write("=" * 60 + "\n\n")
-
-                # 写入每条历史记录
-                for i, record in enumerate(self.lottery_history, 1):
-                    f.write(f"记录 #{i:03d}\n")
+                f.write("抽奖历史记录\n")
+                f.write("=" * 50 + "\n")
+                for record in self.lottery_history:
+                    f.write(f"时间: {record['time']}\n")
+                    f.write(f"类型: {record['type']}\n")
+                    f.write(f"中奖者: {record['winner']}\n")
+                    f.write(f"奖品: {record['prize']}\n")
+                    f.write(f"部门: {record['department']}\n")
                     f.write("-" * 30 + "\n")
-                    f.write(f"时间: {record.get('time', '未知')}\n")
-                    f.write(f"类型: {record.get('type', '未知')}\n")
-                    f.write(f"中奖者: {record.get('winner', '未知')}\n")
-                    f.write(f"奖品: {record.get('prize', '无')}\n")
-                    f.write(f"部门: {record.get('department', '未知')}\n")
-                    f.write(f"人数: {record.get('count', 1)}\n")
-                    f.write("-" * 30 + "\n\n")
-
-                # 写入文件尾
-                f.write("=" * 60 + "\n")
-                f.write("           导出完成\n")
-                f.write("=" * 60 + "\n")
-
-            # 显示成功消息
-            messagebox.showinfo("导出成功",
-                              f"历史记录已成功导出！\n\n"
-                              f"文件名: {filename}\n"
-                              f"记录数: {len(self.lottery_history)} 条\n"
-                              f"文件位置: 当前目录")
-
+            messagebox.showinfo("成功", f"历史记录已导出到 {filename}")
         except Exception as e:
-            # 显示错误消息
-            error_msg = f"导出历史记录失败！\n\n错误信息: {str(e)}"
-            messagebox.showerror("导出失败", error_msg)
-            print(f"导出历史记录失败: {e}")  # 控制台日志
+            messagebox.showerror("错误", f"导出失败: {e}")
 
     def start_lottery(self):
         """开始抽奖 - 带动画效果"""
@@ -2255,38 +1192,59 @@ All rights reserved."""
             messagebox.showwarning("警告", "没有可用的奖品")
             return
 
-        # 播放开始音效
-        self.audio_manager.play_effect("start")
-
         # 开始抽奖动画
         self.is_running = True
-        self.start_btn.main_btn.config(state=tk.DISABLED)
-        self.start_btn.main_btn.config(bg="#CCCCCC", cursor="")
-        self.start_btn.shadow_btn.config(bg="#AAAAAA")
+        self.start_btn.config(state=tk.DISABLED, bg="#cccccc", cursor="")
+        self.stop_btn.config(state=tk.NORMAL, bg="#f44336", cursor="hand2")
 
-        self.stop_btn.main_btn.config(state=tk.NORMAL)
-        self.stop_btn.main_btn.config(bg=self.stop_btn.bg_color, cursor="hand2")
+        # 播放开始音效
+        self.audio_manager.play_effect("start")
 
         self.animate_lottery()
 
     def animate_lottery(self):
-        """
-        简化的抽奖动画 - 取消闪烁效果，简洁显示
-        """
+        """抽奖动画效果 - 支持多种效果"""
         if self.is_running:
             # 随机显示参与者姓名
             participant = random.choice(self.participants)
-            company_text = self.company_name.get() or "公司"
+            company_text = self.company_name.get()
+            base_text = f"🎲 {company_text}\n抽奖中... 🎲\n\n{participant.name}"
 
-            # 简化显示文字 - 只显示必要信息
-            display_text = f"{company_text}抽奖活动\n\n{participant.name}"
+            # 根据选择的效果应用不同的动画
+            effect = self.scroll_effect.get()
+            if effect == "闪烁":
+                # 闪烁效果 - 交替颜色
+                colors = [self.text_color.get(), "#4488ff", "#ff8800"]
+                color = random.choice(colors)
+            elif effect == "渐变":
+                # 渐变效果 - 颜色渐变
+                colors = ["#ff0000", "#ff4400", "#ff8800", "#ffcc00", "#ffff00"]
+                color = random.choice(colors)
+            elif effect == "跳动":
+                # 跳动效果 - 添加跳动符号
+                jump_symbols = ["↑", "↓", "←", "→", "↗", "↘"]
+                symbol = random.choice(jump_symbols)
+                base_text = f"🎲 {company_text}\n{symbol} 抽奖中... {symbol}\n\n{participant.name}"
+                color = "#4488ff"
+            elif effect == "旋转":
+                # 旋转效果 - 旋转符号
+                rotate_symbols = ["◐", "◑", "◒", "◓"]
+                symbol = random.choice(rotate_symbols)
+                base_text = f"🎲 {company_text}\n{symbol} 抽奖中... {symbol}\n\n{participant.name}"
+                color = "#4488ff"
+            else:
+                color = self.text_color.get()
 
-            # 使用固定的主题颜色，不再闪烁
-            current_theme = self.theme_manager.get_theme()
-            text_color = current_theme["text_color"]
+            self.lottery_result.config(text=base_text, fg=color)
 
-            # 更新显示
-            self.lottery_result.config(text=display_text, fg=text_color)
+            # 播放滚动音效（间隔播放，避免过于频繁）
+            if hasattr(self, '_sound_counter'):
+                self._sound_counter += 1
+            else:
+                self._sound_counter = 0
+
+            if self._sound_counter % 3 == 0:  # 每3次动画播放一次音效
+                self.audio_manager.play_effect("rolling")
 
             # 使用设置的滚动速度
             speed = self.scroll_speed.get()
@@ -2298,16 +1256,14 @@ All rights reserved."""
             return
 
         self.is_running = False
-        self.start_btn.main_btn.config(state=tk.NORMAL)
-        self.start_btn.main_btn.config(bg=self.start_btn.bg_color, cursor="hand2")
-        self.start_btn.shadow_btn.config(bg="#D4491F")
-
-        self.stop_btn.main_btn.config(state=tk.DISABLED)
-        self.stop_btn.main_btn.config(bg="#CCCCCC", cursor="")
-        self.stop_btn.shadow_btn.config(bg="#AAAAAA")
+        self.start_btn.config(state=tk.NORMAL, bg="#4CAF50", cursor="hand2")
+        self.stop_btn.config(state=tk.DISABLED, bg="#cccccc", cursor="")
 
         # 播放中奖音效
-        self.audio_manager.play_effect("win")
+        self.audio_manager.play_effect("winner")
+
+        # 重置音效计数器
+        self._sound_counter = 0
 
         # 抽取结果
         count = self.winner_count.get()
@@ -2320,21 +1276,41 @@ All rights reserved."""
         if not prize and self.prizes:
             prize = self.prizes[0]  # 默认使用第一个奖品
 
-        # 简化结果显示
-        company_text = self.company_name.get() or "公司"
-
+        # 显示结果 - 优化为清晰的一行一行展示
+        company_text = self.company_name.get()
         if count == 1:
-            # 单人中奖 - 简洁显示
-            result_text = f"{company_text}抽奖活动\n\n{winners[0].name}"
+            # 单人中奖 - 分行清晰展示
+            result_lines = [
+                f"🎉 {company_text} 🎉",
+                "",
+                "恭喜中奖",
+                "",
+                f"{winners[0].name}",
+                ""
+            ]
             if prize:
-                result_text += f"\n\n{prize.name}"
+                result_lines.extend([
+                    "🏆 获得奖品 🏆",
+                    "",
+                    f"{prize.name}"
+                ])
+            result_text = "\n".join(result_lines)
         else:
-            # 多人中奖 - 简洁显示
-            result_text = f"{company_text}抽奖活动\n\n"
-            for winner in winners:
-                result_text += f"{winner.name}\n"
+            # 多人中奖 - 分行清晰展示
+            result_lines = [
+                f"🎉 {company_text} 🎉",
+                "",
+                "中奖名单",
+                ""
+            ]
+            for i, winner in enumerate(winners, 1):
+                result_lines.append(f"{i}. {winner.name}")
             if prize:
-                result_text += f"\n{prize.name}"
+                result_lines.extend([
+                    "",
+                    f"🏆 奖品: {prize.name}"
+                ])
+            result_text = "\n".join(result_lines)
 
         # 使用用户设置的颜色
         winner_color = self.winner_color.get()
@@ -2448,12 +1424,9 @@ All rights reserved."""
         text_color = self.text_color.get() if hasattr(self, 'text_color') else 'white'
         font_size = self.font_size.get() if hasattr(self, 'font_size') else 72
 
-        # 简化全屏初始文本
-        initial_text = f"{company_text}抽奖活动\n\n准备开始抽奖"
-
         self.fs_display_label = tk.Label(
             display_frame,
-            text=initial_text,
+            text=f"🎉 {company_text}\n\n准备开始抽奖...",
             font=("Microsoft YaHei UI", font_size, "bold"),
             fg=text_color,
             bg=bg_color,
@@ -2504,21 +1477,6 @@ All rights reserved."""
             )
             self.fs_stop_btn.pack(side=tk.LEFT, padx=20)
 
-            # 导出历史记录按钮
-            self.fs_export_btn = tk.Button(
-                button_container,
-                text="📊 导出记录",
-                font=("Microsoft YaHei UI", 18, "bold"),
-                bg="#ff8800",
-                fg="white",
-                command=self.export_history,
-                relief=tk.FLAT,
-                width=15,
-                height=2,
-                cursor="hand2"
-            )
-            self.fs_export_btn.pack(side=tk.LEFT, padx=20)
-
         elif current_tab == 1:  # 点名模式
             # 开始点名按钮
             self.fs_start_btn = tk.Button(
@@ -2550,21 +1508,6 @@ All rights reserved."""
                 cursor="hand2"
             )
             self.fs_stop_btn.pack(side=tk.LEFT, padx=20)
-
-            # 导出历史记录按钮
-            self.fs_export_btn = tk.Button(
-                button_container,
-                text="📊 导出记录",
-                font=("Microsoft YaHei UI", 18, "bold"),
-                bg="#ff8800",
-                fg="white",
-                command=self.export_history,
-                relief=tk.FLAT,
-                width=15,
-                height=2,
-                cursor="hand2"
-            )
-            self.fs_export_btn.pack(side=tk.LEFT, padx=20)
 
         else:  # 购房抽签模式
             # 开始抽签按钮
@@ -2598,21 +1541,6 @@ All rights reserved."""
             )
             self.fs_stop_btn.pack(side=tk.LEFT, padx=20)
 
-            # 导出历史记录按钮
-            self.fs_export_btn = tk.Button(
-                button_container,
-                text="📊 导出记录",
-                font=("Microsoft YaHei UI", 18, "bold"),
-                bg="#ff8800",
-                fg="white",
-                command=self.export_history,
-                relief=tk.FLAT,
-                width=15,
-                height=2,
-                cursor="hand2"
-            )
-            self.fs_export_btn.pack(side=tk.LEFT, padx=20)
-
         # 绑定Esc键退出
         self.fullscreen_window.bind('<Escape>', lambda e: self.fullscreen_window.destroy())
 
@@ -2632,40 +1560,30 @@ All rights reserved."""
         self.fs_animate_lottery()
 
     def fs_animate_lottery(self):
-        """
-        全屏模式抽奖动画 - 支持多种效果，优化文字布局
-
-        功能说明：
-        - 与普通模式保持一致的动画效果
-        - 优化文字布局，每行独立显示
-        - 同步更新主窗口显示
-        """
+        """全屏模式抽奖动画 - 支持多种效果"""
         if self.is_running and hasattr(self, 'fs_display_label'):
             participant = random.choice(self.participants)
             company_text = self.company_name.get()
-            activity_text = self.activity_title.get()
-
-            # 优化文字布局 - 每行独立
-            base_text = f"{company_text}\n{activity_text}\n\n正在抽奖中...\n\n{participant.name}"
+            base_text = f"🎲 {company_text}\n抽奖中... 🎲\n\n{participant.name}"
 
             # 根据选择的效果应用不同的动画
-            effect = self.scroll_effect.get() if hasattr(self, 'scroll_effect') else "渐变"
-            if effect == "渐变":
-                colors = ["#ff6b6b", "#4ecdc4", "#45b7d1", "#96ceb4", "#feca57", "#ff9ff3"]
+            effect = self.scroll_effect.get() if hasattr(self, 'scroll_effect') else "闪烁"
+            if effect == "闪烁":
+                colors = [self.text_color.get(), "#4488ff", "#ff8800"]
+                color = random.choice(colors)
+            elif effect == "渐变":
+                colors = ["#ff0000", "#ff4400", "#ff8800", "#ffcc00", "#ffff00"]
                 color = random.choice(colors)
             elif effect == "跳动":
-                jump_symbols = ["↑", "↓", "←", "→", "↗", "↘", "↖", "↙"]
+                jump_symbols = ["↑", "↓", "←", "→", "↗", "↘"]
                 symbol = random.choice(jump_symbols)
-                base_text = f"{company_text}\n{activity_text}\n\n{symbol} 正在抽奖中... {symbol}\n\n{participant.name}"
+                base_text = f"🎲 {company_text}\n{symbol} 抽奖中... {symbol}\n\n{participant.name}"
                 color = "#4488ff"
             elif effect == "旋转":
-                rotate_symbols = ["◐", "◑", "◒", "◓", "◴", "◵", "◶", "◷"]
+                rotate_symbols = ["◐", "◑", "◒", "◓"]
                 symbol = random.choice(rotate_symbols)
-                base_text = f"{company_text}\n{activity_text}\n\n{symbol} 正在抽奖中... {symbol}\n\n{participant.name}"
-                color = "#ff8800"
-            elif effect == "彩虹":
-                rainbow_colors = ["#ff0000", "#ff8000", "#ffff00", "#00ff00", "#0080ff", "#8000ff"]
-                color = random.choice(rainbow_colors)
+                base_text = f"🎲 {company_text}\n{symbol} 抽奖中... {symbol}\n\n{participant.name}"
+                color = "#4488ff"
             else:
                 color = self.text_color.get()
 
@@ -2697,23 +1615,41 @@ All rights reserved."""
         if not prize and self.prizes:
             prize = self.prizes[0]  # 默认使用第一个奖品
 
-        # 显示结果 - 优化文字布局
+        # 显示结果 - 全屏模式也使用清晰的一行一行展示
         company_text = self.company_name.get()
-        activity_text = self.activity_title.get()
-        winner_text = self.winner_text.get()
-
         if count == 1:
-            # 单人中奖显示格式
-            result_text = f"{company_text}\n{activity_text}\n\n🎉 {winner_text} 🎉\n\n{winners[0].name}"
+            # 单人中奖 - 分行清晰展示
+            result_lines = [
+                f"🎉 {company_text} 🎉",
+                "",
+                "恭喜中奖",
+                "",
+                f"{winners[0].name}",
+                ""
+            ]
             if prize:
-                result_text += f"\n\n🏆 获得奖品\n{prize.name}"
+                result_lines.extend([
+                    "🏆 获得奖品 🏆",
+                    "",
+                    f"{prize.name}"
+                ])
+            result_text = "\n".join(result_lines)
         else:
-            # 多人中奖显示格式
-            result_text = f"{company_text}\n{activity_text}\n\n🎉 {winner_text}名单 🎉\n\n"
+            # 多人中奖 - 分行清晰展示
+            result_lines = [
+                f"🎉 {company_text} 🎉",
+                "",
+                "中奖名单",
+                ""
+            ]
             for i, winner in enumerate(winners, 1):
-                result_text += f"{i}. {winner.name}\n"
+                result_lines.append(f"{i}. {winner.name}")
             if prize:
-                result_text += f"\n🏆 奖品: {prize.name}"
+                result_lines.extend([
+                    "",
+                    f"🏆 奖品: {prize.name}"
+                ])
+            result_text = "\n".join(result_lines)
 
         # 使用用户设置的颜色
         winner_color = self.winner_color.get()
@@ -2922,18 +1858,12 @@ All rights reserved."""
         """重置抽奖系统"""
         if messagebox.askyesno("确认", "确定要重置抽奖系统吗？"):
             self.is_running = False
-            self.start_btn.main_btn.config(state=tk.NORMAL)
-            self.start_btn.main_btn.config(bg=self.start_btn.bg_color, cursor="hand2")
-            self.start_btn.shadow_btn.config(bg="#D4491F")
-
-            self.stop_btn.main_btn.config(state=tk.DISABLED)
-            self.stop_btn.main_btn.config(bg="#CCCCCC", cursor="")
-            self.stop_btn.shadow_btn.config(bg="#AAAAAA")
+            self.start_btn.config(state=tk.NORMAL, bg="#4CAF50", cursor="hand2")
+            self.stop_btn.config(state=tk.DISABLED, bg="#cccccc", cursor="")
 
             # 使用用户设置的颜色和公司名称
             company_text = self.company_name.get()
-            activity_text = self.activity_title.get()
-            text = f"{company_text}\n{activity_text}\n\n点击下方按钮开始抽奖"
+            text = f"🎉 {company_text}\n\n点击'开始抽奖'开始"
             text_color = self.text_color.get()
             bg_color = self.bg_color.get()
             font_size = self.font_size.get()
@@ -3208,100 +2138,71 @@ All rights reserved."""
         self.show_participant_dialog(participant_data)
 
     def show_participant_dialog(self, edit_data=None):
-        """
-        显示参与者添加/编辑对话框
-
-        Args:
-            edit_data: 编辑模式下的参与者数据字典，None表示添加模式
-
-        功能说明：
-        - 创建模态对话框用于添加或编辑参与者
-        - 自动居中显示并调整合适大小
-        - 提供数据验证和保存功能
-        - 支持键盘快捷键操作
-        """
+        """显示参与者添加/编辑对话框"""
         is_edit = edit_data is not None
-        title = "编辑参与者信息" if is_edit else "添加新参与者"
+        title = "编辑参与者" if is_edit else "添加参与者"
 
-        # 创建对话框窗口
         dialog = tk.Toplevel(self.root)
         dialog.title(title)
-        dialog.transient(self.root)  # 设置为主窗口的子窗口
-        dialog.grab_set()  # 设置为模态对话框
-        dialog.resizable(False, False)  # 禁止调整大小
+        dialog.geometry("450x400")
+        dialog.transient(self.root)
+        dialog.grab_set()
+        dialog.resizable(False, False)
 
-        # 设置窗口图标（如果有的话）
-        try:
-            dialog.iconbitmap(self.root.iconbitmap())
-        except:
-            pass  # 忽略图标设置错误
-
-        # 创建主框架
-        main_frame = ttk.Frame(dialog, padding=25)
+        # 主框架
+        main_frame = ttk.Frame(dialog, padding=20)
         main_frame.pack(fill=tk.BOTH, expand=True)
 
-        # 对话框标题
+        # 标题
         title_label = ttk.Label(main_frame, text=title,
                                font=("Microsoft YaHei UI", 16, "bold"),
                                foreground="#2c3e50")
-        title_label.pack(pady=(0, 25))
+        title_label.pack(pady=(0, 20))
 
         # 输入字段容器
-        fields_frame = ttk.LabelFrame(main_frame, text="📝 基本信息", padding=20)
+        fields_frame = ttk.LabelFrame(main_frame, text="基本信息", padding=15)
         fields_frame.pack(fill=tk.X, pady=(0, 20))
 
-        # 定义输入字段
+        # 输入字段
         fields = [
-            ("👤 姓名 *", "name", "请输入参与者姓名"),
-            ("🏢 部门 *", "department", "请输入所属部门"),
-            ("📱 手机号", "phone", "请输入手机号码（可选）"),
+            ("姓名 *", "name"),
+            ("部门 *", "department"),
+            ("手机号", "phone"),
         ]
 
         entries = {}
-
-        # 创建输入字段
-        for i, (label_text, field_name, placeholder) in enumerate(fields):
-            # 字段容器
+        for i, (label_text, field_name) in enumerate(fields):
             field_frame = ttk.Frame(fields_frame)
-            field_frame.pack(fill=tk.X, pady=10)
+            field_frame.pack(fill=tk.X, pady=8)
 
             # 标签
-            label = ttk.Label(field_frame, text=label_text,
-                            width=12, anchor="w",
-                            font=("Microsoft YaHei UI", 10))
-            label.pack(side=tk.LEFT, padx=(0, 10))
+            label = ttk.Label(field_frame, text=label_text, width=10, anchor="w")
+            label.pack(side=tk.LEFT)
 
             # 输入框
-            entry = ttk.Entry(field_frame, width=25,
-                            font=("Microsoft YaHei UI", 10))
-            entry.pack(side=tk.RIGHT, fill=tk.X, expand=True)
+            entry = ttk.Entry(field_frame, width=30, font=("Microsoft YaHei UI", 10))
+            entry.pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=(10, 0))
 
             # 设置初始值（编辑模式）
             if is_edit and field_name in edit_data:
-                entry.insert(0, str(edit_data[field_name]))
-
-            # 添加占位符提示（通过工具提示实现）
-            self._add_tooltip(entry, placeholder)
+                entry.insert(0, edit_data[field_name])
 
             entries[field_name] = entry
 
-        # 设置焦点和选择
+        # 设置焦点到第一个输入框
         entries["name"].focus()
         if is_edit:
             entries["name"].select_range(0, tk.END)
 
         # 提示信息
-        tip_frame = ttk.Frame(main_frame)
-        tip_frame.pack(fill=tk.X, pady=(10, 0))
-
-        tip_label = ttk.Label(tip_frame, text="💡 标有 * 的字段为必填项",
+        tip_label = ttk.Label(main_frame, text="* 为必填项",
                              font=("Microsoft YaHei UI", 9),
                              foreground="#7f8c8d")
         tip_label.pack(anchor="w")
 
         # 按钮框架
         button_frame = ttk.Frame(main_frame)
-        button_frame.pack(pady=25)
+        button_frame.pack(pady=20)
 
         def save_participant():
             # 获取输入值
@@ -3390,8 +2291,11 @@ All rights reserved."""
         dialog.bind('<Return>', lambda e: save_participant())
         dialog.bind('<Escape>', lambda e: cancel())
 
-        # 自动调整窗口大小并居中显示
-        self._center_dialog(dialog, min_width=480, min_height=350)
+        # 居中显示
+        dialog.update_idletasks()
+        x = (dialog.winfo_screenwidth() // 2) - (dialog.winfo_width() // 2)
+        y = (dialog.winfo_screenheight() // 2) - (dialog.winfo_height() // 2)
+        dialog.geometry(f"+{x}+{y}")
 
     def delete_participant(self):
         """删除选中参与者"""
@@ -3585,68 +2489,46 @@ All rights reserved."""
         self.show_prize_dialog(prize_data)
 
     def show_prize_dialog(self, edit_data=None):
-        """
-        显示奖品添加/编辑对话框
-
-        Args:
-            edit_data: 编辑模式下的奖品数据字典，None表示添加模式
-
-        功能说明：
-        - 创建模态对话框用于添加或编辑奖品
-        - 自动居中显示并调整合适大小
-        - 提供数据验证和保存功能
-        - 支持数字输入控件和文本输入控件
-        """
+        """显示奖品添加/编辑对话框"""
         is_edit = edit_data is not None
-        title = "编辑奖品信息" if is_edit else "添加新奖品"
+        title = "编辑奖品" if is_edit else "添加奖品"
 
-        # 创建对话框窗口
         dialog = tk.Toplevel(self.root)
         dialog.title(title)
-        dialog.transient(self.root)  # 设置为主窗口的子窗口
-        dialog.grab_set()  # 设置为模态对话框
-        dialog.resizable(False, False)  # 禁止调整大小
+        dialog.geometry("400x350")
+        dialog.transient(self.root)
+        dialog.grab_set()
+        dialog.resizable(False, False)
 
-        # 设置窗口图标
-        try:
-            dialog.iconbitmap(self.root.iconbitmap())
-        except:
-            pass  # 忽略图标设置错误
-
-        # 创建主框架
-        main_frame = ttk.Frame(dialog, padding=25)
+        # 主框架
+        main_frame = ttk.Frame(dialog, padding=20)
         main_frame.pack(fill=tk.BOTH, expand=True)
 
-        # 对话框标题
+        # 标题
         title_label = ttk.Label(main_frame, text=title,
                                font=("Microsoft YaHei UI", 16, "bold"),
                                foreground="#2c3e50")
-        title_label.pack(pady=(0, 25))
+        title_label.pack(pady=(0, 20))
 
         # 输入字段容器
-        fields_frame = ttk.LabelFrame(main_frame, text="🏆 奖品信息", padding=20)
+        fields_frame = ttk.LabelFrame(main_frame, text="奖品信息", padding=15)
         fields_frame.pack(fill=tk.X, pady=(0, 20))
 
-        # 定义输入字段
+        # 输入字段
         fields = [
-            ("🎁 奖品名称 *", "name", "请输入奖品名称"),
-            ("🔢 奖品数量 *", "quantity", "请输入奖品数量"),
-            ("💰 奖品价值", "value", "请输入奖品价值（元）"),
+            ("奖品名称 *", "name"),
+            ("奖品数量 *", "quantity"),
+            ("奖品价值", "value"),
         ]
 
         entries = {}
-
-        # 创建输入字段
-        for i, (label_text, field_name, placeholder) in enumerate(fields):
-            # 字段容器
+        for i, (label_text, field_name) in enumerate(fields):
             field_frame = ttk.Frame(fields_frame)
-            field_frame.pack(fill=tk.X, pady=10)
+            field_frame.pack(fill=tk.X, pady=8)
 
             # 标签
-            label = ttk.Label(field_frame, text=label_text,
-                            width=14, anchor="w",
-                            font=("Microsoft YaHei UI", 10))
-            label.pack(side=tk.LEFT, padx=(0, 10))
+            label = ttk.Label(field_frame, text=label_text, width=12, anchor="w")
+            label.pack(side=tk.LEFT)
 
             # 输入框
             if field_name in ["quantity", "value"]:
@@ -3655,35 +2537,35 @@ All rights reserved."""
                                    font=("Microsoft YaHei UI", 10))
             else:
                 # 文本输入框
-                entry = ttk.Entry(field_frame, width=25,
-                                font=("Microsoft YaHei UI", 10))
+                entry = ttk.Entry(field_frame, width=25, font=("Microsoft YaHei UI", 10))
 
-            entry.pack(side=tk.RIGHT, fill=tk.X, expand=True)
+            entry.pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=(10, 0))
 
             # 设置初始值（编辑模式）
             if is_edit and field_name in edit_data:
-                if field_name in ["quantity", "value"]:
-                    entry.set(str(edit_data[field_name]))
+                if field_name == "quantity":
+                    entry.set(edit_data["quantity"])
+                elif field_name == "value":
+                    entry.set(edit_data["value"])
                 else:
-                    entry.insert(0, str(edit_data[field_name]))
-
-            # 添加工具提示
-            self._add_tooltip(entry, placeholder)
+                    entry.insert(0, edit_data[field_name])
 
             entries[field_name] = entry
 
-        # 提示信息
-        tip_frame = ttk.Frame(main_frame)
-        tip_frame.pack(fill=tk.X, pady=(10, 0))
+        # 设置焦点到第一个输入框
+        entries["name"].focus()
+        if is_edit:
+            entries["name"].select_range(0, tk.END)
 
-        tip_label = ttk.Label(tip_frame, text="💡 标有 * 的字段为必填项",
+        # 提示信息
+        tip_label = ttk.Label(main_frame, text="* 为必填项",
                              font=("Microsoft YaHei UI", 9),
                              foreground="#7f8c8d")
         tip_label.pack(anchor="w")
 
         # 按钮框架
         button_frame = ttk.Frame(main_frame)
-        button_frame.pack(pady=25)
+        button_frame.pack(pady=20)
 
         def save_prize():
             # 获取输入值
@@ -3756,8 +2638,11 @@ All rights reserved."""
         dialog.bind('<Return>', lambda e: save_prize())
         dialog.bind('<Escape>', lambda e: cancel())
 
-        # 自动调整窗口大小并居中显示
-        self._center_dialog(dialog, min_width=450, min_height=320)
+        # 居中显示
+        dialog.update_idletasks()
+        x = (dialog.winfo_screenwidth() // 2) - (dialog.winfo_width() // 2)
+        y = (dialog.winfo_screenheight() // 2) - (dialog.winfo_height() // 2)
+        dialog.geometry(f"+{x}+{y}")
 
     def delete_prize(self):
         """删除选中奖品"""
@@ -3827,7 +2712,27 @@ All rights reserved."""
         self.edit_menu.add_command(label="重置数据", command=self._reset_data)
         menubar.add_cascade(label="编辑", menu=self.edit_menu)
         
-        # 删除视图菜单（移除工具栏和状态栏选项）
+        # 视图菜单
+        self.view_menu = tk.Menu(menubar, tearoff=0)
+
+        # 主题子菜单
+        theme_menu = tk.Menu(self.view_menu, tearoff=0)
+        for theme_name in self.theme_manager.get_all_themes():
+            theme_menu.add_command(
+                label=theme_name,
+                command=lambda t=theme_name: self.apply_theme(t)
+            )
+        self.view_menu.add_cascade(label="🎨 主题", menu=theme_menu)
+
+        self.view_menu.add_separator()
+        self.view_menu.add_command(label="🎵 音效设置", command=self.show_audio_settings)
+        self.view_menu.add_separator()
+
+        # 原有的工具栏和状态栏选项（如果需要的话）
+        # self.view_menu.add_checkbutton(label="工具栏", variable=self.toolbar_var)
+        # self.view_menu.add_checkbutton(label="状态栏", variable=self.statusbar_var)
+
+        menubar.add_cascade(label="视图", menu=self.view_menu)
         
         # 帮助菜单
         self.help_menu = tk.Menu(menubar, tearoff=0)
@@ -3915,3 +2820,138 @@ All rights reserved."""
             self.refresh_prizes_table()
         
         messagebox.showinfo("完成", "测试数据生成成功！")
+
+    def apply_theme(self, theme_name: str):
+        """应用主题"""
+        try:
+            self.theme_manager.set_theme(theme_name)
+            theme = self.theme_manager.get_theme()
+
+            # 更新颜色变量
+            if hasattr(self, 'bg_color'):
+                self.bg_color.set(theme['bg_color'])
+            if hasattr(self, 'text_color'):
+                self.text_color.set(theme['text_color'])
+            if hasattr(self, 'winner_color'):
+                self.winner_color.set(theme['winner_color'])
+
+            # 应用到界面元素
+            self._apply_theme_to_widgets(theme)
+
+            # 显示主题切换成功消息
+            messagebox.showinfo("主题切换", f"已切换到 {theme_name} 主题")
+
+        except Exception as e:
+            messagebox.showerror("错误", f"主题切换失败: {e}")
+
+    def _apply_theme_to_widgets(self, theme: Dict[str, str]):
+        """将主题应用到界面组件"""
+        try:
+            # 更新抽奖结果显示
+            if hasattr(self, 'lottery_result'):
+                self.lottery_result.config(
+                    bg=theme['bg_color'],
+                    fg=theme['text_color']
+                )
+
+            # 更新显示背景
+            if hasattr(self, 'display_bg_frame'):
+                self.display_bg_frame.config(bg=theme['bg_color'])
+
+            # 更新浮动控制按钮
+            if hasattr(self, 'floating_controls'):
+                self.floating_controls.config(bg=theme['bg_color'])
+
+            # 更新颜色选择按钮
+            if hasattr(self, 'bg_color_btn'):
+                self.bg_color_btn.config(bg=theme['bg_color'])
+            if hasattr(self, 'text_color_btn'):
+                self.text_color_btn.config(bg=theme['text_color'])
+            if hasattr(self, 'winner_color_btn'):
+                self.winner_color_btn.config(bg=theme['winner_color'])
+
+        except Exception as e:
+            print(f"应用主题到组件失败: {e}")
+
+    def show_audio_settings(self):
+        """显示音效设置对话框"""
+        dialog = tk.Toplevel(self.root)
+        dialog.title("🎵 音效设置")
+        dialog.geometry("400x300")
+        dialog.resizable(False, False)
+        dialog.transient(self.root)
+        dialog.grab_set()
+
+        # 居中显示
+        dialog.update_idletasks()
+        x = (dialog.winfo_screenwidth() // 2) - (dialog.winfo_width() // 2)
+        y = (dialog.winfo_screenheight() // 2) - (dialog.winfo_height() // 2)
+        dialog.geometry(f"+{x}+{y}")
+
+        # 音效开关
+        enable_frame = ttk.Frame(dialog)
+        enable_frame.pack(fill=tk.X, padx=20, pady=10)
+
+        ttk.Label(enable_frame, text="音效状态:", font=("Microsoft YaHei UI", 12)).pack(side=tk.LEFT)
+
+        audio_enabled = tk.BooleanVar(value=self.audio_manager.enabled)
+        enable_check = ttk.Checkbutton(
+            enable_frame,
+            text="启用音效" if PYGAME_AVAILABLE else "音效不可用(需要pygame)",
+            variable=audio_enabled,
+            state=tk.NORMAL if PYGAME_AVAILABLE else tk.DISABLED,
+            command=lambda: self.audio_manager.toggle_enabled()
+        )
+        enable_check.pack(side=tk.RIGHT)
+
+        # 音量控制
+        volume_frame = ttk.Frame(dialog)
+        volume_frame.pack(fill=tk.X, padx=20, pady=10)
+
+        ttk.Label(volume_frame, text="音量:", font=("Microsoft YaHei UI", 12)).pack(side=tk.LEFT)
+
+        volume_var = tk.DoubleVar(value=self.audio_manager.volume * 100)
+        volume_scale = ttk.Scale(
+            volume_frame,
+            from_=0,
+            to=100,
+            variable=volume_var,
+            orient=tk.HORIZONTAL,
+            command=lambda v: self.audio_manager.set_volume(float(v) / 100)
+        )
+        volume_scale.pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=(10, 0))
+
+        # 音效测试按钮
+        test_frame = ttk.Frame(dialog)
+        test_frame.pack(fill=tk.X, padx=20, pady=20)
+
+        ttk.Label(test_frame, text="音效测试:", font=("Microsoft YaHei UI", 12)).pack(anchor=tk.W)
+
+        button_frame = ttk.Frame(test_frame)
+        button_frame.pack(fill=tk.X, pady=(10, 0))
+
+        test_buttons = [
+            ("开始音效", "start"),
+            ("滚动音效", "rolling"),
+            ("中奖音效", "winner"),
+            ("掌声音效", "applause")
+        ]
+
+        for i, (text, effect) in enumerate(test_buttons):
+            btn = ttk.Button(
+                button_frame,
+                text=text,
+                command=lambda e=effect: self.audio_manager.play_effect(e)
+            )
+            btn.grid(row=i//2, column=i%2, padx=5, pady=5, sticky="ew")
+
+        button_frame.grid_columnconfigure(0, weight=1)
+        button_frame.grid_columnconfigure(1, weight=1)
+
+        # 关闭按钮
+        close_btn = ttk.Button(
+            dialog,
+            text="关闭",
+            command=dialog.destroy
+        )
+        close_btn.pack(pady=20)

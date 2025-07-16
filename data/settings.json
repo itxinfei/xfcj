@@ -1,23 +1,44 @@
 {
-    "software_name": "幸运抽奖-pz",
+  "app_name": "幸运抽奖系统",
+  "version": "2.0.0",
+  "language": "zh_CN",
+  "debug_mode": true,
+  "window": {
+    "width": 1400,
+    "height": 900,
+    "center_on_startup": true,
+    "resizable": true,
+    "fullscreen_on_startup": false
+  },
+  "lottery": {
+    "animation_speed": 50,
+    "animation_duration": 3000,
+    "default_winners_count": 1,
+    "allow_repeat_winners": false,
+    "auto_save_results": true,
+    "show_winner_details": true
+  },
+  "ui": {
     "theme": "cosmo",
     "font_family": "Microsoft YaHei UI",
-    "language": "中文",
-    "lottery": {
-        "animation_speed": 43,
-        "animation_duration": 3000,
-        "winners_count": 1,
-        "allow_repeat": false
-    },
-    "window_size": {
-        "width": 1000,
-        "height": 680
-    },
-    "lottery_text_color": "#212529",
-    "roll_text_color": "#212529",
-    "version": "1.0.0",
-    "web_server": {
-        "enabled": false,
-        "port": 8080
-    }
+    "font_size": 12,
+    "show_animations": true,
+    "auto_save": true,
+    "confirm_exit": true,
+    "show_tooltips": true
+  },
+  "data": {
+    "data_directory": "data",
+    "auto_backup": true,
+    "backup_interval": 3600,
+    "max_backup_count": 10,
+    "export_format": "csv"
+  },
+  "log": {
+    "level": "DEBUG",
+    "file_path": "logs/lottery.log",
+    "max_file_size": 10485760,
+    "backup_count": 5,
+    "console_output": true
+  }
 }
