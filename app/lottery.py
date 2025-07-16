@@ -24,7 +24,7 @@ class ThemeManager:
                 "name": "现代简约",
                 "bg_color": "#F8F9FA",
                 "text_color": "#2C3E50",
-                "winner_color": "#E74C3C",
+                "winner_color": "#2c5aa0",  # 改为深蓝色
                 "primary_color": "#3498DB",
                 "secondary_color": "#95A5A6",
                 "description": "清新专业的浅色调，适合日常使用"
@@ -33,16 +33,16 @@ class ThemeManager:
                 "name": "春节喜庆",
                 "bg_color": "#FFF5F5",
                 "text_color": "#8B0000",
-                "winner_color": "#DC143C",
+                "winner_color": "#8B4513",  # 改为棕色，不用红色
                 "primary_color": "#FF6347",
                 "secondary_color": "#FFD700",
-                "description": "温馨舒适的红色系，适合春节活动"
+                "description": "温馨舒适的暖色系，适合春节活动"
             },
             "商务典雅": {
                 "name": "商务典雅",
                 "bg_color": "#F0F8FF",
                 "text_color": "#1E3A8A",
-                "winner_color": "#3B82F6",
+                "winner_color": "#1E40AF",  # 改为深蓝色
                 "primary_color": "#1E40AF",
                 "secondary_color": "#60A5FA",
                 "description": "专业大气的蓝色调，适合企业年会"
@@ -283,18 +283,26 @@ class LotteryApp:
             print("开始加载奖品数据...")
             self.prizes = self.data_manager.load_prizes()
             print(f"加载完成：共{len(self.prizes)}个奖品")
-            
+
+            # 初始化中奖记录
+            self.winner_history = set()  # 存储已中奖人员ID
+            print("中奖记录初始化完成")
+
             # 初始化UI
             print("开始初始化用户界面...")
             self._setup_ui()
             print("用户界面初始化完成")
-            
+
+            # 设置快捷键
+            self.setup_keyboard_shortcuts()
+            print("快捷键设置完成")
+
             # 初始刷新
             print("开始初始数据刷新...")
             self.refresh_participants_table()
             self.refresh_prizes_table()
             print("初始数据刷新完成")
-            
+
             self._initialized = True
         
     def _after_init(self):
@@ -397,18 +405,20 @@ class LotteryApp:
         # 参与者表格
         self.participants_table = ttk.Treeview(
             table_frame,
-            columns=("id", "name", "department", "phone"),
+            columns=("no", "id", "name", "department", "phone"),
             show="headings",
             height=8
         )
 
         # 设置表头
+        self.participants_table.heading("no", text="序号")
         self.participants_table.heading("id", text="编号")
         self.participants_table.heading("name", text="姓名")
         self.participants_table.heading("department", text="部门")
         self.participants_table.heading("phone", text="手机号")
 
         # 设置列宽
+        self.participants_table.column("no", width=50, anchor="center")
         self.participants_table.column("id", width=60, anchor="center")
         self.participants_table.column("name", width=80, anchor="center")
         self.participants_table.column("department", width=80, anchor="center")
@@ -474,18 +484,20 @@ class LotteryApp:
         # 奖品表格
         self.prizes_table = ttk.Treeview(
             table_frame,
-            columns=("name", "quantity", "remaining", "value"),
+            columns=("no", "name", "quantity", "remaining", "value"),
             show="headings",
             height=6
         )
 
         # 设置表头
+        self.prizes_table.heading("no", text="序号")
         self.prizes_table.heading("name", text="奖品名称")
         self.prizes_table.heading("quantity", text="总数")
         self.prizes_table.heading("remaining", text="剩余")
         self.prizes_table.heading("value", text="价值")
 
         # 设置列宽
+        self.prizes_table.column("no", width=50, anchor="center")
         self.prizes_table.column("name", width=120, anchor="w")
         self.prizes_table.column("quantity", width=50, anchor="center")
         self.prizes_table.column("remaining", width=50, anchor="center")
@@ -591,6 +603,27 @@ class LotteryApp:
         count_spinbox = ttk.Spinbox(count_frame, from_=1, to=10, width=8, textvariable=self.winner_count)
         count_spinbox.pack(side=tk.RIGHT)
 
+        # 防重复中奖设置
+        no_repeat_frame = ttk.Frame(settings_frame)
+        no_repeat_frame.pack(fill=tk.X, pady=5)
+        ttk.Label(no_repeat_frame, text="防重复中奖:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
+        self.no_repeat_winner = tk.BooleanVar(value=True)  # 默认开启防重复
+        no_repeat_check = ttk.Checkbutton(
+            no_repeat_frame,
+            text="启用",
+            variable=self.no_repeat_winner
+        )
+        no_repeat_check.pack(side=tk.RIGHT)
+
+        # 重置中奖记录按钮
+        reset_winners_btn = ttk.Button(
+            no_repeat_frame,
+            text="重置记录",
+            command=self.reset_winner_history,
+            width=8
+        )
+        reset_winners_btn.pack(side=tk.RIGHT, padx=(0, 10))
+
         # 字体大小设置
         font_frame = ttk.Frame(settings_frame)
         font_frame.pack(fill=tk.X, pady=5)
@@ -612,43 +645,72 @@ class LotteryApp:
         style_frame = ttk.LabelFrame(control_frame, text="显示样式", padding=15)
         style_frame.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 10))
 
-        # 背景颜色设置
+        # 背景颜色设置 - 默认白色
         bg_color_frame = ttk.Frame(style_frame)
         bg_color_frame.pack(fill=tk.X, pady=5)
         ttk.Label(bg_color_frame, text="背景颜色:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
-        self.bg_color = tk.StringVar(value="#1a1a1a")
+        self.bg_color = tk.StringVar(value="#ffffff")  # 改为白色背景
         bg_color_btn = tk.Button(bg_color_frame, text="选择", width=8,
                                 command=self.choose_bg_color, bg=self.bg_color.get())
         bg_color_btn.pack(side=tk.RIGHT)
         self.bg_color_btn = bg_color_btn
 
-        # 文字颜色设置
+        # 文字颜色设置 - 改为深色以配合白色背景
         text_color_frame = ttk.Frame(style_frame)
         text_color_frame.pack(fill=tk.X, pady=5)
         ttk.Label(text_color_frame, text="文字颜色:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
-        self.text_color = tk.StringVar(value="#ffffff")
+        self.text_color = tk.StringVar(value="#2c3e50")  # 改为深色文字
         text_color_btn = tk.Button(text_color_frame, text="选择", width=8,
                                   command=self.choose_text_color, bg=self.text_color.get())
         text_color_btn.pack(side=tk.RIGHT)
         self.text_color_btn = text_color_btn
 
-        # 中奖颜色设置
+        # 中奖颜色设置 - 改为深蓝色，不使用红色
         winner_color_frame = ttk.Frame(style_frame)
         winner_color_frame.pack(fill=tk.X, pady=5)
         ttk.Label(winner_color_frame, text="中奖颜色:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
-        self.winner_color = tk.StringVar(value="#00ff00")
+        self.winner_color = tk.StringVar(value="#2c5aa0")  # 改为深蓝色
         winner_color_btn = tk.Button(winner_color_frame, text="选择", width=8,
                                     command=self.choose_winner_color, bg=self.winner_color.get())
         winner_color_btn.pack(side=tk.RIGHT)
         self.winner_color_btn = winner_color_btn
 
+        # 文字大小设置
+        try:
+            font_size_frame = ttk.Frame(style_frame)
+            font_size_frame.pack(fill=tk.X, pady=5)
+            ttk.Label(font_size_frame, text="文字大小:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
+            self.display_font_size = tk.IntVar(value=24)
+            font_size_scale = ttk.Scale(
+                font_size_frame,
+                from_=12,
+                to=72,
+                variable=self.display_font_size,
+                orient=tk.HORIZONTAL,
+                command=self.update_display_font_size
+            )
+            font_size_scale.pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=(10, 0))
+
+            # 文字大小数值显示
+            self.font_size_label = ttk.Label(font_size_frame, text="24")
+            self.font_size_label.pack(side=tk.RIGHT, padx=(5, 10))
+        except Exception as e:
+            print(f"创建文字大小设置失败: {e}")
+
+        # 文字位置设置（简化版）
+        try:
+            self.text_h_position = tk.StringVar(value="center")
+            self.text_v_position = tk.StringVar(value="center")
+        except Exception as e:
+            print(f"创建文字位置设置失败: {e}")
+
         # 滚动效果设置
         effect_frame = ttk.Frame(style_frame)
         effect_frame.pack(fill=tk.X, pady=5)
         ttk.Label(effect_frame, text="滚动效果:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
-        self.scroll_effect = tk.StringVar(value="闪烁")
+        self.scroll_effect = tk.StringVar(value="简单")
         effect_combo = ttk.Combobox(effect_frame, textvariable=self.scroll_effect, width=8,
-                                   values=["闪烁", "渐变", "跳动", "旋转"], state="readonly")
+                                   values=["简单", "旋转"], state="readonly")
         effect_combo.pack(side=tk.RIGHT)
         effect_combo.current(0)
 
@@ -667,6 +729,21 @@ class LotteryApp:
         # 重置系统按钮
         ttk.Button(other_frame, text="🔄 重置系统", command=self.reset_lottery,
                   width=12).pack(pady=2)
+
+        # 中奖状态显示
+        try:
+            self.winner_status_label = ttk.Label(
+                other_frame,
+                text="防重复中奖已启用",
+                font=("Microsoft YaHei UI", 8),
+                foreground="#666666"
+            )
+            self.winner_status_label.pack(pady=(10, 0))
+
+            # 定时更新中奖状态（延迟执行）
+            self.root.after(2000, self.update_winner_status)
+        except Exception as e:
+            print(f"创建中奖状态显示失败: {e}")
 
         # 主显示区域 - 去掉边框，更简洁
         display_container = ttk.Frame(main_frame)
@@ -702,19 +779,27 @@ class LotteryApp:
         # 优化抽奖结果显示 - 确保文字不被遮挡
         initial_text = f"🎉 {self.company_name.get()} 🎉\n\n点击'开始抽奖'开始"
 
-        self.lottery_result = tk.Label(
-            self.display_bg_frame,
-            text=initial_text,
-            font=("Microsoft YaHei UI", self.font_size.get(), "bold"),
-            bg=self.bg_color.get(),
-            fg=self.text_color.get(),
-            justify=tk.CENTER,
-            wraplength=800,  # 设置合适的换行宽度
-            anchor="center",
-            relief=tk.FLAT,
-            bd=0
-        )
-        self.lottery_result.grid(row=0, column=0, sticky="nsew", padx=30, pady=(30, 20))
+        try:
+            font_size = self.display_font_size.get() if hasattr(self, 'display_font_size') else 24
+            self.lottery_result = tk.Label(
+                self.display_bg_frame,
+                text=initial_text,
+                font=("Microsoft YaHei UI", font_size, "bold"),
+                bg=self.bg_color.get(),
+                fg=self.text_color.get(),
+                justify=tk.CENTER,
+                wraplength=800,  # 设置合适的换行宽度
+                anchor="center",
+                relief=tk.FLAT,
+                bd=0
+            )
+            self.lottery_result.grid(row=0, column=0, sticky="nsew", padx=30, pady=(30, 20))
+
+            # 初始化文字位置（延迟执行）
+            if hasattr(self, 'update_text_position'):
+                self.root.after(100, self.update_text_position)
+        except Exception as e:
+            print(f"创建抽奖结果标签失败: {e}")
 
         # 确保抽奖结果区域有足够空间
         self.display_bg_frame.grid_rowconfigure(0, weight=3)  # 给抽奖结果更多空间
@@ -877,15 +962,17 @@ class LotteryApp:
         history_list_frame.pack(fill=tk.BOTH, expand=True)
 
         # 创建历史记录表格
-        columns = ("time", "winner", "prize")
+        columns = ("no", "time", "winner", "prize")
         self.history_tree = ttk.Treeview(history_list_frame, columns=columns, show="headings", height=8)
 
         # 设置表头
+        self.history_tree.heading("no", text="序号")
         self.history_tree.heading("time", text="时间")
         self.history_tree.heading("winner", text="中奖者")
         self.history_tree.heading("prize", text="奖品")
 
         # 设置列宽
+        self.history_tree.column("no", width=50, anchor="center")
         self.history_tree.column("time", width=80, anchor="center")
         self.history_tree.column("winner", width=60, anchor="center")
         self.history_tree.column("prize", width=80, anchor="center")
@@ -1205,35 +1292,27 @@ class LotteryApp:
     def animate_lottery(self):
         """抽奖动画效果 - 支持多种效果"""
         if self.is_running:
-            # 随机显示参与者姓名
+            # 随机显示参与者姓名 - 简洁的三行格式
             participant = random.choice(self.participants)
             company_text = self.company_name.get()
-            base_text = f"🎲 {company_text}\n抽奖中... 🎲\n\n{participant.name}"
 
-            # 根据选择的效果应用不同的动画
+            # 使用简单的文字滚动效果，不使用闪烁
+            # 保持文字颜色稳定，只改变显示的参与者
+            color = self.text_color.get()
+
+            # 简洁的三行显示格式
             effect = self.scroll_effect.get()
-            if effect == "闪烁":
-                # 闪烁效果 - 交替颜色
-                colors = [self.text_color.get(), "#4488ff", "#ff8800"]
-                color = random.choice(colors)
-            elif effect == "渐变":
-                # 渐变效果 - 颜色渐变
-                colors = ["#ff0000", "#ff4400", "#ff8800", "#ffcc00", "#ffff00"]
-                color = random.choice(colors)
-            elif effect == "跳动":
-                # 跳动效果 - 添加跳动符号
-                jump_symbols = ["↑", "↓", "←", "→", "↗", "↘"]
-                symbol = random.choice(jump_symbols)
-                base_text = f"🎲 {company_text}\n{symbol} 抽奖中... {symbol}\n\n{participant.name}"
-                color = "#4488ff"
-            elif effect == "旋转":
-                # 旋转效果 - 旋转符号
+            if effect == "旋转":
+                # 简单的旋转符号，不闪烁
                 rotate_symbols = ["◐", "◑", "◒", "◓"]
-                symbol = random.choice(rotate_symbols)
-                base_text = f"🎲 {company_text}\n{symbol} 抽奖中... {symbol}\n\n{participant.name}"
-                color = "#4488ff"
+                if not hasattr(self, '_rotate_index'):
+                    self._rotate_index = 0
+                symbol = rotate_symbols[self._rotate_index % len(rotate_symbols)]
+                self._rotate_index += 1
+                base_text = f"{company_text}\n{participant.name}\n{symbol} 抽奖中... {symbol}"
             else:
-                color = self.text_color.get()
+                # 默认效果 - 简洁三行显示
+                base_text = f"{company_text}\n{participant.name}\n正在抽奖..."
 
             self.lottery_result.config(text=base_text, fg=color)
 
@@ -1265,52 +1344,49 @@ class LotteryApp:
         # 重置音效计数器
         self._sound_counter = 0
 
-        # 抽取结果
+        # 抽取结果 - 支持防重复中奖
         count = self.winner_count.get()
-        count = min(count, len(self.participants))
 
-        winners = random.sample(self.participants, count)
+        # 获取可参与抽奖的人员
+        available_participants = self.participants
+        if self.no_repeat_winner.get() and hasattr(self, 'winner_history'):
+            # 过滤掉已中奖的人员
+            available_participants = [
+                p for p in self.participants
+                if getattr(p, 'id', getattr(p, 'name', '')) not in self.winner_history
+            ]
+
+            if not available_participants:
+                messagebox.showinfo("提示", "所有人员都已中奖！\n请重置中奖记录或关闭防重复中奖功能。")
+                return
+
+        count = min(count, len(available_participants))
+        winners = random.sample(available_participants, count)
+
+        # 记录中奖人员（如果启用防重复中奖）
+        if self.no_repeat_winner.get() and hasattr(self, 'winner_history'):
+            for winner in winners:
+                winner_id = getattr(winner, 'id', getattr(winner, 'name', ''))
+                self.winner_history.add(winner_id)
 
         # 使用选中的奖品
         prize = getattr(self, 'selected_prize', None)
         if not prize and self.prizes:
             prize = self.prizes[0]  # 默认使用第一个奖品
 
-        # 显示结果 - 优化为清晰的一行一行展示
+        # 显示结果 - 简洁的三行显示格式
         company_text = self.company_name.get()
         if count == 1:
-            # 单人中奖 - 分行清晰展示
-            result_lines = [
-                f"🎉 {company_text} 🎉",
-                "",
-                "恭喜中奖",
-                "",
-                f"{winners[0].name}",
-                ""
-            ]
-            if prize:
-                result_lines.extend([
-                    "🏆 获得奖品 🏆",
-                    "",
-                    f"{prize.name}"
-                ])
-            result_text = "\n".join(result_lines)
+            # 单人中奖 - 三行简洁显示
+            prize_text = f"获得 {prize.name}" if prize else "恭喜中奖"
+            result_text = f"{company_text}\n{winners[0].name}\n{prize_text}"
         else:
-            # 多人中奖 - 分行清晰展示
-            result_lines = [
-                f"🎉 {company_text} 🎉",
-                "",
-                "中奖名单",
-                ""
-            ]
-            for i, winner in enumerate(winners, 1):
-                result_lines.append(f"{i}. {winner.name}")
-            if prize:
-                result_lines.extend([
-                    "",
-                    f"🏆 奖品: {prize.name}"
-                ])
-            result_text = "\n".join(result_lines)
+            # 多人中奖 - 简洁显示
+            winners_text = "、".join([w.name for w in winners[:3]])  # 最多显示3个人名
+            if len(winners) > 3:
+                winners_text += f" 等{len(winners)}人"
+            prize_text = f"获得 {prize.name}" if prize else "恭喜中奖"
+            result_text = f"{company_text}\n{winners_text}\n{prize_text}"
 
         # 使用用户设置的颜色
         winner_color = self.winner_color.get()
@@ -1560,32 +1636,27 @@ class LotteryApp:
         self.fs_animate_lottery()
 
     def fs_animate_lottery(self):
-        """全屏模式抽奖动画 - 支持多种效果"""
+        """全屏模式抽奖动画 - 简洁三行显示"""
         if self.is_running and hasattr(self, 'fs_display_label'):
             participant = random.choice(self.participants)
             company_text = self.company_name.get()
-            base_text = f"🎲 {company_text}\n抽奖中... 🎲\n\n{participant.name}"
 
-            # 根据选择的效果应用不同的动画
-            effect = self.scroll_effect.get() if hasattr(self, 'scroll_effect') else "闪烁"
-            if effect == "闪烁":
-                colors = [self.text_color.get(), "#4488ff", "#ff8800"]
-                color = random.choice(colors)
-            elif effect == "渐变":
-                colors = ["#ff0000", "#ff4400", "#ff8800", "#ffcc00", "#ffff00"]
-                color = random.choice(colors)
-            elif effect == "跳动":
-                jump_symbols = ["↑", "↓", "←", "→", "↗", "↘"]
-                symbol = random.choice(jump_symbols)
-                base_text = f"🎲 {company_text}\n{symbol} 抽奖中... {symbol}\n\n{participant.name}"
-                color = "#4488ff"
-            elif effect == "旋转":
+            # 使用简单的文字滚动效果，不使用闪烁
+            color = self.text_color.get()
+
+            # 简洁的三行显示格式
+            effect = self.scroll_effect.get() if hasattr(self, 'scroll_effect') else "简单"
+            if effect == "旋转":
+                # 简单的旋转符号，不闪烁
                 rotate_symbols = ["◐", "◑", "◒", "◓"]
-                symbol = random.choice(rotate_symbols)
-                base_text = f"🎲 {company_text}\n{symbol} 抽奖中... {symbol}\n\n{participant.name}"
-                color = "#4488ff"
+                if not hasattr(self, '_fs_rotate_index'):
+                    self._fs_rotate_index = 0
+                symbol = rotate_symbols[self._fs_rotate_index % len(rotate_symbols)]
+                self._fs_rotate_index += 1
+                base_text = f"{company_text}\n{participant.name}\n{symbol} 抽奖中... {symbol}"
             else:
-                color = self.text_color.get()
+                # 默认效果 - 简洁三行显示
+                base_text = f"{company_text}\n{participant.name}\n正在抽奖..."
 
             self.fs_display_label.config(text=base_text, fg=color)
 
@@ -1615,41 +1686,19 @@ class LotteryApp:
         if not prize and self.prizes:
             prize = self.prizes[0]  # 默认使用第一个奖品
 
-        # 显示结果 - 全屏模式也使用清晰的一行一行展示
+        # 显示结果 - 全屏模式也使用简洁的三行显示格式
         company_text = self.company_name.get()
         if count == 1:
-            # 单人中奖 - 分行清晰展示
-            result_lines = [
-                f"🎉 {company_text} 🎉",
-                "",
-                "恭喜中奖",
-                "",
-                f"{winners[0].name}",
-                ""
-            ]
-            if prize:
-                result_lines.extend([
-                    "🏆 获得奖品 🏆",
-                    "",
-                    f"{prize.name}"
-                ])
-            result_text = "\n".join(result_lines)
+            # 单人中奖 - 三行简洁显示
+            prize_text = f"获得 {prize.name}" if prize else "恭喜中奖"
+            result_text = f"{company_text}\n{winners[0].name}\n{prize_text}"
         else:
-            # 多人中奖 - 分行清晰展示
-            result_lines = [
-                f"🎉 {company_text} 🎉",
-                "",
-                "中奖名单",
-                ""
-            ]
-            for i, winner in enumerate(winners, 1):
-                result_lines.append(f"{i}. {winner.name}")
-            if prize:
-                result_lines.extend([
-                    "",
-                    f"🏆 奖品: {prize.name}"
-                ])
-            result_text = "\n".join(result_lines)
+            # 多人中奖 - 简洁显示
+            winners_text = "、".join([w.name for w in winners[:3]])  # 最多显示3个人名
+            if len(winners) > 3:
+                winners_text += f" 等{len(winners)}人"
+            prize_text = f"获得 {prize.name}" if prize else "恭喜中奖"
+            result_text = f"{company_text}\n{winners_text}\n{prize_text}"
 
         # 使用用户设置的颜色
         winner_color = self.winner_color.get()
@@ -2709,6 +2758,10 @@ class LotteryApp:
         # 编辑菜单
         self.edit_menu = tk.Menu(menubar, tearoff=0)
         self.edit_menu.add_command(label="设置", command=self._open_settings)
+        self.edit_menu.add_separator()
+        self.edit_menu.add_command(label="📊 统计分析", command=self.show_statistics)
+        self.edit_menu.add_command(label="📈 抽奖报告", command=self.generate_report)
+        self.edit_menu.add_separator()
         self.edit_menu.add_command(label="重置数据", command=self._reset_data)
         menubar.add_cascade(label="编辑", menu=self.edit_menu)
         
@@ -2955,3 +3008,496 @@ class LotteryApp:
             command=dialog.destroy
         )
         close_btn.pack(pady=20)
+
+    def setup_keyboard_shortcuts(self):
+        """设置快捷键支持"""
+        try:
+            # F11 - 全屏切换
+            self.root.bind('<F11>', lambda e: self.toggle_fullscreen())
+
+            # 空格键 - 开始/停止抽奖
+            self.root.bind('<space>', lambda e: self.toggle_lottery())
+
+            # ESC - 退出全屏
+            self.root.bind('<Escape>', lambda e: self.exit_fullscreen())
+
+            # Ctrl+R - 重置抽奖
+            self.root.bind('<Control-r>', lambda e: self.reset_lottery())
+
+            # Ctrl+S - 保存结果
+            self.root.bind('<Control-s>', lambda e: self.save_results())
+
+            # Ctrl+T - 切换主题
+            self.root.bind('<Control-t>', lambda e: self.show_theme_selector())
+
+            # F1 - 显示帮助
+            self.root.bind('<F1>', lambda e: self.show_shortcuts_help())
+
+            # 设置焦点以接收键盘事件
+            self.root.focus_set()
+
+        except Exception as e:
+            print(f"设置快捷键失败: {e}")
+
+    def toggle_lottery(self):
+        """切换抽奖状态（开始/停止）"""
+        if hasattr(self, 'is_running') and self.is_running:
+            self.stop_lottery()
+        else:
+            self.start_lottery()
+
+    def toggle_fullscreen(self):
+        """切换全屏模式"""
+        if hasattr(self, 'fullscreen_window') and self.fullscreen_window:
+            self.exit_fullscreen()
+        else:
+            self.enter_fullscreen()
+
+    def exit_fullscreen(self):
+        """退出全屏模式"""
+        if hasattr(self, 'fullscreen_window') and self.fullscreen_window:
+            self.fullscreen_window.destroy()
+            self.fullscreen_window = None
+
+    def reset_lottery(self):
+        """重置抽奖状态"""
+        try:
+            if hasattr(self, 'is_running'):
+                self.is_running = False
+
+            # 重置按钮状态
+            if hasattr(self, 'start_btn'):
+                self.start_btn.config(state=tk.NORMAL, bg="#4CAF50")
+            if hasattr(self, 'stop_btn'):
+                self.stop_btn.config(state=tk.DISABLED, bg="#cccccc")
+
+            # 重置显示
+            company_text = self.company_name.get() if hasattr(self, 'company_name') else "抽奖活动"
+            reset_text = f"🎉 {company_text} 🎉\n\n点击'开始抽奖'开始"
+
+            if hasattr(self, 'lottery_result'):
+                self.lottery_result.config(
+                    text=reset_text,
+                    fg=self.text_color.get() if hasattr(self, 'text_color') else "#2c3e50"
+                )
+
+            # 播放重置音效（如果有的话）
+            if hasattr(self, 'audio_manager'):
+                self.audio_manager.play_effect("reset")
+
+        except Exception as e:
+            print(f"重置抽奖失败: {e}")
+
+    def save_results(self):
+        """快速保存抽奖结果"""
+        try:
+            if hasattr(self, 'export_history'):
+                self.export_history()
+            else:
+                messagebox.showinfo("提示", "暂无结果可保存")
+        except Exception as e:
+            print(f"保存结果失败: {e}")
+
+    def show_theme_selector(self):
+        """显示主题选择器"""
+        try:
+            dialog = tk.Toplevel(self.root)
+            dialog.title("🎨 主题选择")
+            dialog.geometry("500x400")
+            dialog.resizable(False, False)
+            dialog.transient(self.root)
+            dialog.grab_set()
+
+            # 居中显示
+            dialog.update_idletasks()
+            x = (dialog.winfo_screenwidth() // 2) - (dialog.winfo_width() // 2)
+            y = (dialog.winfo_screenheight() // 2) - (dialog.winfo_height() // 2)
+            dialog.geometry(f"+{x}+{y}")
+
+            # 主题列表
+            themes_frame = ttk.Frame(dialog)
+            themes_frame.pack(fill=tk.BOTH, expand=True, padx=20, pady=20)
+
+            ttk.Label(themes_frame, text="选择主题:", font=("Microsoft YaHei UI", 14, "bold")).pack(pady=(0, 15))
+
+            # 创建主题按钮
+            for i, theme_name in enumerate(self.theme_manager.get_all_themes()):
+                theme = self.theme_manager.get_theme(theme_name)
+
+                theme_frame = tk.Frame(themes_frame, relief=tk.RAISED, bd=1)
+                theme_frame.pack(fill=tk.X, pady=5)
+
+                # 主题预览
+                preview_frame = tk.Frame(theme_frame, bg=theme['bg_color'], height=40)
+                preview_frame.pack(fill=tk.X, padx=5, pady=5)
+
+                tk.Label(
+                    preview_frame,
+                    text=theme_name,
+                    bg=theme['bg_color'],
+                    fg=theme['text_color'],
+                    font=("Microsoft YaHei UI", 12, "bold")
+                ).pack(expand=True)
+
+                # 应用按钮
+                apply_btn = ttk.Button(
+                    theme_frame,
+                    text=f"应用 {theme_name}",
+                    command=lambda t=theme_name: [self.apply_theme(t), dialog.destroy()]
+                )
+                apply_btn.pack(pady=5)
+
+            # 关闭按钮
+            ttk.Button(dialog, text="关闭", command=dialog.destroy).pack(pady=10)
+
+        except Exception as e:
+            print(f"显示主题选择器失败: {e}")
+
+    def show_shortcuts_help(self):
+        """显示快捷键帮助"""
+        help_text = """
+🎯 抽奖系统快捷键
+
+⌨️ 基本操作：
+• 空格键 - 开始/停止抽奖
+• F11 - 进入/退出全屏模式
+• ESC - 退出全屏模式
+
+💾 文件操作：
+• Ctrl+S - 保存抽奖结果
+• Ctrl+R - 重置抽奖状态
+
+🎨 界面操作：
+• Ctrl+T - 打开主题选择器
+• F1 - 显示此帮助信息
+
+💡 使用提示：
+• 在抽奖过程中按空格键可以停止抽奖
+• 全屏模式下所有快捷键仍然有效
+• 可以随时切换主题而不影响抽奖进程
+        """
+
+        messagebox.showinfo("快捷键帮助", help_text.strip())
+
+    def show_statistics(self):
+        """显示统计分析窗口"""
+        try:
+            dialog = tk.Toplevel(self.root)
+            dialog.title("📊 抽奖统计分析")
+            dialog.geometry("700x500")
+            dialog.resizable(True, True)
+            dialog.transient(self.root)
+            dialog.grab_set()
+
+            # 居中显示
+            dialog.update_idletasks()
+            x = (dialog.winfo_screenwidth() // 2) - (dialog.winfo_width() // 2)
+            y = (dialog.winfo_screenheight() // 2) - (dialog.winfo_height() // 2)
+            dialog.geometry(f"+{x}+{y}")
+
+            # 创建笔记本控件
+            notebook = ttk.Notebook(dialog)
+            notebook.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
+            # 基础统计页面
+            basic_frame = ttk.Frame(notebook)
+            notebook.add(basic_frame, text="📈 基础统计")
+
+            self._create_basic_stats(basic_frame)
+
+            # 部门统计页面
+            dept_frame = ttk.Frame(notebook)
+            notebook.add(dept_frame, text="🏢 部门统计")
+
+            self._create_dept_stats(dept_frame)
+
+            # 奖品统计页面
+            prize_frame = ttk.Frame(notebook)
+            notebook.add(prize_frame, text="🏆 奖品统计")
+
+            self._create_prize_stats(prize_frame)
+
+        except Exception as e:
+            messagebox.showerror("错误", f"显示统计分析失败: {e}")
+
+    def _create_basic_stats(self, parent):
+        """创建基础统计页面"""
+        # 统计信息
+        stats_frame = ttk.LabelFrame(parent, text="基础数据", padding=15)
+        stats_frame.pack(fill=tk.X, padx=10, pady=10)
+
+        # 计算统计数据
+        total_participants = len(self.participants) if hasattr(self, 'participants') else 0
+        total_prizes = len(self.prizes) if hasattr(self, 'prizes') else 0
+        total_history = len(self.lottery_history) if hasattr(self, 'lottery_history') else 0
+
+        # 显示统计信息
+        stats_text = f"""
+📊 参与者总数: {total_participants} 人
+🏆 奖品总数: {total_prizes} 个
+📝 抽奖记录: {total_history} 次
+        """
+
+        tk.Label(stats_frame, text=stats_text.strip(), font=("Microsoft YaHei UI", 12), justify=tk.LEFT).pack(anchor=tk.W)
+
+        # 中奖率统计
+        if hasattr(self, 'lottery_history') and self.lottery_history:
+            rate_frame = ttk.LabelFrame(parent, text="中奖统计", padding=15)
+            rate_frame.pack(fill=tk.X, padx=10, pady=10)
+
+            winners = set()
+            for record in self.lottery_history:
+                winners.add(record.get('winner', ''))
+
+            win_rate = (len(winners) / total_participants * 100) if total_participants > 0 else 0
+
+            rate_text = f"""
+🎯 中奖人数: {len(winners)} 人
+📊 中奖率: {win_rate:.1f}%
+🔄 平均每人中奖: {total_history / len(winners):.1f} 次
+            """
+
+            tk.Label(rate_frame, text=rate_text.strip(), font=("Microsoft YaHei UI", 12), justify=tk.LEFT).pack(anchor=tk.W)
+
+    def _create_dept_stats(self, parent):
+        """创建部门统计页面"""
+        if not hasattr(self, 'participants') or not self.participants:
+            tk.Label(parent, text="暂无参与者数据", font=("Microsoft YaHei UI", 14)).pack(expand=True)
+            return
+
+        # 部门分布统计
+        dept_frame = ttk.LabelFrame(parent, text="部门分布", padding=15)
+        dept_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
+        # 统计各部门人数
+        dept_count = {}
+        for participant in self.participants:
+            dept = getattr(participant, 'department', '未知部门')
+            dept_count[dept] = dept_count.get(dept, 0) + 1
+
+        # 创建表格显示
+        columns = ("department", "count", "percentage")
+        tree = ttk.Treeview(dept_frame, columns=columns, show="headings", height=10)
+
+        tree.heading("department", text="部门")
+        tree.heading("count", text="人数")
+        tree.heading("percentage", text="占比")
+
+        tree.column("department", width=200, anchor="center")
+        tree.column("count", width=100, anchor="center")
+        tree.column("percentage", width=100, anchor="center")
+
+        total = len(self.participants)
+        for dept, count in sorted(dept_count.items()):
+            percentage = f"{count/total*100:.1f}%"
+            tree.insert("", tk.END, values=(dept, count, percentage))
+
+        tree.pack(fill=tk.BOTH, expand=True)
+
+        # 添加滚动条
+        scrollbar = ttk.Scrollbar(dept_frame, orient=tk.VERTICAL, command=tree.yview)
+        tree.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+    def _create_prize_stats(self, parent):
+        """创建奖品统计页面"""
+        if not hasattr(self, 'prizes') or not self.prizes:
+            tk.Label(parent, text="暂无奖品数据", font=("Microsoft YaHei UI", 14)).pack(expand=True)
+            return
+
+        # 奖品统计
+        prize_frame = ttk.LabelFrame(parent, text="奖品统计", padding=15)
+        prize_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
+        # 创建表格
+        columns = ("name", "total", "remaining", "awarded")
+        tree = ttk.Treeview(prize_frame, columns=columns, show="headings", height=10)
+
+        tree.heading("name", text="奖品名称")
+        tree.heading("total", text="总数量")
+        tree.heading("remaining", text="剩余")
+        tree.heading("awarded", text="已发放")
+
+        tree.column("name", width=200, anchor="center")
+        tree.column("total", width=100, anchor="center")
+        tree.column("remaining", width=100, anchor="center")
+        tree.column("awarded", width=100, anchor="center")
+
+        for prize in self.prizes:
+            total = getattr(prize, 'count', 0) or getattr(prize, 'quantity', 0)
+            remaining = getattr(prize, 'remaining', total)
+            awarded = total - remaining
+
+            tree.insert("", tk.END, values=(
+                getattr(prize, 'name', '未知奖品'),
+                total,
+                remaining,
+                awarded
+            ))
+
+        tree.pack(fill=tk.BOTH, expand=True)
+
+        # 添加滚动条
+        scrollbar = ttk.Scrollbar(prize_frame, orient=tk.VERTICAL, command=tree.yview)
+        tree.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+    def generate_report(self):
+        """生成抽奖报告"""
+        try:
+            from datetime import datetime
+            import os
+
+            # 生成报告文件名
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f"抽奖报告_{timestamp}.txt"
+
+            with open(filename, 'w', encoding='utf-8') as f:
+                f.write("=" * 50 + "\n")
+                f.write("🎯 抽奖系统统计报告\n")
+                f.write("=" * 50 + "\n")
+                f.write(f"生成时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n")
+
+                # 基础统计
+                f.write("📊 基础统计\n")
+                f.write("-" * 30 + "\n")
+                total_participants = len(self.participants) if hasattr(self, 'participants') else 0
+                total_prizes = len(self.prizes) if hasattr(self, 'prizes') else 0
+                total_history = len(self.lottery_history) if hasattr(self, 'lottery_history') else 0
+
+                f.write(f"参与者总数: {total_participants} 人\n")
+                f.write(f"奖品总数: {total_prizes} 个\n")
+                f.write(f"抽奖记录: {total_history} 次\n\n")
+
+                # 部门统计
+                if hasattr(self, 'participants') and self.participants:
+                    f.write("🏢 部门统计\n")
+                    f.write("-" * 30 + "\n")
+                    dept_count = {}
+                    for participant in self.participants:
+                        dept = getattr(participant, 'department', '未知部门')
+                        dept_count[dept] = dept_count.get(dept, 0) + 1
+
+                    for dept, count in sorted(dept_count.items()):
+                        percentage = count/total_participants*100 if total_participants > 0 else 0
+                        f.write(f"{dept}: {count} 人 ({percentage:.1f}%)\n")
+                    f.write("\n")
+
+                # 抽奖历史
+                if hasattr(self, 'lottery_history') and self.lottery_history:
+                    f.write("📝 抽奖历史\n")
+                    f.write("-" * 30 + "\n")
+                    for record in self.lottery_history:
+                        f.write(f"时间: {record.get('time', '')}\n")
+                        f.write(f"中奖者: {record.get('winner', '')}\n")
+                        f.write(f"奖品: {record.get('prize', '')}\n")
+                        f.write(f"部门: {record.get('department', '')}\n")
+                        f.write("-" * 20 + "\n")
+
+                f.write("\n报告生成完成！\n")
+                f.write("开发者：心飞为你飞 (747011882@qq.com)\n")
+
+            messagebox.showinfo("成功", f"报告已生成: {filename}")
+
+        except Exception as e:
+            messagebox.showerror("错误", f"生成报告失败: {e}")
+
+    def update_display_font_size(self, value=None):
+        """更新显示区域字体大小"""
+        try:
+            size = int(float(value)) if value else self.display_font_size.get()
+            self.font_size_label.config(text=str(size))
+
+            # 更新抽奖结果显示的字体
+            if hasattr(self, 'lottery_result'):
+                current_font = self.lottery_result.cget('font')
+                if isinstance(current_font, str):
+                    font_family = "Microsoft YaHei UI"
+                else:
+                    font_family = current_font[0] if current_font else "Microsoft YaHei UI"
+
+                self.lottery_result.config(font=(font_family, size, "bold"))
+
+            # 更新全屏显示的字体
+            if hasattr(self, 'fs_display_label'):
+                self.fs_display_label.config(font=("Microsoft YaHei UI", size, "bold"))
+
+        except Exception as e:
+            print(f"更新字体大小失败: {e}")
+
+    def update_text_position(self, event=None):
+        """更新文字位置"""
+        try:
+            if not hasattr(self, 'lottery_result'):
+                return
+
+            h_pos = self.text_h_position.get()
+            v_pos = self.text_v_position.get()
+
+            # 设置文字对齐方式
+            if h_pos == "left":
+                justify = tk.LEFT
+                anchor = "w"
+            elif h_pos == "right":
+                justify = tk.RIGHT
+                anchor = "e"
+            else:  # center
+                justify = tk.CENTER
+                anchor = "center"
+
+            # 更新标签配置
+            self.lottery_result.config(justify=justify, anchor=anchor)
+
+            # 更新网格位置
+            if v_pos == "top":
+                sticky = "new"
+                pady = (20, 0)
+            elif v_pos == "bottom":
+                sticky = "sew"
+                pady = (0, 20)
+            else:  # center
+                sticky = "nsew"
+                pady = (20, 20)
+
+            # 重新配置网格
+            self.lottery_result.grid_configure(sticky=sticky, pady=pady)
+
+        except Exception as e:
+            print(f"更新文字位置失败: {e}")
+
+    def reset_winner_history(self):
+        """重置中奖记录"""
+        try:
+            if messagebox.askyesno("确认", "确定要重置所有中奖记录吗？\n重置后所有人员都可以重新参与抽奖。"):
+                if hasattr(self, 'winner_history'):
+                    self.winner_history.clear()
+                messagebox.showinfo("成功", "中奖记录已重置！")
+        except Exception as e:
+            messagebox.showerror("错误", f"重置中奖记录失败: {e}")
+
+    def get_winner_status_info(self):
+        """获取中奖状态信息"""
+        try:
+            if not hasattr(self, 'winner_history') or not self.no_repeat_winner.get():
+                return "防重复中奖功能已关闭"
+
+            total_participants = len(self.participants) if hasattr(self, 'participants') else 0
+            won_count = len(self.winner_history)
+            available_count = total_participants - won_count
+
+            return f"总人数: {total_participants}, 已中奖: {won_count}, 可参与: {available_count}"
+
+        except Exception as e:
+            return f"获取状态失败: {e}"
+
+    def update_winner_status(self):
+        """更新中奖状态显示"""
+        try:
+            if hasattr(self, 'winner_status_label'):
+                status_text = self.get_winner_status_info()
+                self.winner_status_label.config(text=status_text)
+
+            # 每5秒更新一次状态
+            self.root.after(5000, self.update_winner_status)
+        except Exception as e:
+            print(f"更新中奖状态失败: {e}")
