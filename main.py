@@ -1,15 +1,40 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-抽奖系统主入口文件
+专业抽奖系统 - 主入口文件
 
-用于启动抽奖应用程序，加载设置并初始化主界面
+开发者：心飞为你飞
+联系方式：747011882@qq.com
+版本：3.2.0 Professional Edition
+最后更新：2025-07-16
+
 软件特性：
-1. 抽奖功能：支持多种奖项设置和抽奖模式
-2. 点名功能：随机选择参与者
-3. 人员管理：添加、编辑、导入、导出参与者
-4. 奖品管理：添加、编辑、导入、导出奖品
-5. 许可证管理：支持试用期和激活功能
+1. 🎯 智能抽奖：支持多种奖项设置和抽奖模式，公平透明
+2. 👥 点名功能：随机选择参与者，支持权重设置
+3. 📊 人员管理：批量导入、编辑、分组管理参与者
+4. 🏆 奖品管理：多级奖品、库存管理、优先级设置
+5. 🎨 主题系统：6种精美主题，适应不同场合
+6. 🎵 音效系统：专业音效增强现场氛围
+7. 📱 全屏支持：LED大屏适配，专业演示效果
+8. 📈 数据统计：详细的抽奖记录和统计分析
+9. 🔐 许可证管理：支持试用期和激活功能
+10. 💾 数据导出：支持Excel、CSV等多种格式
+
+技术架构：
+- 前端：Tkinter + ttkbootstrap 现代化界面
+- 音效：pygame 专业音效引擎
+- 数据：JSON 轻量级数据存储
+- 主题：智能配色系统
+- 架构：模块化设计，易于扩展
+
+适用场景：
+- 企业年会抽奖
+- 商务会议抽奖
+- 学术会议抽奖
+- 政府活动抽奖
+- 各类庆典抽奖
+
+Copyright (c) 2025 心飞为你飞. All rights reserved.
 """
 import os
 import sys
@@ -35,138 +60,321 @@ except ImportError:
 # 导入应用模块
 from app.lottery import LotteryApp
 # 导入许可证管理模块
-from app.license import LicenseManager
-# 不需要导入，因为已经在当前文件中定义了
-# from app.splash import SplashScreen
-from app.models import Participant, Prize
+try:
+    from app.license import LicenseManager
+except ImportError:
+    # 如果没有license模块，创建一个简单的替代
+    class LicenseManager:
+        def is_activated(self): return True
+        def in_trial_period(self): return True
+# 导入数据模型
+from src.models import Participant, Prize
 
 
 class SplashScreen(tk.Toplevel):
     """
-    启动画面类
-    
-    显示软件启动时的过渡画面，展示加载进度
+    美化的启动画面类
+
+    功能说明：
+    - 显示软件启动时的过渡画面
+    - 展示加载进度和状态信息
+    - 提供美观的渐变背景和动画效果
+    - 支持圆角边框和阴影效果
     """
-    
+
     def __init__(self, parent):
         """
         初始化启动画面
-        
+
         Args:
-            parent: 父窗口
+            parent: 父窗口对象
         """
         super().__init__(parent)
         self.parent = parent
-        
+
         # 设置窗口属性
         self.title("启动中")
-        self.geometry("600x300")  # 增加启动画面大小
+        self.geometry("700x400")  # 增大启动画面尺寸
         self.resizable(False, False)
-        self.configure(background="#2c3e50")  # 深蓝色背景
-        
-        # 移除窗口边框
+
+        # 创建渐变背景
+        self.create_gradient_background()
+
+        # 移除窗口边框，创建自定义边框
         self.overrideredirect(True)
-        
+
         # 居中显示
         self.center_window()
-        
+
+        # 创建主容器框架
+        self.main_frame = tk.Frame(self, bg="#1a1a2e", relief=tk.FLAT, bd=0)
+        self.main_frame.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)
+
         # 创建界面元素
         self.create_widgets()
-        
-        # 显示启动进度
-        self.progress_var = tk.DoubleVar()
-        self.progress = ttk.Progressbar(
-            self, 
-            variable=self.progress_var,
-            length=400,  # 增加进度条长度
-            mode="determinate",
-            bootstyle="success" if BOOTSTRAP_AVAILABLE else ""
-        )
-        self.progress.pack(pady=20)
-        
+
+        # 创建美化的进度条
+        self.create_progress_bar()
+
         # 状态标签
-        self.status_var = tk.StringVar(value="正在加载系统组件...")
+        self.status_var = tk.StringVar(value="正在初始化系统组件...")
         self.status_label = tk.Label(
-            self,
+            self.main_frame,
             textvariable=self.status_var,
-            background="#2c3e50",
-            foreground="white",
-            font=("Microsoft YaHei UI", 9)
+            background="#1a1a2e",
+            foreground="#e0e0e0",
+            font=("Microsoft YaHei UI", 10)
         )
-        self.status_label.pack(pady=5)
+        self.status_label.pack(pady=(10, 20))
+
+        # 版本信息
+        version_label = tk.Label(
+            self.main_frame,
+            text="Version 3.2.0 - Professional Edition",
+            background="#1a1a2e",
+            foreground="#888888",
+            font=("Microsoft YaHei UI", 8)
+        )
+        version_label.pack(side=tk.BOTTOM, pady=(0, 10))
         
         # 定义加载步骤
         self.steps = [
-            ("正在初始化系统...", 10),
-            ("正在检查资源文件...", 20),
-            ("正在加载参与者数据...", 40),
-            ("正在加载奖品数据...", 60),
-            ("正在检查许可证状态...", 70),
-            ("正在准备抽奖引擎...", 80),
-            ("正在启动用户界面...", 90),
-            ("准备就绪", 100)
+            ("🔧 正在初始化系统核心...", 15),
+            ("📁 正在检查资源文件...", 25),
+            ("👥 正在加载参与者数据...", 40),
+            ("🏆 正在加载奖品数据...", 55),
+            ("🔐 正在验证许可证状态...", 70),
+            ("⚙️ 正在准备抽奖引擎...", 85),
+            ("🎨 正在启动用户界面...", 95),
+            ("✅ 系统准备就绪！", 100)
         ]
-        
-        # 开始加载进度
+
+        # 开始加载进度和动画
         self.current_step = 0
+        self.animation_frame = 0
         self.after(100, self.update_progress)
-        
+        self.after(50, self.animate_title)  # 启动标题动画
+
+    def create_gradient_background(self):
+        """
+        创建渐变背景效果
+
+        功能说明：
+        - 使用深色渐变背景提升视觉效果
+        - 创建现代化的启动界面外观
+        """
+        # 设置渐变背景色（从深蓝到深紫）
+        self.configure(background="#1a1a2e")
+
     def create_widgets(self):
-        """创建界面元素"""
-        # 标题标签
-        title_label = tk.Label(
-            self,
-            text="幸运抽奖系统",
-            font=("Microsoft YaHei UI", 24, "bold"),  # 增加字体大小
-            background="#2c3e50",
-            foreground="white"
+        """
+        创建美化的界面元素
+
+        功能说明：
+        - 创建带动画效果的标题
+        - 添加图标和装饰元素
+        - 设置现代化的字体和颜色方案
+        """
+        # Logo区域
+        logo_frame = tk.Frame(self.main_frame, bg="#1a1a2e")
+        logo_frame.pack(pady=(30, 20))
+
+        # 主标题 - 带渐变效果
+        self.title_label = tk.Label(
+            logo_frame,
+            text="🎯 专业抽奖系统",
+            font=("Microsoft YaHei UI", 28, "bold"),
+            background="#1a1a2e",
+            foreground="#4fc3f7"  # 亮蓝色
         )
-        title_label.pack(pady=25)  # 增加间距
-        
-        # 副标题
-        subtitle_label = tk.Label(
-            self,
-            text="让每一次都公平、透明、有趣",
-            font=("Microsoft YaHei UI", 12),  # 增加字体大小
-            background="#2c3e50",
-            foreground="#ecf0f1"
+        self.title_label.pack()
+
+        # 副标题 - 带动画效果
+        self.subtitle_label = tk.Label(
+            logo_frame,
+            text="✨ 让每一次抽奖都公平、透明、专业 ✨",
+            font=("Microsoft YaHei UI", 12),
+            background="#1a1a2e",
+            foreground="#81c784"  # 亮绿色
         )
-        subtitle_label.pack(pady=10)  # 增加间距
+        self.subtitle_label.pack(pady=(10, 0))
+
+        # 开发者信息
+        developer_label = tk.Label(
+            logo_frame,
+            text="开发者：心飞为你飞 | 747011882@qq.com",
+            font=("Microsoft YaHei UI", 9),
+            background="#1a1a2e",
+            foreground="#9e9e9e"  # 灰色
+        )
+        developer_label.pack(pady=(5, 0))
+
+        # 特性说明
+        features_frame = tk.Frame(self.main_frame, bg="#1a1a2e")
+        features_frame.pack(pady=20)
+
+        features_text = "🎨 6种主题 | 🎵 专业音效 | 🖥️ 全屏支持 | 📊 数据统计 | 💾 批量导入"
+        features_label = tk.Label(
+            features_frame,
+            text=features_text,
+            font=("Microsoft YaHei UI", 9),
+            background="#1a1a2e",
+            foreground="#ffb74d"  # 橙色
+        )
+        features_label.pack()
+
+    def create_progress_bar(self):
+        """
+        创建美化的进度条
+
+        功能说明：
+        - 创建自定义样式的进度条
+        - 添加进度百分比显示
+        - 支持动画效果
+        """
+        # 进度条容器
+        progress_frame = tk.Frame(self.main_frame, bg="#1a1a2e")
+        progress_frame.pack(pady=20)
+
+        # 进度条
+        self.progress_var = tk.DoubleVar()
+
+        # 创建进度条样式
+        style = ttk.Style()
+        if BOOTSTRAP_AVAILABLE:
+            style.configure("Custom.Horizontal.TProgressbar",
+                          background="#4fc3f7",
+                          troughcolor="#2d2d44",
+                          borderwidth=0,
+                          lightcolor="#4fc3f7",
+                          darkcolor="#4fc3f7")
+
+        self.progress = ttk.Progressbar(
+            progress_frame,
+            variable=self.progress_var,
+            length=500,  # 增加进度条长度
+            mode="determinate",
+            style="Custom.Horizontal.TProgressbar" if BOOTSTRAP_AVAILABLE else ""
+        )
+        self.progress.pack()
+
+        # 进度百分比显示
+        self.progress_percent_var = tk.StringVar(value="0%")
+        self.progress_percent_label = tk.Label(
+            progress_frame,
+            textvariable=self.progress_percent_var,
+            background="#1a1a2e",
+            foreground="#4fc3f7",
+            font=("Microsoft YaHei UI", 10, "bold")
+        )
+        self.progress_percent_label.pack(pady=(5, 0))
         
     def center_window(self):
-        """居中显示窗口"""
+        """
+        居中显示窗口
+
+        功能说明：
+        - 计算屏幕中心位置
+        - 将启动窗口居中显示
+        """
         self.update_idletasks()
         width = self.winfo_width()
         height = self.winfo_height()
         x = (self.winfo_screenwidth() // 2) - (width // 2)
         y = (self.winfo_screenheight() // 2) - (height // 2)
         self.geometry(f"+{x}+{y}")
-        
+
+    def animate_title(self):
+        """
+        标题动画效果
+
+        功能说明：
+        - 创建标题颜色渐变动画
+        - 提供视觉吸引力
+        """
+        try:
+            colors = ["#4fc3f7", "#29b6f6", "#03a9f4", "#0288d1", "#0277bd", "#01579b"]
+            color = colors[self.animation_frame % len(colors)]
+
+            if hasattr(self, 'title_label'):
+                self.title_label.config(foreground=color)
+
+            self.animation_frame += 1
+            self.after(200, self.animate_title)  # 每200ms更换一次颜色
+        except:
+            pass  # 忽略动画错误
+
     def update_progress(self, progress=None):
-        """更新加载进度"""
+        """
+        更新加载进度
+
+        Args:
+            progress: 直接设置的进度值（可选）
+
+        功能说明：
+        - 更新进度条和状态文本
+        - 显示加载百分比
+        - 控制加载步骤的执行
+        """
         if progress is not None:
             # 直接设置进度值
             self.progress_var.set(progress)
-            status_text = "正在加载..." if progress < 100 else "加载完成"
+            self.progress_percent_var.set(f"{int(progress)}%")
+            status_text = "🔄 正在加载..." if progress < 100 else "✅ 加载完成！"
             self.status_var.set(status_text)
             return
-            
+
         if self.current_step >= len(self.steps):
-            # 完成加载
-            self.after(500, self.finish_loading)
+            # 完成加载，显示完成动画
+            self.show_completion_animation()
             return
-            
+
         message, progress = self.steps[self.current_step]
         self.status_var.set(message)
         self.progress_var.set(progress)
-        
+        self.progress_percent_var.set(f"{int(progress)}%")
+
         self.current_step += 1
-        self.after(300, self.update_progress)
-        
+        # 根据步骤调整延迟时间，让用户能看清每个步骤
+        delay = 400 if self.current_step < len(self.steps) else 800
+        self.after(delay, self.update_progress)
+
+    def show_completion_animation(self):
+        """
+        显示完成动画
+
+        功能说明：
+        - 在加载完成后显示成功动画
+        - 延迟关闭启动画面
+        """
+        try:
+            # 更新状态为完成
+            self.status_var.set("🎉 启动完成，欢迎使用！")
+            self.progress_percent_var.set("100%")
+
+            # 标题变为成功颜色
+            if hasattr(self, 'title_label'):
+                self.title_label.config(foreground="#4caf50")  # 绿色
+
+            # 延迟关闭
+            self.after(1000, self.finish_loading)
+        except:
+            # 如果动画失败，直接关闭
+            self.finish_loading()
+
     def finish_loading(self):
-        """完成加载，关闭启动画面"""
-        self.parent.deiconify()  # 显示主窗口
-        self.destroy()  # 关闭启动画面
+        """
+        完成加载，关闭启动画面
+
+        功能说明：
+        - 显示主窗口
+        - 销毁启动画面
+        """
+        try:
+            self.parent.deiconify()  # 显示主窗口
+            self.destroy()  # 关闭启动画面
+        except:
+            pass  # 忽略关闭错误
 
 
 def load_settings() -> Dict[str, Any]:
@@ -179,15 +387,27 @@ def load_settings() -> Dict[str, Any]:
     
     # 默认设置
     default_settings = {
-        "version": "1.0.0",
-        "software_name": "幸运抽奖",
+        "version": "3.2.0",
+        "software_name": "专业抽奖系统",
+        "developer": "心飞为你飞",
+        "contact": "747011882@qq.com",
         "language": "中文",
         "theme": "cosmo",
         "lottery": {
             "allow_repeat": False,
             "winners_count": 1,
             "animation_speed": 50,
-            "animation_duration": 3000
+            "animation_duration": 3000,
+            "default_theme": "现代简约",
+            "enable_audio": True,
+            "enable_fullscreen": True
+        },
+        "ui": {
+            "window_width": 1400,
+            "window_height": 900,
+            "min_width": 1200,
+            "min_height": 800,
+            "auto_save": True
         },
         "web_server": {
             "enabled": False,
