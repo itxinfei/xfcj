@@ -809,9 +809,9 @@ class LotteryApp:
         ttk.Label(title_frame, text="🎯 抽奖结果",
                  font=("Microsoft YaHei UI", 12, "bold")).pack()  # 减小标题字体
 
-        # 结果显示区域 - 大屏风格设计，占据更多空间
-        self.display_bg_frame = tk.Frame(display_container, bg=self.bg_color.get(), relief=tk.FLAT, bd=0)
-        self.display_bg_frame.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)  # 减少边距，增大显示区域
+        # 结果显示区域 - 全屏风格设计，黑色背景
+        self.display_bg_frame = tk.Frame(display_container, bg='black', relief=tk.FLAT, bd=0)
+        self.display_bg_frame.pack(fill=tk.BOTH, expand=True, padx=0, pady=0)  # 无边距，最大化显示区域
 
         # 配置网格权重，确保自适应
         self.display_bg_frame.grid_rowconfigure(0, weight=1)
@@ -822,8 +822,8 @@ class LotteryApp:
 
         # 创建抽奖结果标签，支持字体设置
         try:
-            # 获取字体设置
-            font_size = self.display_font_size.get() if hasattr(self, 'display_font_size') else 32
+            # 获取字体设置，使用更大的默认字体（全屏风格）
+            font_size = self.display_font_size.get() if hasattr(self, 'display_font_size') else 64  # 增大默认字体
             font_family = self.font_family.get() if hasattr(self, 'font_family') else "Microsoft YaHei UI"
 
             # 构建字体样式
@@ -843,12 +843,13 @@ class LotteryApp:
                 display_text = initial_text
                 wraplength = 800  # 允许换行
 
+            # 全屏风格：黑色背景，白色文字
             self.lottery_result = tk.Label(
                 self.display_bg_frame,
                 text=display_text,
                 font=font_tuple,
-                bg=self.bg_color.get(),
-                fg=self.text_color.get(),
+                bg='black',  # 黑色背景，全屏风格
+                fg='white',  # 白色文字，高对比度
                 justify=tk.CENTER,
                 wraplength=wraplength,
                 anchor="center",
@@ -860,13 +861,13 @@ class LotteryApp:
 
         except Exception as e:
             print(f"创建抽奖结果标签失败: {e}")
-            # 创建一个简单的标签作为备用
+            # 创建一个简单的标签作为备用（全屏风格）
             self.lottery_result = tk.Label(
                 self.display_bg_frame,
                 text="抽奖系统",
-                font=("Microsoft YaHei UI", 32, "bold"),
-                bg="#ffffff",
-                fg="#2c3e50",
+                font=("Microsoft YaHei UI", 64, "bold"),
+                bg="black",  # 黑色背景
+                fg="white",  # 白色文字
                 justify=tk.CENTER,
                 wraplength=0
             )
@@ -875,48 +876,48 @@ class LotteryApp:
         # 确保抽奖结果区域有足够空间
         self.display_bg_frame.grid_rowconfigure(0, weight=3)  # 给抽奖结果更多空间
 
-        # 创建浮动控制按钮容器
-        self.floating_controls = tk.Frame(self.display_bg_frame, bg=self.bg_color.get())
-        self.floating_controls.grid(row=1, column=0, sticky="ew", padx=20, pady=(0, 20))
+        # 创建浮动控制按钮容器（全屏风格）
+        self.floating_controls = tk.Frame(self.display_bg_frame, bg='black')  # 黑色背景
+        self.floating_controls.grid(row=1, column=0, sticky="ew", padx=10, pady=(0, 10))  # 减少按钮区域的边距
 
         # 配置网格权重
         self.display_bg_frame.grid_rowconfigure(0, weight=1)  # 结果显示区域占主要空间
         self.display_bg_frame.grid_rowconfigure(1, weight=0)  # 按钮区域固定高度
 
-        # 创建按钮容器，居中显示
-        button_container = tk.Frame(self.floating_controls, bg=self.bg_color.get())
+        # 创建按钮容器，居中显示（全屏风格）
+        button_container = tk.Frame(self.floating_controls, bg='black')  # 黑色背景
         button_container.pack(expand=True)
 
-        # 开始抽奖按钮 - 浮动样式
+        # 开始抽奖按钮 - 紧凑样式，大屏风格
         self.start_btn = tk.Button(
             button_container,
             text="🎲 开始抽奖",
             command=self.start_lottery,
-            font=("Microsoft YaHei UI", 14, "bold"),
+            font=("Microsoft YaHei UI", 12, "bold"),  # 减小按钮字体
             bg="#4CAF50",  # 绿色
             fg="white",
             relief=tk.FLAT,
             bd=0,
-            padx=20,
-            pady=10,
+            padx=15,  # 减小按钮内边距
+            pady=8,   # 减小按钮内边距
             cursor="hand2",
             activebackground="#45a049",
             activeforeground="white"
         )
-        self.start_btn.pack(side=tk.LEFT, padx=10)
+        self.start_btn.pack(side=tk.LEFT, padx=8)  # 减小按钮间距
 
-        # 停止抽奖按钮 - 浮动样式
+        # 停止抽奖按钮 - 紧凑样式，大屏风格
         self.stop_btn = tk.Button(
             button_container,
             text="⏹ 停止抽奖",
             command=self.stop_lottery,
-            font=("Microsoft YaHei UI", 14, "bold"),
+            font=("Microsoft YaHei UI", 12, "bold"),  # 减小按钮字体
             bg="#f44336",  # 红色
             fg="white",
             relief=tk.FLAT,
             bd=0,
-            padx=20,
-            pady=10,
+            padx=15,  # 减小按钮内边距
+            pady=8,   # 减小按钮内边距
             cursor="hand2",
             state=tk.DISABLED,
             activebackground="#da190b",
@@ -2013,13 +2014,13 @@ class LotteryApp:
 
             # 格式化点名文本，突出显示姓名
             if self.single_line_mode.get():
-                text = f"🎯 {company_text} - ⭐【{participant.name}】⭐ - 点名中..."
+                text = f"🎯 {company_text} - 【{participant.name}】 - 点名中..."
             else:
-                text = f"🎯 {company_text} 🎯\n\n⭐【{participant.name}】⭐\n\n点名中..."
+                text = f"🎯 {company_text} 🎯\n\n【{participant.name}】\n\n点名中..."
 
-            # 应用统一字体设置
+            # 应用统一字体设置，使用醒目颜色突出显示
             self.apply_font_to_label(self.roll_result, text)
-            self.roll_result.config(fg="#4488ff")
+            self.roll_result.config(fg="#FFD700")  # 金色，更醒目
 
             # 150ms后继续动画
             self.root.after(150, self.animate_roll_call)
@@ -2042,13 +2043,13 @@ class LotteryApp:
 
         # 格式化结果文本，突出显示姓名
         if self.single_line_mode.get():
-            result_text = f"🎯 {company_text} - 被点名者 🌟【{participant.name}】🌟 - 部门: {getattr(participant, 'department', '未知')} 🎯"
+            result_text = f"🎯 {company_text} - 被点名者 【{participant.name}】 - 部门: {getattr(participant, 'department', '未知')} 🎯"
         else:
-            result_text = f"🎯 {company_text} 🎯\n\n被点名者\n🌟【{participant.name}】🌟\n\n部门: {getattr(participant, 'department', '未知')}"
+            result_text = f"🎯 {company_text} 🎯\n\n被点名者\n【{participant.name}】\n\n部门: {getattr(participant, 'department', '未知')}"
 
-        # 应用统一字体设置
+        # 应用统一字体设置，使用绿色表示成功
         self.apply_font_to_label(self.roll_result, result_text)
-        self.roll_result.config(fg="#00ff00")
+        self.roll_result.config(fg="#00FF7F")  # 春绿色，更醒目
 
         # 保存到历史记录
         timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
@@ -3579,16 +3580,16 @@ class LotteryApp:
             )
             title_label.pack(pady=(0, 20))
 
-            # 转盘容器
-            wheel_frame = tk.Frame(main_frame, bg="#f8f9fa", relief=tk.RAISED, bd=2)
+            # 转盘容器 - 全屏风格，黑色背景
+            wheel_frame = tk.Frame(main_frame, bg="black", relief=tk.FLAT, bd=0)
             wheel_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 20))
 
-            # 转盘画布
+            # 转盘画布 - 增大尺寸，改善视觉效果
             self.wheel_canvas = tk.Canvas(
                 wheel_frame,
-                width=400,
-                height=400,
-                bg="#ffffff",
+                width=600,  # 增大转盘尺寸
+                height=600,  # 增大转盘尺寸
+                bg="black",  # 黑色背景，全屏风格
                 highlightthickness=0
             )
             self.wheel_canvas.pack(expand=True, pady=20)
@@ -3647,9 +3648,9 @@ class LotteryApp:
 
             self.wheel_canvas.delete("all")
 
-            # 转盘中心和半径
-            center_x, center_y = 200, 200
-            radius = 150
+            # 转盘中心和半径 - 增大尺寸
+            center_x, center_y = 300, 300  # 增大中心坐标
+            radius = 250  # 增大半径
 
             # 确保wheel_angle存在
             if not hasattr(self, 'wheel_angle'):
@@ -3663,9 +3664,10 @@ class LotteryApp:
             # 计算每个扇形的角度
             angle_per_prize = 360 / len(prizes)
 
-            # 颜色列表
-            colors = ["#ff6b6b", "#4ecdc4", "#45b7d1", "#96ceb4",
-                     "#feca57", "#ff9ff3", "#54a0ff", "#5f27cd"]
+            # 颜色列表 - 更美观的渐变色彩
+            colors = ["#FF6B6B", "#4ECDC4", "#45B7D1", "#96CEB4",
+                     "#FECA57", "#FF9FF3", "#54A0FF", "#5F27CD",
+                     "#FF8A80", "#80CBC4", "#81C784", "#FFB74D"]  # 增加更多颜色
 
             # 绘制扇形
             for i, prize in enumerate(prizes):
@@ -4297,13 +4299,13 @@ class LotteryApp:
 
                 # 格式化抽签文本，突出显示姓名
                 if self.single_line_mode.get():
-                    text = f"🏠 {company_text} - ⭐【{participant.name}】⭐ - 抽签中..."
+                    text = f"🏠 {company_text} - 【{participant.name}】 - 抽签中..."
                 else:
-                    text = f"🏠 {company_text} 🏠\n\n⭐【{participant.name}】⭐\n\n抽签中..."
+                    text = f"🏠 {company_text} 🏠\n\n【{participant.name}】\n\n抽签中..."
 
-                # 应用统一字体设置
+                # 应用统一字体设置，使用醒目颜色
                 self.apply_font_to_label(self.house_result, text)
-                self.house_result.config(fg="#f39c12")
+                self.house_result.config(fg="#FFD700")  # 金色，更醒目
 
                 # 继续动画
                 self.root.after(150, self._animate_house_lottery)
@@ -4327,13 +4329,13 @@ class LotteryApp:
 
             # 格式化中签结果，突出显示姓名
             if self.single_line_mode.get():
-                result_text = f"🏠 {company_text} - 恭喜 🎉【{winner.name}】🎉 中签 - 编号: {getattr(winner, 'id', '未知')} 🏠"
+                result_text = f"🏠 {company_text} - 恭喜 【{winner.name}】 中签 - 编号: {getattr(winner, 'id', '未知')} 🏠"
             else:
-                result_text = f"🏠 {company_text} 🏠\n\n恭喜中签\n🎉【{winner.name}】🎉\n\n编号: {getattr(winner, 'id', '未知')}"
+                result_text = f"🏠 {company_text} 🏠\n\n恭喜中签\n【{winner.name}】\n\n编号: {getattr(winner, 'id', '未知')}"
 
-            # 应用统一字体设置
+            # 应用统一字体设置，使用绿色表示成功
             self.apply_font_to_label(self.house_result, result_text)
-            self.house_result.config(fg="#27ae60")
+            self.house_result.config(fg="#00FF7F")  # 春绿色，更醒目
 
             # 显示结果对话框
             messagebox.showinfo("购房抽签结果", f"🏠 中签者：{winner.name}\n📋 编号：{getattr(winner, 'id', '未知')}\n🏢 部门：{getattr(winner, 'department', '未知')}")
