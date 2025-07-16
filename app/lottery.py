@@ -380,6 +380,9 @@ class LotteryApp:
         self._setup_history_ui(self.left_panel)
         print("历史记录界面创建完成")
 
+        # 开发者信息
+        self._setup_developer_info(self.left_panel)
+
         # 抽奖主界面
         print("开始创建抽奖主界面...")
         self._setup_lottery_ui(self.right_panel)
@@ -388,6 +391,40 @@ class LotteryApp:
         # 强制刷新
         self.root.update()
         print("UI初始化完成")
+
+    def _setup_developer_info(self, parent):
+        """设置开发者信息区域"""
+        # 开发者信息框架
+        dev_frame = ttk.LabelFrame(parent, text="💻 开发者信息", padding=8)
+        dev_frame.pack(fill=tk.X, pady=(10, 0), side=tk.BOTTOM)
+
+        # 开发者信息内容
+        info_text = """🚀 专业抽奖系统 v4.3.0
+
+👨‍💻 开发者：心飞为你飞
+📧 联系方式：747011882@qq.com
+🌟 专业定制开发服务
+⚡ 持续更新优化中"""
+
+        info_label = tk.Label(
+            dev_frame,
+            text=info_text,
+            font=("Microsoft YaHei UI", 9),
+            fg="#666666",
+            justify=tk.LEFT,
+            anchor="w"
+        )
+        info_label.pack(fill=tk.X, pady=2)
+
+        # 版权信息
+        copyright_label = tk.Label(
+            dev_frame,
+            text="© 2024 心飞为你飞 版权所有",
+            font=("Microsoft YaHei UI", 8),
+            fg="#888888",
+            justify=tk.CENTER
+        )
+        copyright_label.pack(fill=tk.X, pady=(5, 0))
 
     def _setup_participants_ui(self, parent):
         """初始化参与者管理界面 - 优化布局"""
@@ -696,7 +733,7 @@ class LotteryApp:
             font_size_frame.pack(fill=tk.X, pady=5)
             ttk.Label(font_size_frame, text="文字大小:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
 
-            self.display_font_size = tk.IntVar(value=42)  # 正常模式适中字体
+            self.display_font_size = tk.IntVar(value=48)  # 和全屏模式一样的字体大小
             font_size_scale = ttk.Scale(
                 font_size_frame,
                 from_=16,
@@ -713,7 +750,7 @@ class LotteryApp:
 
             self.font_size_entry = tk.Entry(size_input_frame, width=4, justify=tk.CENTER)
             self.font_size_entry.pack(side=tk.LEFT)
-            self.font_size_entry.insert(0, "42")
+            self.font_size_entry.insert(0, "48")
             self.font_size_entry.bind('<Return>', self.on_font_size_entry)
             self.font_size_entry.bind('<FocusOut>', self.on_font_size_entry)
 
@@ -818,12 +855,12 @@ class LotteryApp:
         self.display_bg_frame.grid_columnconfigure(0, weight=1)
 
         # 优化抽奖结果显示 - 确保文字不被遮挡
-        initial_text = f"🎉 {self.company_name.get()} 🎉\n\n点击'开始抽奖'开始"
+        initial_text = f"🎉{self.company_name.get()}🎉\n\n点击'开始抽奖'开始"
 
         # 创建抽奖结果标签，支持字体设置
         try:
-            # 获取字体设置，使用适中的默认字体
-            font_size = self.display_font_size.get() if hasattr(self, 'display_font_size') else 42  # 适中字体大小
+            # 获取字体设置，和全屏模式一样的字体大小
+            font_size = self.display_font_size.get() if hasattr(self, 'display_font_size') else 48  # 和全屏模式一样
             font_family = self.font_family.get() if hasattr(self, 'font_family') else "Microsoft YaHei UI"
 
             # 构建字体样式
@@ -865,7 +902,7 @@ class LotteryApp:
             self.lottery_result = tk.Label(
                 self.display_bg_frame,
                 text="抽奖系统",
-                font=("Microsoft YaHei UI", 42, "bold"),
+                font=("Microsoft YaHei UI", 48, "bold"),
                 bg="black",  # 黑色背景
                 fg="white",  # 白色文字
                 justify=tk.CENTER,
@@ -1134,10 +1171,10 @@ class LotteryApp:
 
         # 根据单行模式调整初始文本
         if hasattr(self, 'single_line_mode') and self.single_line_mode.get():
-            initial_text = "🎯 点名系统 - 点击'开始点名'开始 🎯"
+            initial_text = "🎯点名系统 - 点击'开始点名'开始🎯"
             wraplength = 0
         else:
-            initial_text = "🎯 点名系统\n\n点击'开始点名'开始"
+            initial_text = "🎯点名系统🎯\n\n点击'开始点名'开始"
             wraplength = 500
 
         self.roll_result = tk.Label(
@@ -1326,23 +1363,44 @@ class LotteryApp:
         self.animate_lottery()
 
     def animate_lottery(self):
-        """抽奖动画效果 - 支持多种效果"""
+        """抽奖动画效果 - 稳定的滚动效果"""
         if self.is_running:
-            # 随机显示参与者姓名 - 简洁的三行格式
+            # 随机显示参与者姓名
             participant = random.choice(self.participants)
             company_text = self.company_name.get()
-
-            # 使用简单的文字滚动效果，不使用闪烁
-            # 保持文字颜色稳定，只改变显示的参与者
-            color = self.text_color.get()
 
             # 使用新的格式化方法
             effect = self.scroll_effect.get() if hasattr(self, 'scroll_effect') else "简单"
             base_text = self.get_formatted_rolling_text(participant.name, company_text, effect)
 
-            # 使用醒目的颜色突出显示，而不是改变字体大小
-            highlight_color = "#FFD700"  # 金色，更醒目
-            self.lottery_result.config(text=base_text, fg=highlight_color)
+            # 保持稳定的文字颜色和格式，避免跳动
+            stable_color = "#FFD700"  # 金色，在动画过程中保持稳定
+
+            # 获取当前字体设置，确保格式一致
+            size = self.display_font_size.get()
+            family = self.font_family.get()
+            font_style = []
+            if self.font_bold.get():
+                font_style.append("bold")
+            if self.font_italic.get():
+                font_style.append("italic")
+            font_tuple = (family, size) + tuple(font_style)
+
+            # 根据单行模式调整文本格式
+            if self.single_line_mode.get():
+                display_text = base_text.replace('\n', ' ').strip()
+                wraplength = 0
+            else:
+                display_text = base_text
+                wraplength = 800
+
+            # 一次性设置所有属性，避免多次更新导致的跳动
+            self.lottery_result.config(
+                text=display_text,
+                fg=stable_color,
+                font=font_tuple,
+                wraplength=wraplength
+            )
 
             # 播放滚动音效（间隔播放，避免过于频繁）
             if hasattr(self, '_sound_counter'):
@@ -1350,7 +1408,7 @@ class LotteryApp:
             else:
                 self._sound_counter = 0
 
-            if self._sound_counter % 3 == 0:  # 每3次动画播放一次音效
+            if self._sound_counter % 5 == 0:  # 每5次动画播放一次音效，减少频率
                 self.audio_manager.play_effect("rolling")
 
             # 使用设置的滚动速度
@@ -1416,15 +1474,37 @@ class LotteryApp:
                 winners_text += f" 等{len(winners)}人"
             result_text = self.get_formatted_result_text(winners_text, prize_name, company_text)
 
-        # 使用用户设置的颜色
-        winner_color = self.winner_color.get() if hasattr(self, 'winner_color') else "#e74c3c"
-        bg_color = self.bg_color.get()
+        # 使用和全屏模式一样的颜色设置
+        winner_color = self.text_color.get() if hasattr(self, 'text_color') else 'white'
+        bg_color = self.bg_color.get() if hasattr(self, 'bg_color') else 'black'
 
-        # 应用结果显示
-        self.lottery_result.config(text=result_text, fg=winner_color, bg=bg_color)
+        # 应用结果显示，保持稳定的格式
+        # 获取当前字体设置
+        size = self.display_font_size.get()
+        family = self.font_family.get()
+        font_style = []
+        if self.font_bold.get():
+            font_style.append("bold")
+        if self.font_italic.get():
+            font_style.append("italic")
+        font_tuple = (family, size) + tuple(font_style)
 
-        # 应用当前字体设置
-        self.apply_font_settings()
+        # 根据单行模式调整文本格式
+        if self.single_line_mode.get():
+            display_text = result_text.replace('\n', ' ').strip()
+            wraplength = 0
+        else:
+            display_text = result_text
+            wraplength = 800
+
+        # 一次性设置所有属性，避免多次更新导致的跳动
+        self.lottery_result.config(
+            text=display_text,
+            fg=winner_color,
+            bg=bg_color,
+            font=font_tuple,
+            wraplength=wraplength
+        )
 
         # 强制刷新显示
         self.lottery_result.update_idletasks()
@@ -1523,7 +1603,7 @@ class LotteryApp:
         company_text = self.company_name.get()
         bg_color = self.bg_color.get() if hasattr(self, 'bg_color') else 'black'
         text_color = self.text_color.get() if hasattr(self, 'text_color') else 'white'
-        font_size = self.font_size.get() if hasattr(self, 'font_size') else 72
+        font_size = self.font_size.get() if hasattr(self, 'font_size') else 96  # 增大全屏模式字体
 
         self.fs_display_label = tk.Label(
             display_frame,
@@ -1963,9 +2043,9 @@ class LotteryApp:
 
                 # 根据单行模式格式化重置文本
                 if hasattr(self, 'single_line_mode') and self.single_line_mode.get():
-                    text = f"🎉 {company_text} - 点击'开始抽奖'开始 🎉"
+                    text = f"🎉{company_text} - 点击'开始抽奖'开始🎉"
                 else:
-                    text = f"🎉 {company_text} 🎉\n\n点击'开始抽奖'开始"
+                    text = f"🎉{company_text}🎉\n\n点击'开始抽奖'开始"
 
                 if hasattr(self, 'lottery_result'):
                     text_color = self.text_color.get() if hasattr(self, 'text_color') else "#2c3e50"
@@ -3565,7 +3645,7 @@ class LotteryApp:
             print(f"更新中奖状态失败: {e}")
 
     def _setup_wheel_tab(self, parent):
-        """设置转盘抽奖界面"""
+        """设置转盘抽奖界面 - 带转盘显示"""
         try:
             # 主框架
             main_frame = ttk.Frame(parent, padding=20)
@@ -3578,24 +3658,44 @@ class LotteryApp:
                 font=("Microsoft YaHei UI", 20, "bold"),
                 fg="#2c3e50"
             )
-            title_label.pack(pady=(0, 20))
+            title_label.pack(pady=(0, 10))
 
-            # 转盘容器 - 全屏风格，黑色背景
-            wheel_frame = tk.Frame(main_frame, bg="black", relief=tk.FLAT, bd=0)
-            wheel_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 20))
+            # 说明文字
+            info_label = tk.Label(
+                main_frame,
+                text="转盘抽奖：模拟真实转盘，随机选择幸运参与者",
+                font=("Microsoft YaHei UI", 12),
+                fg="#7f8c8d"
+            )
+            info_label.pack(pady=(0, 10))
 
-            # 转盘画布 - 增大尺寸，改善视觉效果
+            # 转盘容器
+            wheel_container = tk.Frame(main_frame, bg="#f0f0f0", relief=tk.RAISED, bd=2)
+            wheel_container.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
+
+            # 转盘画布 - 简化但清晰的转盘
             self.wheel_canvas = tk.Canvas(
-                wheel_frame,
-                width=600,  # 增大转盘尺寸
-                height=600,  # 增大转盘尺寸
-                bg="black",  # 黑色背景，全屏风格
+                wheel_container,
+                width=500,
+                height=500,
+                bg="white",
                 highlightthickness=0
             )
             self.wheel_canvas.pack(expand=True, pady=20)
 
-            # 绘制转盘
-            self._draw_wheel()
+            # 结果显示区域
+            result_frame = tk.Frame(main_frame, bg="black", relief=tk.RAISED, bd=2)
+            result_frame.pack(fill=tk.X, pady=(0, 10))
+
+            self.wheel_result = tk.Label(
+                result_frame,
+                text="🎡 转盘抽奖 - 点击开始转动转盘 🎡",
+                font=("Microsoft YaHei UI", 24, "bold"),
+                bg="black",
+                fg="white",
+                justify=tk.CENTER
+            )
+            self.wheel_result.pack(pady=15)
 
             # 控制按钮
             btn_frame = tk.Frame(main_frame)
@@ -3603,7 +3703,7 @@ class LotteryApp:
 
             self.wheel_start_btn = tk.Button(
                 btn_frame,
-                text="🎡 开始转盘抽奖",
+                text="🎡 开始转盘",
                 command=self.start_wheel_lottery,
                 font=("Microsoft YaHei UI", 14, "bold"),
                 bg="#e74c3c",
@@ -3617,7 +3717,7 @@ class LotteryApp:
 
             self.wheel_stop_btn = tk.Button(
                 btn_frame,
-                text="⏹ 停止",
+                text="⏹ 停止转盘",
                 command=self.stop_wheel_lottery,
                 font=("Microsoft YaHei UI", 14, "bold"),
                 bg="#95a5a6",
@@ -3634,96 +3734,105 @@ class LotteryApp:
             self.wheel_running = False
             self.wheel_angle = 0
 
-            # 初始化转盘
-            self._draw_wheel()
+            # 绘制初始转盘
+            self._draw_simple_wheel()
 
         except Exception as e:
             print(f"创建转盘抽奖界面失败: {e}")
 
-    def _draw_wheel(self):
-        """绘制转盘"""
+    def _draw_simple_wheel(self):
+        """绘制简单清晰的转盘"""
         try:
             if not hasattr(self, 'wheel_canvas'):
                 return
 
             self.wheel_canvas.delete("all")
 
-            # 转盘中心和半径 - 增大尺寸
-            center_x, center_y = 300, 300  # 增大中心坐标
-            radius = 250  # 增大半径
+            # 转盘中心和半径
+            center_x, center_y = 250, 250
+            radius = 200
 
-            # 确保wheel_angle存在
-            if not hasattr(self, 'wheel_angle'):
-                self.wheel_angle = 0
-
-            # 获取奖品列表（最多8个）
-            prizes = self.prizes[:8] if len(self.prizes) > 8 else self.prizes
-            if not prizes:
-                prizes = [type('Prize', (), {'name': '暂无奖品'})()]
+            # 获取参与者列表（最多8个显示在转盘上）
+            participants = self.participants[:8] if len(self.participants) > 8 else self.participants
+            if not participants:
+                participants = [type('Participant', (), {'name': '暂无参与者'})()]
 
             # 计算每个扇形的角度
-            angle_per_prize = 360 / len(prizes)
+            angle_per_person = 360 / len(participants)
 
-            # 颜色列表 - 更美观的渐变色彩
+            # 简单清晰的颜色方案
             colors = ["#FF6B6B", "#4ECDC4", "#45B7D1", "#96CEB4",
-                     "#FECA57", "#FF9FF3", "#54A0FF", "#5F27CD",
-                     "#FF8A80", "#80CBC4", "#81C784", "#FFB74D"]  # 增加更多颜色
+                     "#FECA57", "#FF9FF3", "#54A0FF", "#5F27CD"]
 
             # 绘制扇形
-            for i, prize in enumerate(prizes):
-                start_angle = i * angle_per_prize + self.wheel_angle
+            for i, participant in enumerate(participants):
+                start_angle = i * angle_per_person + self.wheel_angle
                 color = colors[i % len(colors)]
 
                 # 绘制扇形
                 self.wheel_canvas.create_arc(
                     center_x - radius, center_y - radius,
                     center_x + radius, center_y + radius,
-                    start=start_angle, extent=angle_per_prize,
-                    fill=color, outline="white", width=2
+                    start=start_angle, extent=angle_per_person,
+                    fill=color, outline="white", width=3
                 )
 
-                # 绘制文字 - 增大字体，改善可读性
-                text_angle = start_angle + angle_per_prize / 2
-                text_x = center_x + (radius * 0.7) * math.cos(math.radians(text_angle))
-                text_y = center_y + (radius * 0.7) * math.sin(math.radians(text_angle))
+                # 绘制参与者姓名
+                text_angle = math.radians(start_angle + angle_per_person / 2)
+                text_x = center_x + (radius * 0.7) * math.cos(text_angle)
+                text_y = center_y + (radius * 0.7) * math.sin(text_angle)
 
-                # 先绘制黑色边框文字（阴影效果）
-                for dx, dy in [(-1, -1), (-1, 1), (1, -1), (1, 1)]:
-                    self.wheel_canvas.create_text(
-                        text_x + dx, text_y + dy,
-                        text=prize.name[:8],
-                        font=("Microsoft YaHei UI", 14, "bold"),
-                        fill="black"
-                    )
-
+                # 绘制文字（带阴影效果）
+                # 先绘制黑色阴影
+                self.wheel_canvas.create_text(
+                    text_x + 1, text_y + 1,
+                    text=participant.name,
+                    font=("Microsoft YaHei UI", 12, "bold"),
+                    fill="black"
+                )
                 # 再绘制白色主文字
                 self.wheel_canvas.create_text(
                     text_x, text_y,
-                    text=prize.name[:8],  # 增加文字长度
-                    font=("Microsoft YaHei UI", 14, "bold"),  # 增大字体
+                    text=participant.name,
+                    font=("Microsoft YaHei UI", 12, "bold"),
                     fill="white"
                 )
 
-            # 绘制中心圆 - 增大尺寸，改善视觉效果
+            # 绘制中心圆
             self.wheel_canvas.create_oval(
-                center_x - 50, center_y - 50,
-                center_x + 50, center_y + 50,
-                fill="#2c3e50", outline="#FFD700", width=5  # 金色边框
+                center_x - 40, center_y - 40,
+                center_x + 40, center_y + 40,
+                fill="#2c3e50", outline="#FFD700", width=4
             )
 
-            # 绘制指针 - 增大尺寸，改善视觉效果
+            # 绘制中心文字
+            self.wheel_canvas.create_text(
+                center_x, center_y,
+                text="转盘",
+                font=("Microsoft YaHei UI", 14, "bold"),
+                fill="white"
+            )
+
+            # 绘制指针
             self.wheel_canvas.create_polygon(
-                center_x, center_y - radius - 30,  # 增大指针
-                center_x - 25, center_y - radius,
-                center_x + 25, center_y - radius,
-                fill="#FFD700", outline="white", width=3  # 金色指针
+                center_x, center_y - radius - 20,
+                center_x - 15, center_y - radius + 5,
+                center_x + 15, center_y - radius + 5,
+                fill="#e74c3c", outline="white", width=2
+            )
+
+            # 绘制转盘边框
+            self.wheel_canvas.create_oval(
+                center_x - radius - 5, center_y - radius - 5,
+                center_x + radius + 5, center_y + radius + 5,
+                outline="#2c3e50", width=5, fill=""
             )
 
         except Exception as e:
             print(f"绘制转盘失败: {e}")
 
     def start_wheel_lottery(self):
-        """开始转盘抽奖"""
+        """开始转盘抽奖 - 简化版"""
         try:
             if not self.participants:
                 messagebox.showwarning("警告", "没有参与者数据！")
@@ -3743,21 +3852,32 @@ class LotteryApp:
             print(f"开始转盘抽奖失败: {e}")
 
     def _animate_wheel(self):
-        """转盘动画"""
+        """转盘动画 - 真实转动效果"""
         try:
             if self.wheel_running:
-                self.wheel_angle += 10  # 转动速度
+                # 转盘转动
+                self.wheel_angle += 8  # 转动速度
                 if self.wheel_angle >= 360:
                     self.wheel_angle = 0
 
-                self._draw_wheel()
+                # 重新绘制转盘
+                self._draw_simple_wheel()
+
+                # 更新结果显示
+                company_text = self.company_name.get() if hasattr(self, 'company_name') else "转盘抽奖"
+                self.wheel_result.config(
+                    text=f"🎡 {company_text} - 转盘转动中... 🎡",
+                    fg="#FFD700"
+                )
+
+                # 继续动画
                 self.root.after(50, self._animate_wheel)
 
         except Exception as e:
             print(f"转盘动画失败: {e}")
 
     def stop_wheel_lottery(self):
-        """停止转盘抽奖"""
+        """停止转盘抽奖 - 显示指针指向的结果"""
         try:
             self.wheel_running = False
             self.wheel_start_btn.config(state=tk.NORMAL, bg="#e74c3c")
@@ -3766,22 +3886,75 @@ class LotteryApp:
             # 播放中奖音效
             self.audio_manager.play_effect("winner")
 
-            # 随机选择中奖者
-            winner = random.choice(self.participants)
+            # 根据指针位置确定中奖者
+            participants = self.participants[:8] if len(self.participants) > 8 else self.participants
+            if participants:
+                angle_per_person = 360 / len(participants)
+                # 指针指向顶部（0度），计算当前指向的扇形
+                current_angle = (360 - self.wheel_angle) % 360
+                winner_index = int(current_angle / angle_per_person) % len(participants)
+                winner = participants[winner_index]
+            else:
+                winner = random.choice(self.participants)
+
             prize = self.prizes[0] if self.prizes else None
+            company_text = self.company_name.get() if hasattr(self, 'company_name') else "转盘抽奖"
 
-            # 显示结果
-            result_text = f"🎡 转盘抽奖结果\n\n🎉 恭喜 {winner.name} 🎉"
+            # 重新绘制转盘（停止状态）
+            self._draw_simple_wheel()
+
+            # 在转盘上高亮中奖者
+            self._highlight_winner_on_wheel(winner)
+
+            # 显示最终结果
             if prize:
-                result_text += f"\n\n🏆 获得 {prize.name} 🏆"
+                result_text = f"🎡 {company_text} - 转盘停止 - 恭喜 【{winner.name}】 获得 {prize.name} 🎡"
+            else:
+                result_text = f"🎡 {company_text} - 转盘停止 - 恭喜 【{winner.name}】 🎡"
 
-            messagebox.showinfo("转盘抽奖结果", result_text)
+            self.wheel_result.config(text=result_text, fg="#00FF7F")  # 绿色表示成功
+
+            # 显示结果对话框
+            dialog_text = f"🎡 转盘抽奖结果\n\n🎉 恭喜 {winner.name} 🎉"
+            if prize:
+                dialog_text += f"\n\n🏆 获得 {prize.name} 🏆"
+            messagebox.showinfo("转盘抽奖结果", dialog_text)
 
             # 记录历史
             self._record_lottery_result(winner, prize, "转盘抽奖")
 
         except Exception as e:
             print(f"停止转盘抽奖失败: {e}")
+
+    def _highlight_winner_on_wheel(self, winner):
+        """在转盘上高亮显示中奖者"""
+        try:
+            # 在转盘中心显示中奖者
+            center_x, center_y = 250, 250
+
+            # 绘制高亮的中心圆
+            self.wheel_canvas.create_oval(
+                center_x - 50, center_y - 50,
+                center_x + 50, center_y + 50,
+                fill="#FFD700", outline="#e74c3c", width=4
+            )
+
+            # 显示中奖者姓名
+            self.wheel_canvas.create_text(
+                center_x, center_y - 10,
+                text="中奖者",
+                font=("Microsoft YaHei UI", 10, "bold"),
+                fill="#e74c3c"
+            )
+            self.wheel_canvas.create_text(
+                center_x, center_y + 10,
+                text=winner.name,
+                font=("Microsoft YaHei UI", 12, "bold"),
+                fill="#e74c3c"
+            )
+
+        except Exception as e:
+            print(f"高亮中奖者失败: {e}")
 
     def _setup_grid_tab(self, parent):
         """设置九宫格抽奖界面"""
@@ -4125,15 +4298,15 @@ class LotteryApp:
             if self.single_line_mode.get():
                 # 单行显示格式 - 突出中奖者
                 if prize_name:
-                    text = f"🎉 {company} - 恭喜 {highlighted_name} 获得 {prize_name} 🎉"
+                    text = f"🎉{company} - 恭喜{highlighted_name}获得{prize_name}🎉"
                 else:
-                    text = f"🎉 {company} - 恭喜 {highlighted_name} 🎉"
+                    text = f"🎉{company} - 恭喜{highlighted_name}🎉"
             else:
-                # 多行显示格式 - 突出中奖者
+                # 多行显示格式 - 和全屏模式一样的简洁格式
                 if prize_name:
-                    text = f"🎉 {company} 🎉\n\n恭喜 {highlighted_name}\n\n🏆 {prize_name} 🏆"
+                    text = f"🎉{company}🎉\n\n恭喜{highlighted_name}\n\n🏆{prize_name}🏆"
                 else:
-                    text = f"🎉 {company} 🎉\n\n恭喜 {highlighted_name}"
+                    text = f"🎉{company}🎉\n\n恭喜{highlighted_name}"
 
             return text
 
@@ -4161,16 +4334,16 @@ class LotteryApp:
                 else:
                     text = f"🎲 {company} - {highlighted_name} - 正在抽奖..."
             else:
-                # 多行显示格式 - 大屏风格
+                # 多行显示格式 - 和全屏模式一样的简洁格式
                 if effect == "旋转":
                     rotate_symbols = ["◐", "◑", "◒", "◓"]
                     if not hasattr(self, '_rotate_index'):
                         self._rotate_index = 0
                     symbol = rotate_symbols[self._rotate_index % len(rotate_symbols)]
                     self._rotate_index += 1
-                    text = f"🎉 {company} 🎉\n\n{highlighted_name}\n\n{symbol} 正在抽奖... {symbol}"
+                    text = f"🎉{company}🎉\n\n{highlighted_name}\n\n{symbol}正在抽奖...{symbol}"
                 else:
-                    text = f"🎉 {company} 🎉\n\n{highlighted_name}\n\n正在抽奖..."
+                    text = f"🎉{company}🎉\n\n{highlighted_name}\n\n正在抽奖..."
 
             return text
 

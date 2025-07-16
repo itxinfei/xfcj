@@ -105,12 +105,22 @@ class SplashScreen(tk.Toplevel):
         # 版本信息
         version_label = tk.Label(
             self.main_frame,
-            text="Version 2.0.0 - Enhanced Edition",
+            text="Version 4.3.0 - 专业抽奖系统",
             background="#1a1a2e",
             foreground="#888888",
             font=("Microsoft YaHei UI", 8)
         )
         version_label.pack(side=tk.BOTTOM, pady=(0, 10))
+
+        # 开发者信息
+        developer_label = tk.Label(
+            self.main_frame,
+            text="开发者：心飞为你飞 | 联系方式：747011882@qq.com",
+            background="#1a1a2e",
+            foreground="#666666",
+            font=("Microsoft YaHei UI", 7)
+        )
+        developer_label.pack(side=tk.BOTTOM, pady=(0, 5))
         
         # 定义加载步骤
         self.steps = [
@@ -409,14 +419,32 @@ def main() -> None:
         root = tk.Tk()
     
     root.title(settings.get("software_name", "幸运抽奖"))
+
+    # 获取屏幕尺寸
     screen_width = root.winfo_screenwidth()
     screen_height = root.winfo_screenheight()
-    
-    # 根据屏幕大小调整窗口尺寸
-    window_width = int(screen_width * 0.8)
-    window_height = int(screen_height * 0.8)
-    
-    root.geometry(f"{window_width}x{window_height}")
+
+    # 根据屏幕大小智能调整窗口尺寸
+    if screen_width >= 1920:  # 高分辨率屏幕
+        window_width = int(screen_width * 0.75)  # 75%屏幕宽度
+        window_height = int(screen_height * 0.8)  # 80%屏幕高度
+    elif screen_width >= 1366:  # 标准分辨率屏幕
+        window_width = int(screen_width * 0.85)  # 85%屏幕宽度
+        window_height = int(screen_height * 0.85)  # 85%屏幕高度
+    else:  # 小屏幕
+        window_width = int(screen_width * 0.9)   # 90%屏幕宽度
+        window_height = int(screen_height * 0.9)  # 90%屏幕高度
+
+    # 确保最小尺寸
+    window_width = max(window_width, 1200)
+    window_height = max(window_height, 800)
+
+    # 计算居中位置
+    x = (screen_width - window_width) // 2
+    y = (screen_height - window_height) // 2
+
+    root.geometry(f"{window_width}x{window_height}+{x}+{y}")
+    print(f"窗口设置：{window_width}x{window_height}，屏幕：{screen_width}x{screen_height}")
     
     # 隐藏主窗口，显示启动画面
     root.withdraw()
