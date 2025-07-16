@@ -7,6 +7,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from typing import Dict, Any, Optional, List
+from pathlib import Path
 import logging
 
 try:
@@ -25,6 +26,9 @@ from ..data import DataManager
 from ..engine import LotteryEngine
 from ..models import LotterySession, Participant, Prize, LotteryMode
 from ..exceptions import LotteryError, DataError, ValidationError
+from ..utils.screenshot import screenshot_manager
+from ..license.license_manager import license_manager
+from ..license.license_dialog import LicenseDialog, TrialExpiredDialog
 
 
 class MainWindow(BaseWindow):
@@ -73,11 +77,11 @@ class MainWindow(BaseWindow):
             print(f"❌ UI设置失败: {e}")
             raise
 
-        # 界面创建完成后加载默认会话
+        # 界面创建完成后检查许可证并加载默认会话
         try:
-            print("🔧 准备加载默认会话...")
-            self.window.after(100, self._load_default_session)
-            print("✅ 默认会话加载任务已安排")
+            print("🔧 准备检查许可证...")
+            self.window.after(100, self._check_license_and_load)
+            print("✅ 许可证检查任务已安排")
         except Exception as e:
             print(f"❌ 延迟加载会话失败: {e}")
             self.logger.error(f"延迟加载会话失败: {e}")
@@ -152,12 +156,16 @@ class MainWindow(BaseWindow):
         # 工具菜单
         tools_menu = tk.Menu(menubar, tearoff=0)
         menubar.add_cascade(label="工具", menu=tools_menu)
+        tools_menu.add_command(label="测试截图", command=self._test_screenshot)
+        tools_menu.add_separator()
         tools_menu.add_command(label="设置", command=self._open_settings)
         tools_menu.add_command(label="全屏模式", command=self._toggle_fullscreen, accelerator="F11")
         
         # 帮助菜单
         help_menu = tk.Menu(menubar, tearoff=0)
         menubar.add_cascade(label="帮助", menu=help_menu)
+        help_menu.add_command(label="许可证管理", command=self._show_license_manager)
+        help_menu.add_separator()
         help_menu.add_command(label="关于", command=self._show_about)
     
     def _create_toolbar(self) -> None:
@@ -439,16 +447,36 @@ class MainWindow(BaseWindow):
     
     def _bind_shortcuts(self) -> None:
         """绑定快捷键"""
+        # 文件操作快捷键
         self.window.bind('<Control-n>', lambda e: self._new_session())
         self.window.bind('<Control-o>', lambda e: self._open_session())
         self.window.bind('<Control-s>', lambda e: self._save_session())
         self.window.bind('<Control-q>', lambda e: self._on_closing())
-        self.window.bind('<space>', lambda e: self._start_lottery())
-        self.window.bind('<Escape>', lambda e: self._stop_lottery())
+
+        # 抽奖操作快捷键
+        self.window.bind('<space>', lambda e: self._toggle_lottery())
+        self.window.bind('<Return>', lambda e: self._confirm_action())
+        self.window.bind('<Escape>', lambda e: self._handle_escape())
+
+        # 界面控制快捷键
         self.window.bind('<F11>', lambda e: self._toggle_fullscreen())
-        
+        self.window.bind('<F5>', lambda e: self._refresh_ui())
+
+        # 截图快捷键
+        self.window.bind('<Control-p>', lambda e: self._manual_screenshot())
+
+        # 数据管理快捷键
+        self.window.bind('<Control-i>', lambda e: self._import_data())
+        self.window.bind('<Control-e>', lambda e: self._export_data())
+
+        # 设置快捷键
+        self.window.bind('<Control-comma>', lambda e: self._open_settings())
+
         # 窗口关闭事件
         self.window.protocol("WM_DELETE_WINDOW", self._on_closing)
+
+        # 设置焦点以确保快捷键生效
+        self.window.focus_set()
 
     def _load_default_session(self) -> None:
         """加载默认会话"""
@@ -793,6 +821,10 @@ class MainWindow(BaseWindow):
             if self.lottery_running:
                 return
 
+            # 检查使用限制
+            if not self._check_usage_limit():
+                return
+
             if not self.current_session:
                 self.show_message("错误", "没有活跃的抽奖会话", "error")
                 return
@@ -928,8 +960,191 @@ class MainWindow(BaseWindow):
 
             self.lottery_display_var.set(display_text)
 
+            # 自动截图保存抽奖结果
+            self._auto_screenshot_results(results)
+
         except Exception as e:
             self.logger.error(f"显示抽奖结果失败: {e}")
+
+    def _auto_screenshot_results(self, results: List) -> None:
+        """自动截图保存抽奖结果"""
+        try:
+            self.logger.info("开始自动截图...")
+
+            if not screenshot_manager.is_available():
+                self.logger.warning("截图功能不可用，跳过自动截图")
+                self.status_bar.set_status("截图功能不可用")
+                return
+
+            self.logger.info("截图功能可用，准备截图...")
+            # 延迟一点时间确保界面更新完成
+            self.window.after(500, lambda: self._take_screenshot(results))
+
+        except Exception as e:
+            self.logger.error(f"自动截图失败: {e}")
+            self.status_bar.set_status(f"截图失败: {e}")
+
+    def _take_screenshot(self, results: List) -> None:
+        """执行截图"""
+        try:
+            self.logger.info(f"开始执行截图，结果数量: {len(results)}")
+
+            if len(results) == 1:
+                # 单个中奖者
+                result = results[0]
+                winner_info = {
+                    'name': result.participant.name,
+                    'prize': result.prize.name,
+                    'department': getattr(result.participant, 'department', ''),
+                    'time': result.draw_time.strftime('%Y-%m-%d %H:%M:%S')
+                }
+                self.logger.info(f"单个中奖者截图: {winner_info['name']} - {winner_info['prize']}")
+            else:
+                # 多个中奖者
+                winner_names = [r.participant.name for r in results]
+                prize_names = [r.prize.name for r in results]
+                winner_info = {
+                    'name': '_'.join(winner_names[:3]) + (f'_等{len(winner_names)}人' if len(winner_names) > 3 else ''),
+                    'prize': '_'.join(set(prize_names)),
+                    'department': 'multiple',
+                    'time': results[0].draw_time.strftime('%Y-%m-%d %H:%M:%S')
+                }
+                self.logger.info(f"多个中奖者截图: {len(winner_names)}人")
+
+            # 截图保存
+            self.logger.info("调用截图管理器...")
+            screenshot_path = screenshot_manager.capture_lottery_result(self.window, winner_info)
+
+            if screenshot_path:
+                self.logger.info(f"抽奖结果截图已保存: {screenshot_path}")
+                self.status_bar.set_status(f"截图已保存: {Path(screenshot_path).name}")
+                # 显示成功消息
+                self.show_message("截图成功", f"抽奖结果截图已保存到:\n{screenshot_path}", "info")
+            else:
+                self.logger.warning("截图保存失败")
+                self.status_bar.set_status("截图保存失败")
+                self.show_message("截图失败", "截图保存失败，请检查权限或重试", "warning")
+
+        except Exception as e:
+            self.logger.error(f"执行截图失败: {e}")
+            self.status_bar.set_status(f"截图失败: {e}")
+            self.show_message("截图错误", f"截图过程中出错: {e}", "error")
+
+    def _fullscreen_screenshot(self, result) -> None:
+        """全屏模式截图"""
+        try:
+            if not screenshot_manager.is_available():
+                return
+
+            # 延迟截图确保界面更新完成
+            def take_fullscreen_shot():
+                winner_info = {
+                    'name': result.participant.name,
+                    'prize': result.prize.name,
+                    'department': getattr(result.participant, 'department', ''),
+                    'time': result.draw_time.strftime('%Y-%m-%d %H:%M:%S'),
+                    'mode': 'fullscreen'
+                }
+
+                # 截取全屏
+                screenshot_path = screenshot_manager.capture_fullscreen(
+                    f"fullscreen_lottery_{result.participant.name}_{result.draw_time.strftime('%Y%m%d_%H%M%S')}"
+                )
+
+                if screenshot_path:
+                    self.logger.info(f"全屏抽奖截图已保存: {screenshot_path}")
+
+            # 延迟1秒执行截图
+            self.window.after(1000, take_fullscreen_shot)
+
+        except Exception as e:
+            self.logger.error(f"全屏截图失败: {e}")
+
+    def _sync_fullscreen_result_to_main(self, result) -> None:
+        """同步全屏抽奖结果到主窗口"""
+        try:
+            # 更新主窗口的抽奖显示
+            display_text = f"🎉 恭喜 {result.participant.name} 获得 {result.prize.name} 🎉"
+            self.lottery_display_var.set(display_text)
+
+            # 刷新结果列表
+            self._refresh_results()
+
+            # 更新状态栏
+            self.status_bar.set_status(f"全屏抽奖完成: {result.participant.name} 获得 {result.prize.name}")
+
+            self.logger.info(f"全屏抽奖结果已同步到主窗口: {result.participant.name}")
+
+        except Exception as e:
+            self.logger.error(f"同步全屏结果失败: {e}")
+
+    def _toggle_lottery(self) -> None:
+        """切换抽奖状态（开始/停止）"""
+        if self.lottery_running:
+            self._stop_lottery()
+        else:
+            self._start_lottery()
+
+    def _confirm_action(self) -> None:
+        """确认当前操作"""
+        # 如果有对话框打开，模拟确认按钮点击
+        # 这里可以根据当前状态执行不同的确认操作
+        if self.lottery_running:
+            self._stop_lottery()
+        else:
+            self._start_lottery()
+
+    def _handle_escape(self) -> None:
+        """处理ESC键"""
+        if self.lottery_running:
+            self._stop_lottery()
+        else:
+            # 如果在全屏模式，退出全屏
+            if self.window.attributes('-fullscreen'):
+                self._toggle_fullscreen()
+
+    def _manual_screenshot(self) -> None:
+        """手动截图"""
+        try:
+            if not screenshot_manager.is_available():
+                self.show_message("提示", "截图功能不可用", "warning")
+                return
+
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            screenshot_path = screenshot_manager.capture_window(
+                self.window,
+                f"manual_screenshot_{timestamp}"
+            )
+
+            if screenshot_path:
+                self.show_message("成功", f"截图已保存到：\n{screenshot_path}", "info")
+                self.status_bar.set_status(f"截图已保存: {Path(screenshot_path).name}")
+            else:
+                self.show_message("错误", "截图保存失败", "error")
+
+        except Exception as e:
+            self.logger.error(f"手动截图失败: {e}")
+            self.show_message("错误", f"截图失败: {e}", "error")
+
+    def _import_data(self) -> None:
+        """导入数据快捷键"""
+        # 这里可以打开导入对话框或执行导入操作
+        self._import_participants()
+
+    def _export_data(self) -> None:
+        """导出数据快捷键"""
+        # 这里可以打开导出对话框或执行导出操作
+        self._export_results()
+
+    def _open_settings(self) -> None:
+        """打开设置对话框"""
+        try:
+            from .dialogs import SettingsDialog
+            dialog = SettingsDialog(self.window, self.config_manager)
+            dialog.show()
+        except Exception as e:
+            self.logger.error(f"打开设置失败: {e}")
+            self.show_message("错误", f"打开设置失败: {e}", "error")
 
     def _export_results(self) -> None:
         """导出结果"""
@@ -980,6 +1195,154 @@ class MainWindow(BaseWindow):
         except Exception as e:
             self.logger.error(f"打开设置失败: {e}")
             self.show_message("错误", f"打开设置失败: {e}", "error")
+
+    def _check_license_and_load(self) -> None:
+        """检查许可证并加载默认会话"""
+        try:
+            # 检查许可证状态
+            is_valid, status_msg, details = license_manager.check_license()
+
+            if is_valid:
+                # 许可证有效，继续正常流程
+                self._load_default_session()
+                self.status_bar.set_status(f"许可证状态: {status_msg}")
+            else:
+                # 许可证无效，显示许可证对话框
+                self._show_license_dialog()
+
+        except Exception as e:
+            self.logger.error(f"许可证检查失败: {e}")
+            # 出错时允许继续使用
+            self._load_default_session()
+
+    def _show_license_dialog(self) -> None:
+        """显示许可证对话框"""
+        try:
+            # 检查是否试用已过期
+            is_valid, status_msg, details = license_manager.check_license()
+
+            if "试用次数已用完" in status_msg or "试用已过期" in status_msg:
+                # 显示试用过期对话框
+                trial_dialog = TrialExpiredDialog(self.window)
+                if not trial_dialog.show():
+                    # 用户选择退出
+                    self.window.quit()
+                    return
+            else:
+                # 显示普通许可证对话框
+                license_dialog = LicenseDialog(self.window, self._on_license_activated)
+                license_dialog.show()
+
+            # 加载默认会话
+            self._load_default_session()
+
+        except Exception as e:
+            self.logger.error(f"显示许可证对话框失败: {e}")
+            self._load_default_session()
+
+    def _on_license_activated(self) -> None:
+        """许可证激活成功回调"""
+        self.status_bar.set_status("许可证激活成功！感谢您的支持！")
+        self.show_message("成功", "许可证激活成功！\n感谢您购买专业抽奖系统！", "info")
+
+    def _check_usage_limit(self) -> bool:
+        """检查使用限制"""
+        try:
+            is_valid, status_msg, details = license_manager.check_license()
+
+            if not is_valid:
+                if "试用次数已用完" in status_msg or "试用已过期" in status_msg:
+                    # 显示试用过期对话框
+                    trial_dialog = TrialExpiredDialog(self.window)
+                    return trial_dialog.show()
+                else:
+                    # 其他错误，显示许可证对话框
+                    license_dialog = LicenseDialog(self.window, self._on_license_activated)
+                    return license_dialog.show()
+
+            # 记录使用次数（仅在试用期间）
+            license_info = license_manager.get_license_info()
+            if not license_info['is_activated']:
+                license_manager.record_usage()
+                # 更新状态栏显示剩余次数
+                remaining = license_info['trial_limit'] - license_info['usage_count'] - 1
+                self.status_bar.set_status(f"试用中，剩余 {remaining} 次使用")
+
+            return True
+
+        except Exception as e:
+            self.logger.error(f"检查使用限制失败: {e}")
+            return True  # 出错时允许使用
+
+    def _show_license_manager(self) -> None:
+        """显示许可证管理对话框"""
+        try:
+            license_dialog = LicenseDialog(self.window, self._on_license_activated)
+            license_dialog.show()
+        except Exception as e:
+            self.logger.error(f"显示许可证管理失败: {e}")
+            self.show_message("错误", f"显示许可证管理失败: {e}", "error")
+
+    def _test_screenshot(self) -> None:
+        """测试截图功能"""
+        try:
+            self.logger.info("开始测试截图功能...")
+
+            # 检查截图功能是否可用
+            if not screenshot_manager.is_available():
+                self.show_message("截图不可用",
+                                "截图功能不可用，可能的原因：\n"
+                                "1. 未安装 Pillow 库\n"
+                                "2. 未安装 pyautogui 库\n\n"
+                                "请运行以下命令安装：\n"
+                                "pip install Pillow pyautogui", "warning")
+                return
+
+            # 显示截图目录信息
+            screenshots_dir = screenshot_manager.save_directory
+            self.show_message("截图测试",
+                            f"截图功能可用！\n\n"
+                            f"截图保存目录：{screenshots_dir}\n"
+                            f"目录是否存在：{'是' if screenshots_dir.exists() else '否'}\n\n"
+                            f"点击确定后将进行测试截图...", "info")
+
+            # 执行测试截图
+            from datetime import datetime
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            screenshot_path = screenshot_manager.capture_window(
+                self.window,
+                f"test_screenshot_{timestamp}",
+                add_watermark=True
+            )
+
+            if screenshot_path:
+                self.logger.info(f"测试截图成功: {screenshot_path}")
+                self.status_bar.set_status(f"测试截图已保存: {Path(screenshot_path).name}")
+
+                # 询问是否打开截图文件
+                result = messagebox.askyesno("截图成功",
+                                           f"测试截图已保存到：\n{screenshot_path}\n\n"
+                                           f"是否打开查看截图？")
+                if result:
+                    try:
+                        import os
+                        os.startfile(screenshot_path)  # Windows
+                    except:
+                        try:
+                            import subprocess
+                            subprocess.run(['open', screenshot_path])  # macOS
+                        except:
+                            try:
+                                subprocess.run(['xdg-open', screenshot_path])  # Linux
+                            except:
+                                self.show_message("提示", f"请手动打开文件：\n{screenshot_path}", "info")
+            else:
+                self.logger.error("测试截图失败")
+                self.show_message("截图失败", "测试截图失败，请检查权限或重试", "error")
+
+        except Exception as e:
+            self.logger.error(f"测试截图失败: {e}")
+            self.show_message("错误", f"测试截图时出错: {e}", "error")
 
     def _toggle_fullscreen(self) -> None:
         """切换全屏抽奖模式"""
@@ -1181,10 +1544,20 @@ class MainWindow(BaseWindow):
                             winner_label.configure(fg='#FFD700')
                             prize_label.configure(fg='#FF6B6B')
 
-                            # 保存结果
+                            # 确保结果已添加到会话中
+                            if result not in self.current_session.results:
+                                self.current_session.add_result(result)
+
+                            # 保存结果并刷新界面
                             self._refresh_results()
                             if self.config_manager.config.lottery.auto_save_results:
                                 self._save_session()
+
+                            # 全屏模式截图
+                            self._fullscreen_screenshot(result)
+
+                            # 更新主窗口显示
+                            self._sync_fullscreen_result_to_main(result)
                         else:
                             winner_var.set("抽奖失败")
                             prize_var.set("请重试")

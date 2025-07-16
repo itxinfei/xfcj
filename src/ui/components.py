@@ -67,21 +67,54 @@ class ModernButton(BaseWidget):
         if not BOOTSTRAP_AVAILABLE or self.current_theme in [Theme.LIGHT, Theme.DARK]:
             # 根据样式设置颜色
             style_colors = {
-                'primary': self.colors['info'],
-                'secondary': self.colors['button_bg'],
+                'primary': self.colors['primary'],
+                'secondary': self.colors['secondary'],
                 'success': self.colors['success'],
                 'warning': self.colors['warning'],
                 'danger': self.colors['danger'],
                 'info': self.colors['info']
             }
-            
-            bg_color = style_colors.get(self.style_name, self.colors['button_bg'])
-            
-            # 配置按钮样式
+
+            bg_color = style_colors.get(self.style_name, self.colors['primary'])
+
+            # 配置现代化按钮样式
             style = ttk.Style()
-            style_name = f"{self.style_name}.TButton"
-            style.configure(style_name, background=bg_color)
+            style_name = f"Modern{self.style_name.title()}.TButton"
+
+            style.configure(style_name,
+                          background=bg_color,
+                          foreground='white' if self.style_name != 'secondary' else self.colors['fg'],
+                          borderwidth=0,
+                          focuscolor='none',
+                          padding=(16, 8),
+                          font=('Microsoft YaHei UI', 10, 'bold'))
+
+            # 悬停效果
+            hover_color = self._darken_color(bg_color, 0.1)
+            style.map(style_name,
+                     background=[('active', hover_color),
+                               ('pressed', self._darken_color(bg_color, 0.2))])
+
             self.button.configure(style=style_name)
+
+    def _darken_color(self, color: str, factor: float) -> str:
+        """使颜色变暗"""
+        try:
+            # 简单的颜色变暗算法
+            if color.startswith('#'):
+                color = color[1:]
+
+            r = int(color[0:2], 16)
+            g = int(color[2:4], 16)
+            b = int(color[4:6], 16)
+
+            r = max(0, int(r * (1 - factor)))
+            g = max(0, int(g * (1 - factor)))
+            b = max(0, int(b * (1 - factor)))
+
+            return f"#{r:02x}{g:02x}{b:02x}"
+        except:
+            return color
     
     def configure(self, **kwargs) -> None:
         """配置按钮"""
@@ -94,6 +127,70 @@ class ModernButton(BaseWidget):
     def grid(self, **kwargs) -> None:
         """网格布局"""
         self.button.grid(**kwargs)
+
+
+class ModernCard(BaseWidget):
+    """现代化卡片组件"""
+
+    def __init__(self, parent, config_manager: ConfigManager, title: str = "", **kwargs):
+        """
+        初始化现代化卡片
+
+        Args:
+            parent: 父组件
+            config_manager: 配置管理器
+            title: 卡片标题
+            **kwargs: 其他参数
+        """
+        super().__init__(parent, config_manager)
+
+        self.title = title
+
+        # 创建主框架
+        self.frame = ttk.Frame(parent, **kwargs)
+
+        # 创建标题标签（如果有标题）
+        if title:
+            self.title_label = ttk.Label(self.frame, text=title)
+            self.title_label.pack(pady=(10, 5), padx=10, anchor='w')
+
+        # 创建内容框架
+        self.content_frame = ttk.Frame(self.frame)
+        self.content_frame.pack(fill='both', expand=True, padx=10, pady=(0, 10))
+
+        self._apply_theme()
+
+    def _apply_theme(self) -> None:
+        """应用主题"""
+        # 配置卡片样式
+        style = ttk.Style()
+
+        # 卡片框架样式
+        style.configure('Card.TFrame',
+                       background=self.colors['card_bg'],
+                       relief='solid',
+                       borderwidth=1)
+
+        self.frame.configure(style='Card.TFrame')
+
+        # 标题样式
+        if hasattr(self, 'title_label'):
+            self.title_label.configure(style='Title.TLabel')
+
+        # 内容框架样式
+        self.content_frame.configure(style='Card.TFrame')
+
+    def pack(self, **kwargs) -> None:
+        """打包布局"""
+        self.frame.pack(**kwargs)
+
+    def grid(self, **kwargs) -> None:
+        """网格布局"""
+        self.frame.grid(**kwargs)
+
+    def get_content_frame(self):
+        """获取内容框架"""
+        return self.content_frame
 
 
 class ModernEntry(BaseWidget):

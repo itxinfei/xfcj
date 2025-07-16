@@ -49,34 +49,95 @@ class BaseWidget:
         theme_colors = {
             Theme.LIGHT: {
                 'bg': '#ffffff',
-                'fg': '#000000',
-                'select_bg': '#0078d4',
+                'fg': '#2c3e50',
+                'select_bg': '#3498db',
                 'select_fg': '#ffffff',
-                'button_bg': '#f0f0f0',
-                'button_fg': '#000000',
+                'button_bg': '#ecf0f1',
+                'button_fg': '#2c3e50',
+                'button_hover': '#d5dbdb',
                 'entry_bg': '#ffffff',
-                'entry_fg': '#000000',
-                'success': '#28a745',
-                'warning': '#ffc107',
-                'danger': '#dc3545',
-                'info': '#17a2b8'
+                'entry_fg': '#2c3e50',
+                'entry_border': '#bdc3c7',
+                'success': '#27ae60',
+                'warning': '#f39c12',
+                'danger': '#e74c3c',
+                'info': '#3498db',
+                'primary': '#3498db',
+                'secondary': '#95a5a6',
+                'accent': '#9b59b6',
+                'card_bg': '#f8f9fa',
+                'border': '#dee2e6',
+                'shadow': 'rgba(0,0,0,0.1)'
             },
             Theme.DARK: {
-                'bg': '#2b2b2b',
-                'fg': '#ffffff',
-                'select_bg': '#0078d4',
+                'bg': '#1a1a2e',
+                'fg': '#e0e0e0',
+                'select_bg': '#533483',
                 'select_fg': '#ffffff',
-                'button_bg': '#404040',
+                'button_bg': '#16213e',
+                'button_fg': '#e0e0e0',
+                'button_hover': '#0f3460',
+                'entry_bg': '#16213e',
+                'entry_fg': '#e0e0e0',
+                'entry_border': '#533483',
+                'success': '#27ae60',
+                'warning': '#f39c12',
+                'danger': '#e74c3c',
+                'info': '#3498db',
+                'primary': '#533483',
+                'secondary': '#95a5a6',
+                'accent': '#9b59b6',
+                'card_bg': '#16213e',
+                'border': '#533483',
+                'shadow': 'rgba(0,0,0,0.3)'
+            },
+            # 新增现代化主题
+            Theme.COSMO: {
+                'bg': '#f8f9fa',
+                'fg': '#212529',
+                'select_bg': '#007bff',
+                'select_fg': '#ffffff',
+                'button_bg': '#007bff',
                 'button_fg': '#ffffff',
-                'entry_bg': '#404040',
-                'entry_fg': '#ffffff',
+                'button_hover': '#0056b3',
+                'entry_bg': '#ffffff',
+                'entry_fg': '#495057',
+                'entry_border': '#ced4da',
                 'success': '#28a745',
                 'warning': '#ffc107',
                 'danger': '#dc3545',
-                'info': '#17a2b8'
+                'info': '#17a2b8',
+                'primary': '#007bff',
+                'secondary': '#6c757d',
+                'accent': '#6f42c1',
+                'card_bg': '#ffffff',
+                'border': '#dee2e6',
+                'shadow': 'rgba(0,0,0,0.125)'
+            },
+            Theme.FLATLY: {
+                'bg': '#ffffff',
+                'fg': '#2c3e50',
+                'select_bg': '#18bc9c',
+                'select_fg': '#ffffff',
+                'button_bg': '#18bc9c',
+                'button_fg': '#ffffff',
+                'button_hover': '#128f76',
+                'entry_bg': '#ffffff',
+                'entry_fg': '#2c3e50',
+                'entry_border': '#bdc3c7',
+                'success': '#18bc9c',
+                'warning': '#f39c12',
+                'danger': '#e74c3c',
+                'info': '#3498db',
+                'primary': '#18bc9c',
+                'secondary': '#95a5a6',
+                'accent': '#9b59b6',
+                'card_bg': '#ecf0f1',
+                'border': '#bdc3c7',
+                'shadow': 'rgba(0,0,0,0.1)'
             }
         }
-        
+
         return theme_colors.get(self.current_theme, theme_colors[Theme.LIGHT])
     
     def _on_config_changed(self, old_config: Dict[str, Any], new_config: Dict[str, Any]) -> None:
@@ -191,13 +252,84 @@ class BaseWindow(BaseWidget):
     def _apply_basic_theme(self) -> None:
         """应用基础主题"""
         self.window.configure(bg=self.colors['bg'])
-        
+
         # 配置ttk样式
         style = ttk.Style()
-        style.configure('TLabel', background=self.colors['bg'], foreground=self.colors['fg'])
-        style.configure('TButton', background=self.colors['button_bg'], foreground=self.colors['button_fg'])
-        style.configure('TEntry', fieldbackground=self.colors['entry_bg'], foreground=self.colors['entry_fg'])
+
+        # 基础组件样式
+        style.configure('TLabel',
+                       background=self.colors['bg'],
+                       foreground=self.colors['fg'],
+                       font=('Microsoft YaHei UI', 10))
+
+        style.configure('TButton',
+                       background=self.colors['button_bg'],
+                       foreground=self.colors['button_fg'],
+                       borderwidth=1,
+                       focuscolor='none',
+                       font=('Microsoft YaHei UI', 10))
+
+        style.map('TButton',
+                 background=[('active', self.colors['button_hover']),
+                           ('pressed', self.colors['select_bg'])])
+
+        style.configure('TEntry',
+                       fieldbackground=self.colors['entry_bg'],
+                       foreground=self.colors['entry_fg'],
+                       borderwidth=1,
+                       insertcolor=self.colors['fg'],
+                       font=('Microsoft YaHei UI', 10))
+
         style.configure('TFrame', background=self.colors['bg'])
+
+        # 现代化按钮样式
+        style.configure('Modern.TButton',
+                       background=self.colors['primary'],
+                       foreground='white',
+                       borderwidth=0,
+                       focuscolor='none',
+                       padding=(20, 10),
+                       font=('Microsoft YaHei UI', 11, 'bold'))
+
+        style.map('Modern.TButton',
+                 background=[('active', self.colors['button_hover']),
+                           ('pressed', self.colors['select_bg'])])
+
+        # 卡片样式框架
+        style.configure('Card.TFrame',
+                       background=self.colors['card_bg'],
+                       relief='flat',
+                       borderwidth=1)
+
+        # 标题样式
+        style.configure('Title.TLabel',
+                       background=self.colors['bg'],
+                       foreground=self.colors['fg'],
+                       font=('Microsoft YaHei UI', 16, 'bold'))
+
+        # 副标题样式
+        style.configure('Subtitle.TLabel',
+                       background=self.colors['bg'],
+                       foreground=self.colors['secondary'],
+                       font=('Microsoft YaHei UI', 12))
+
+        # 成功状态样式
+        style.configure('Success.TLabel',
+                       background=self.colors['bg'],
+                       foreground=self.colors['success'],
+                       font=('Microsoft YaHei UI', 12, 'bold'))
+
+        # 警告状态样式
+        style.configure('Warning.TLabel',
+                       background=self.colors['bg'],
+                       foreground=self.colors['warning'],
+                       font=('Microsoft YaHei UI', 12, 'bold'))
+
+        # 错误状态样式
+        style.configure('Error.TLabel',
+                       background=self.colors['bg'],
+                       foreground=self.colors['danger'],
+                       font=('Microsoft YaHei UI', 12, 'bold'))
     
     def show(self) -> None:
         """显示窗口"""
