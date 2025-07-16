@@ -802,16 +802,16 @@ class LotteryApp:
         )
         self.company_title_label.pack()
 
-        # 显示区域标题
+        # 显示区域标题 - 减少空间占用，大屏风格
         title_frame = ttk.Frame(display_container)
-        title_frame.pack(fill=tk.X, pady=(0, 10))
+        title_frame.pack(fill=tk.X, pady=(0, 5))  # 减少标题区域的垂直空间
 
         ttk.Label(title_frame, text="🎯 抽奖结果",
-                 font=("Microsoft YaHei UI", 14, "bold")).pack()
+                 font=("Microsoft YaHei UI", 12, "bold")).pack()  # 减小标题字体
 
-        # 结果显示区域 - 自适应设计
+        # 结果显示区域 - 大屏风格设计，占据更多空间
         self.display_bg_frame = tk.Frame(display_container, bg=self.bg_color.get(), relief=tk.FLAT, bd=0)
-        self.display_bg_frame.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        self.display_bg_frame.pack(fill=tk.BOTH, expand=True, padx=2, pady=2)  # 减少边距，增大显示区域
 
         # 配置网格权重，确保自适应
         self.display_bg_frame.grid_rowconfigure(0, weight=1)
@@ -855,7 +855,7 @@ class LotteryApp:
                 relief=tk.FLAT,
                 bd=0
             )
-            self.lottery_result.grid(row=0, column=0, sticky="nsew", padx=30, pady=(30, 20))
+            self.lottery_result.grid(row=0, column=0, sticky="nsew", padx=10, pady=10)  # 减少边距，增大显示区域
             print(f"抽奖结果标签创建成功，字体: {font_tuple}")
 
         except Exception as e:
@@ -870,7 +870,7 @@ class LotteryApp:
                 justify=tk.CENTER,
                 wraplength=0
             )
-            self.lottery_result.grid(row=0, column=0, sticky="nsew", padx=30, pady=(30, 20))
+            self.lottery_result.grid(row=0, column=0, sticky="nsew", padx=10, pady=10)  # 减少边距，增大显示区域
 
         # 确保抽奖结果区域有足够空间
         self.display_bg_frame.grid_rowconfigure(0, weight=3)  # 给抽奖结果更多空间
@@ -1339,7 +1339,9 @@ class LotteryApp:
             effect = self.scroll_effect.get() if hasattr(self, 'scroll_effect') else "简单"
             base_text = self.get_formatted_rolling_text(participant.name, company_text, effect)
 
-            self.lottery_result.config(text=base_text, fg=color)
+            # 使用醒目的颜色突出显示，而不是改变字体大小
+            highlight_color = "#FFD700"  # 金色，更醒目
+            self.lottery_result.config(text=base_text, fg=highlight_color)
 
             # 播放滚动音效（间隔播放，避免过于频繁）
             if hasattr(self, '_sound_counter'):
@@ -4132,8 +4134,8 @@ class LotteryApp:
         try:
             company = company_name or self.company_name.get()
 
-            # 突出显示当前参与者
-            highlighted_name = f"★{participant_name}★"
+            # 突出显示当前参与者，使用符号但不改变字体大小
+            highlighted_name = f"【{participant_name}】"
 
             if self.single_line_mode.get():
                 # 单行显示格式
@@ -4147,22 +4149,22 @@ class LotteryApp:
                 else:
                     text = f"🎲 {company} - {highlighted_name} - 正在抽奖..."
             else:
-                # 多行显示格式
+                # 多行显示格式 - 大屏风格
                 if effect == "旋转":
                     rotate_symbols = ["◐", "◑", "◒", "◓"]
                     if not hasattr(self, '_rotate_index'):
                         self._rotate_index = 0
                     symbol = rotate_symbols[self._rotate_index % len(rotate_symbols)]
                     self._rotate_index += 1
-                    text = f"{company}\n{highlighted_name}\n{symbol} 抽奖中... {symbol}"
+                    text = f"🎉 {company} 🎉\n\n{highlighted_name}\n\n{symbol} 正在抽奖... {symbol}"
                 else:
-                    text = f"{company}\n{highlighted_name}\n正在抽奖..."
+                    text = f"🎉 {company} 🎉\n\n{highlighted_name}\n\n正在抽奖..."
 
             return text
 
         except Exception as e:
             print(f"格式化滚动文本失败: {e}")
-            return f"★{participant_name}★ - 正在抽奖..."
+            return f"【{participant_name}】 - 正在抽奖..."
 
     def _setup_house_tab(self, parent):
         """设置购房抽签界面"""
