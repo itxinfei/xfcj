@@ -696,7 +696,7 @@ class LotteryApp:
             font_size_frame.pack(fill=tk.X, pady=5)
             ttk.Label(font_size_frame, text="文字大小:", font=("Microsoft YaHei UI", 10)).pack(side=tk.LEFT)
 
-            self.display_font_size = tk.IntVar(value=48)  # 默认更大字体
+            self.display_font_size = tk.IntVar(value=42)  # 正常模式适中字体
             font_size_scale = ttk.Scale(
                 font_size_frame,
                 from_=16,
@@ -713,7 +713,7 @@ class LotteryApp:
 
             self.font_size_entry = tk.Entry(size_input_frame, width=4, justify=tk.CENTER)
             self.font_size_entry.pack(side=tk.LEFT)
-            self.font_size_entry.insert(0, "48")
+            self.font_size_entry.insert(0, "42")
             self.font_size_entry.bind('<Return>', self.on_font_size_entry)
             self.font_size_entry.bind('<FocusOut>', self.on_font_size_entry)
 
@@ -736,7 +736,7 @@ class LotteryApp:
         # 字体和显示设置（简化版）
         try:
             self.font_family = tk.StringVar(value="Microsoft YaHei UI")
-            self.single_line_mode = tk.BooleanVar(value=True)  # 默认单行显示
+            self.single_line_mode = tk.BooleanVar(value=False)  # 默认多行显示，更美观
             print("字体和显示设置变量初始化完成")
         except Exception as e:
             print(f"创建字体和显示设置失败: {e}")
@@ -822,8 +822,8 @@ class LotteryApp:
 
         # 创建抽奖结果标签，支持字体设置
         try:
-            # 获取字体设置，使用更大的默认字体（全屏风格）
-            font_size = self.display_font_size.get() if hasattr(self, 'display_font_size') else 64  # 增大默认字体
+            # 获取字体设置，使用适中的默认字体
+            font_size = self.display_font_size.get() if hasattr(self, 'display_font_size') else 42  # 适中字体大小
             font_family = self.font_family.get() if hasattr(self, 'font_family') else "Microsoft YaHei UI"
 
             # 构建字体样式
@@ -865,7 +865,7 @@ class LotteryApp:
             self.lottery_result = tk.Label(
                 self.display_bg_frame,
                 text="抽奖系统",
-                font=("Microsoft YaHei UI", 64, "bold"),
+                font=("Microsoft YaHei UI", 42, "bold"),
                 bg="black",  # 黑色背景
                 fg="white",  # 白色文字
                 justify=tk.CENTER,
@@ -3682,31 +3682,41 @@ class LotteryApp:
                     fill=color, outline="white", width=2
                 )
 
-                # 绘制文字
+                # 绘制文字 - 增大字体，改善可读性
                 text_angle = start_angle + angle_per_prize / 2
                 text_x = center_x + (radius * 0.7) * math.cos(math.radians(text_angle))
                 text_y = center_y + (radius * 0.7) * math.sin(math.radians(text_angle))
 
+                # 先绘制黑色边框文字（阴影效果）
+                for dx, dy in [(-1, -1), (-1, 1), (1, -1), (1, 1)]:
+                    self.wheel_canvas.create_text(
+                        text_x + dx, text_y + dy,
+                        text=prize.name[:8],
+                        font=("Microsoft YaHei UI", 14, "bold"),
+                        fill="black"
+                    )
+
+                # 再绘制白色主文字
                 self.wheel_canvas.create_text(
                     text_x, text_y,
-                    text=prize.name[:6],  # 限制文字长度
-                    font=("Microsoft YaHei UI", 10, "bold"),
+                    text=prize.name[:8],  # 增加文字长度
+                    font=("Microsoft YaHei UI", 14, "bold"),  # 增大字体
                     fill="white"
                 )
 
-            # 绘制中心圆
+            # 绘制中心圆 - 增大尺寸，改善视觉效果
             self.wheel_canvas.create_oval(
-                center_x - 30, center_y - 30,
-                center_x + 30, center_y + 30,
-                fill="#2c3e50", outline="white", width=3
+                center_x - 50, center_y - 50,
+                center_x + 50, center_y + 50,
+                fill="#2c3e50", outline="#FFD700", width=5  # 金色边框
             )
 
-            # 绘制指针
+            # 绘制指针 - 增大尺寸，改善视觉效果
             self.wheel_canvas.create_polygon(
-                center_x, center_y - radius - 20,
-                center_x - 15, center_y - radius,
-                center_x + 15, center_y - radius,
-                fill="#e74c3c", outline="white", width=2
+                center_x, center_y - radius - 30,  # 增大指针
+                center_x - 25, center_y - radius,
+                center_x + 25, center_y - radius,
+                fill="#FFD700", outline="white", width=3  # 金色指针
             )
 
         except Exception as e:
