@@ -163,6 +163,9 @@ class SimpleDataManager:
     def __init__(self):
         self.data_dir = "data"
         os.makedirs(self.data_dir, exist_ok=True)
+        self.auto_save = True  # 启用自动保存
+        self.backup_dir = os.path.join(self.data_dir, "backups")
+        os.makedirs(self.backup_dir, exist_ok=True)
 
     def load_participants(self) -> List[Participant]:
         """加载参与者数据"""
@@ -228,6 +231,82 @@ class SimpleDataManager:
                 json.dump(data, f, ensure_ascii=False, indent=2)
         except Exception as e:
             print(f"保存奖品数据失败: {e}")
+
+    def auto_save_data(self, participants=None, prizes=None):
+        """自动保存数据"""
+        if not self.auto_save:
+            return
+
+        try:
+            if participants is not None:
+                self.save_participants(participants)
+            if prizes is not None:
+                self.save_prizes(prizes)
+            print("数据已自动保存")
+        except Exception as e:
+            print(f"自动保存失败: {e}")
+
+    def backup_data(self):
+        """备份数据"""
+        try:
+            import shutil
+            from datetime import datetime
+
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            backup_folder = os.path.join(self.backup_dir, f"backup_{timestamp}")
+
+            # 创建备份文件夹
+            os.makedirs(backup_folder, exist_ok=True)
+
+            # 备份数据文件
+            for filename in ["participants.json", "prizes.json"]:
+                src_file = os.path.join(self.data_dir, filename)
+                if os.path.exists(src_file):
+                    dst_file = os.path.join(backup_folder, filename)
+                    shutil.copy2(src_file, dst_file)
+
+            print(f"数据已备份到: {backup_folder}")
+            return backup_folder
+
+        except Exception as e:
+            print(f"备份失败: {e}")
+            return None
+
+    def restore_from_backup(self, backup_folder):
+        """从备份恢复数据"""
+        try:
+            import shutil
+
+            for filename in ["participants.json", "prizes.json"]:
+                backup_file = os.path.join(backup_folder, filename)
+                if os.path.exists(backup_file):
+                    dst_file = os.path.join(self.data_dir, filename)
+                    shutil.copy2(backup_file, dst_file)
+
+            print(f"数据已从备份恢复: {backup_folder}")
+            return True
+
+        except Exception as e:
+            print(f"恢复失败: {e}")
+            return False
+
+    def get_backup_list(self):
+        """获取备份列表"""
+        try:
+            backups = []
+            if os.path.exists(self.backup_dir):
+                for item in os.listdir(self.backup_dir):
+                    backup_path = os.path.join(self.backup_dir, item)
+                    if os.path.isdir(backup_path) and item.startswith("backup_"):
+                        backups.append({
+                            'name': item,
+                            'path': backup_path,
+                            'time': item.replace("backup_", "")
+                        })
+            return sorted(backups, key=lambda x: x['time'], reverse=True)
+        except Exception as e:
+            print(f"获取备份列表失败: {e}")
+            return []
 
 class LotteryApp:
     def __init__(self, root, settings: Dict[str, Any]):
@@ -296,6 +375,7 @@ class LotteryApp:
 
             # 设置快捷键
             self.setup_keyboard_shortcuts()
+            self.setup_advanced_shortcuts()
             print("快捷键设置完成")
 
             # 初始刷新
@@ -2287,8 +2367,8 @@ class LotteryApp:
             # 添加到列表
             self.participants.append(participant)
 
-            # 保存到文件
-            self.data_manager.save_participants(self.participants)
+            # 自动保存到文件
+            self.data_manager.auto_save_data(participants=self.participants)
 
             # 刷新表格
             self.refresh_participants_table()
@@ -2480,7 +2560,7 @@ class LotteryApp:
                         create_time=datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                     )
                     self.participants.append(participant)
-                    self.data_manager.save_participants(self.participants)
+                    self.data_manager.auto_save_data(participants=self.participants)
                     messagebox.showinfo("成功", f"已添加参与者: {name}")
 
                 # 刷新表格
@@ -2645,8 +2725,8 @@ class LotteryApp:
             # 添加到列表
             self.prizes.append(prize)
 
-            # 保存到文件
-            self.data_manager.save_prizes(self.prizes)
+            # 自动保存到文件
+            self.data_manager.auto_save_data(prizes=self.prizes)
 
             # 刷新表格
             self.refresh_prizes_table()
@@ -2827,7 +2907,7 @@ class LotteryApp:
                         value=value
                     )
                     self.prizes.append(prize)
-                    self.data_manager.save_prizes(self.prizes)
+                    self.data_manager.auto_save_data(prizes=self.prizes)
                     messagebox.showinfo("成功", f"已添加奖品: {name}")
 
                 # 刷新表格
@@ -2920,6 +3000,9 @@ class LotteryApp:
         self.file_menu.add_command(label="新建", command=self._new_file)
         self.file_menu.add_command(label="打开", command=self._open_file)
         self.file_menu.add_command(label="保存", command=self._save_file)
+        self.file_menu.add_separator()
+        self.file_menu.add_command(label="备份数据", command=self.show_backup_manager)
+        self.file_menu.add_command(label="恢复数据", command=self.show_restore_manager)
         self.file_menu.add_separator()
         self.file_menu.add_command(label="退出", command=self.root.quit)
         menubar.add_cascade(label="文件", menu=self.file_menu)
@@ -3207,6 +3290,75 @@ class LotteryApp:
 
         except Exception as e:
             print(f"设置快捷键失败: {e}")
+
+    def setup_advanced_shortcuts(self):
+        """设置高级快捷键"""
+        try:
+            # 数据操作快捷键
+            self.root.bind('<Control-o>', lambda e: self.quick_load())
+            self.root.bind('<Control-b>', lambda e: self.quick_backup())
+            self.root.bind('<Control-n>', lambda e: self.add_participant_dialog())
+            self.root.bind('<Control-p>', lambda e: self.add_prize_dialog())
+
+            # 界面操作快捷键
+            self.root.bind('<Control-1>', lambda e: self.switch_to_tab(0))
+            self.root.bind('<Control-2>', lambda e: self.switch_to_tab(1))
+            self.root.bind('<Control-3>', lambda e: self.switch_to_tab(2))
+            self.root.bind('<Control-4>', lambda e: self.switch_to_tab(3))
+
+            print("高级快捷键设置完成")
+
+        except Exception as e:
+            print(f"设置高级快捷键失败: {e}")
+
+    def quick_load(self):
+        """快速加载 (Ctrl+O)"""
+        try:
+            self._load_file()
+        except Exception as e:
+            messagebox.showerror("错误", f"加载失败: {e}")
+
+    def quick_backup(self):
+        """快速备份 (Ctrl+B)"""
+        try:
+            backup_path = self.data_manager.backup_data()
+            if backup_path:
+                self.show_status_message(f"已备份到: {os.path.basename(backup_path)}", 3000)
+            else:
+                messagebox.showerror("错误", "备份失败")
+        except Exception as e:
+            messagebox.showerror("错误", f"备份失败: {e}")
+
+    def switch_to_tab(self, tab_index):
+        """切换到指定标签页 (Ctrl+数字)"""
+        try:
+            if hasattr(self, 'notebook') and self.notebook:
+                if 0 <= tab_index < self.notebook.index("end"):
+                    self.notebook.select(tab_index)
+        except Exception as e:
+            print(f"切换标签页失败: {e}")
+
+    def show_status_message(self, message, duration=2000):
+        """显示状态消息"""
+        try:
+            # 创建临时状态标签
+            if not hasattr(self, 'status_label'):
+                self.status_label = tk.Label(
+                    self.root,
+                    text="",
+                    bg="#2ecc71",
+                    fg="white",
+                    font=("Microsoft YaHei UI", 10)
+                )
+
+            self.status_label.config(text=message)
+            self.status_label.pack(side=tk.BOTTOM, fill=tk.X)
+
+            # 自动隐藏
+            self.root.after(duration, lambda: self.status_label.pack_forget())
+
+        except Exception as e:
+            print(f"显示状态消息失败: {e}")
 
     def toggle_lottery(self):
         """切换抽奖状态（开始/停止）"""
