@@ -3360,6 +3360,206 @@ class LotteryApp:
         except Exception as e:
             print(f"显示状态消息失败: {e}")
 
+    def show_backup_manager(self):
+        """显示备份管理器"""
+        try:
+            dialog = tk.Toplevel(self.root)
+            dialog.title("备份管理器")
+            dialog.geometry("600x400")
+            dialog.transient(self.root)
+            dialog.grab_set()
+
+            # 主框架
+            main_frame = ttk.Frame(dialog, padding=20)
+            main_frame.pack(fill=tk.BOTH, expand=True)
+
+            # 标题
+            title_label = tk.Label(main_frame, text="📦 数据备份管理",
+                                 font=("Microsoft YaHei UI", 16, "bold"))
+            title_label.pack(pady=(0, 20))
+
+            # 当前状态
+            status_frame = ttk.Frame(main_frame)
+            status_frame.pack(fill=tk.X, pady=(0, 20))
+
+            status_text = f"参与者: {len(self.participants)} 人  |  奖品: {len(self.prizes)} 个"
+            status_label = tk.Label(status_frame, text=status_text,
+                                  font=("Microsoft YaHei UI", 10))
+            status_label.pack()
+
+            # 备份列表
+            list_frame = ttk.LabelFrame(main_frame, text="现有备份", padding=10)
+            list_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 20))
+
+            # 创建列表框
+            listbox_frame = ttk.Frame(list_frame)
+            listbox_frame.pack(fill=tk.BOTH, expand=True)
+
+            backup_listbox = tk.Listbox(listbox_frame, font=("Microsoft YaHei UI", 10))
+            backup_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+            scrollbar = ttk.Scrollbar(listbox_frame, orient=tk.VERTICAL, command=backup_listbox.yview)
+            scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+            backup_listbox.config(yscrollcommand=scrollbar.set)
+
+            # 加载备份列表
+            backups = self.data_manager.get_backup_list()
+            for backup in backups:
+                time_str = backup['time'].replace('_', ' ')
+                backup_listbox.insert(tk.END, f"{time_str} - {backup['name']}")
+
+            # 按钮区域
+            btn_frame = ttk.Frame(main_frame)
+            btn_frame.pack(fill=tk.X)
+
+            # 创建新备份
+            def create_backup():
+                backup_path = self.data_manager.backup_data()
+                if backup_path:
+                    messagebox.showinfo("成功", f"备份已创建: {os.path.basename(backup_path)}")
+                    dialog.destroy()
+                    self.show_backup_manager()  # 刷新列表
+                else:
+                    messagebox.showerror("错误", "备份创建失败")
+
+            ttk.Button(btn_frame, text="创建备份", command=create_backup).pack(side=tk.LEFT, padx=(0, 10))
+            ttk.Button(btn_frame, text="关闭", command=dialog.destroy).pack(side=tk.RIGHT)
+
+        except Exception as e:
+            messagebox.showerror("错误", f"显示备份管理器失败: {e}")
+
+    def show_restore_manager(self):
+        """显示恢复管理器"""
+        try:
+            dialog = tk.Toplevel(self.root)
+            dialog.title("数据恢复")
+            dialog.geometry("600x400")
+            dialog.transient(self.root)
+            dialog.grab_set()
+
+            # 主框架
+            main_frame = ttk.Frame(dialog, padding=20)
+            main_frame.pack(fill=tk.BOTH, expand=True)
+
+            # 标题
+            title_label = tk.Label(main_frame, text="🔄 数据恢复",
+                                 font=("Microsoft YaHei UI", 16, "bold"))
+            title_label.pack(pady=(0, 20))
+
+            # 警告信息
+            warning_label = tk.Label(main_frame,
+                                   text="⚠️ 恢复数据将覆盖当前所有数据，请谨慎操作！",
+                                   font=("Microsoft YaHei UI", 10),
+                                   fg="#e74c3c")
+            warning_label.pack(pady=(0, 20))
+
+            # 备份列表
+            list_frame = ttk.LabelFrame(main_frame, text="选择备份", padding=10)
+            list_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 20))
+
+            # 创建列表框
+            listbox_frame = ttk.Frame(list_frame)
+            listbox_frame.pack(fill=tk.BOTH, expand=True)
+
+            backup_listbox = tk.Listbox(listbox_frame, font=("Microsoft YaHei UI", 10))
+            backup_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+            scrollbar = ttk.Scrollbar(listbox_frame, orient=tk.VERTICAL, command=backup_listbox.yview)
+            scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+            backup_listbox.config(yscrollcommand=scrollbar.set)
+
+            # 加载备份列表
+            backups = self.data_manager.get_backup_list()
+            for backup in backups:
+                time_str = backup['time'].replace('_', ' ')
+                backup_listbox.insert(tk.END, f"{time_str} - {backup['name']}")
+
+            # 按钮区域
+            btn_frame = ttk.Frame(main_frame)
+            btn_frame.pack(fill=tk.X)
+
+            # 恢复数据
+            def restore_data():
+                selection = backup_listbox.curselection()
+                if not selection:
+                    messagebox.showwarning("警告", "请选择要恢复的备份")
+                    return
+
+                if messagebox.askyesno("确认", "确定要恢复选中的备份吗？这将覆盖当前所有数据！"):
+                    backup_index = selection[0]
+                    backup = backups[backup_index]
+
+                    if self.data_manager.restore_from_backup(backup['path']):
+                        messagebox.showinfo("成功", "数据恢复成功！请重新加载数据。")
+                        dialog.destroy()
+                        # 重新加载数据
+                        self._load_initial_data()
+                        self.refresh_participants_table()
+                        self.refresh_prizes_table()
+                    else:
+                        messagebox.showerror("错误", "数据恢复失败")
+
+            ttk.Button(btn_frame, text="恢复数据", command=restore_data).pack(side=tk.LEFT, padx=(0, 10))
+            ttk.Button(btn_frame, text="取消", command=dialog.destroy).pack(side=tk.RIGHT)
+
+        except Exception as e:
+            messagebox.showerror("错误", f"显示恢复管理器失败: {e}")
+
+    def search_participants(self, keyword):
+        """搜索参与者"""
+        try:
+            if not keyword:
+                return self.participants
+
+            keyword = keyword.lower()
+            results = []
+            for p in self.participants:
+                if (keyword in p.name.lower() or
+                    keyword in p.department.lower() or
+                    keyword in p.phone.lower()):
+                    results.append(p)
+            return results
+        except Exception as e:
+            print(f"搜索参与者失败: {e}")
+            return self.participants
+
+    def search_prizes(self, keyword):
+        """搜索奖品"""
+        try:
+            if not keyword:
+                return self.prizes
+
+            keyword = keyword.lower()
+            results = []
+            for p in self.prizes:
+                if (keyword in p.name.lower() or
+                    keyword in p.description.lower()):
+                    results.append(p)
+            return results
+        except Exception as e:
+            print(f"搜索奖品失败: {e}")
+            return self.prizes
+
+    def on_participant_search(self, *args):
+        """参与者搜索事件"""
+        try:
+            keyword = self.participant_search_var.get()
+            filtered_participants = self.search_participants(keyword)
+            # 这里可以更新显示的参与者列表
+            print(f"搜索到 {len(filtered_participants)} 个参与者")
+        except Exception as e:
+            print(f"参与者搜索事件处理失败: {e}")
+
+    def on_prize_search(self, *args):
+        """奖品搜索事件"""
+        try:
+            keyword = self.prize_search_var.get()
+            filtered_prizes = self.search_prizes(keyword)
+            # 这里可以更新显示的奖品列表
+            print(f"搜索到 {len(filtered_prizes)} 个奖品")
+        except Exception as e:
+            print(f"奖品搜索事件处理失败: {e}")
+
     def toggle_lottery(self):
         """切换抽奖状态（开始/停止）"""
         if hasattr(self, 'is_running') and self.is_running:
