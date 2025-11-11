@@ -1,26 +1,10 @@
-# 核心依赖
-pydantic>=2.5.0
-typing-extensions>=4.8.0
+# 🎯 抽奖系统 - 依赖说明
+# 本系统使用Python标准库，无需额外安装依赖包
 
-# UI框架
-ttkbootstrap>=1.10.1
-pillow>=10.0.0
+# 系统要求：
+# - Python 3.6+
+# - tkinter (Python标准GUI库)
+# - 无需其他外部依赖
 
-# 数据处理
-pandas>=2.0.0
-openpyxl>=3.1.0
-numpy>=1.24.0
-
-# 系统相关
-pywin32>=306; platform_system == "Windows"
-
-# 可选依赖（高级功能）
-pygame>=2.5.0
-requests>=2.31.0
-cryptography>=41.0.0
-
-# 开发和测试
-pytest>=7.4.0
-pytest-cov>=4.1.0
-black>=23.0.0
-flake8>=6.0.0
+# 运行说明：
+# python main.py
