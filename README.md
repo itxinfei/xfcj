@@ -1,103 +1,136 @@
-# 心飞抽奖（choujiang）
+<h1 align="center">心飞抽奖 · Choujiang</h1>
 
-[![star](https://gitee.com/itxinfei/choujiang/badge/star.svg?theme=dark)](https://gitee.com/itxinfei/choujiang/stargazers) [![fork](https://gitee.com/itxinfei/choujiang/badge/fork.svg?theme=dark)](https://gitee.com/itxinfei/choujiang/members)
+<h4 align="center">一个拷过去就能跑的现场抽奖程序 —— Python + tkinter，单文件，零第三方依赖</h4>
 
-一个跑在会议室投影上的抽奖程序。Python + tkinter，单文件，零第三方依赖，`python main.py` 就能用。
+<p align="center">
+  <a href="https://gitee.com/itxinfei/choujiang/stargazers"><img src="https://gitee.com/itxinfei/choujiang/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/choujiang/members"><img src="https://gitee.com/itxinfei/choujiang/badge/fork.svg?theme=gvp" alt="fork"></a>
+  <img src="https://img.shields.io/badge/version-v2.0.0-brightgreen.svg" alt="version">
+  <img src="https://img.shields.io/badge/python-3.6+-3776AB.svg?logo=python&logoColor=white" alt="python">
+  <img src="https://img.shields.io/badge/dependencies-0-success.svg" alt="dependencies">
+  <img src="https://img.shields.io/badge/license-BUSL--1.1-blue.svg" alt="license">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg" alt="platform">
+</p>
 
-做过现场活动的人都知道，抽奖软件最怕三件事：临开场装不上、投到大屏字体糊成一片、抽完没人信结果。这个工具就是冲着这三件事去的。
+<p align="center">
+  <a href="#-这是什么">这是什么</a> ·
+  <a href="#-功能特性">功能</a> ·
+  <a href="#-快速开始">快速开始</a> ·
+  <a href="#-常见问题">常见问题</a> ·
+  <a href="https://gitee.com/itxinfei/choujiang/releases">版本发布</a>
+</p>
 
-## 它适合什么场合
+---
 
-- 公司年会、答谢会、团建现场的台上抽奖
-- 展会、门店活动的现场互动
-- 会议室里几十到几百人的小型活动
+## 📖 这是什么
 
-不适合的场合也说清楚：**需要审计留痕、需要多方监督、需要逐人身份核验的正式摇号**（比如车牌、学位、保障房分配），这类场景要的是可复核的流程和第三方见证，不是一个小工具能承担的。
+一个跑在会议室投影上的抽奖程序。
 
-## 功能
+做过现场活动的人都知道，抽奖软件最怕三件事：临开场装不上、投到大屏字体糊成一片、抽完没人信结果。这个工具就是冲着这三件事去的——所以它只有一个 `main.py`，没有 `pip install`，没有数据库，没有后台服务，U 盘拷过去双击就能用。
 
-**参与者**
+适合：公司年会、答谢会、团建现场的台上抽奖；展会、门店活动的现场互动；几十到几百人的小型活动。
 
-- 手动添加，回车即入列
-- 从 CSV / TXT 批量导入，导出也是 CSV
-- 删除选中、一键清空
-- 实时显示总人数和已中奖人数
+不适合：**需要审计留痕、多方监督、逐人身份核验的正式摇号**（车牌、学位、保障房分配这类）。那些场景要的是可复核流程和第三方见证，不是一个单机小工具该承担的。
 
-**抽奖**
+## ✨ 功能特性
 
-- 五档奖项：一等、二等、三等、幸运、参与，人数跟着奖项走
-- 同一轮不会重复中奖
-- 中奖动画分 15 步推进，跑在独立线程里，界面不卡
-- 结果显示奖项、姓名和时间戳
+### 参与者管理
 
-**数据**
+- **手动录入** —— 输入框回车即入列，不用来回点按钮
+- **批量导入** —— CSV / TXT 直接读，导出的也是 CSV，Excel 里改完存回去就能用
+- **实时计数** —— 顶部常驻总人数与已中奖人数，主持人抬头就有数
+- **增删清空** —— 删除选中、一键清空，改名单不用重开程序
 
-- 配置保存成 JSON，下次打开原样恢复
-- 完整的抽奖历史，可导出 TXT 或 CSV
-- 各奖项分布统计
-- 一键重置，从头再来
+### 抽奖机制
 
-**现场**
+- **五档奖项** —— 一等、二等、三等、幸运、参与，每档人数独立配置
+- **不重复中奖** —— 同一轮内同一人不会被抽到两次
+- **独立线程动画** —— 15 步推进跑在子线程，界面不卡、不白屏
+- **结果留痕** —— 每条结果带奖项、姓名、时间戳
 
-- F11 全屏、ESC 退出，全屏下字体自动放大
-- 快捷键齐全，不用鼠标也能推完一轮
+### 数据与现场
 
-## 关于"公平"
+- **配置即文件** —— 全部设置存成 JSON，下次打开原样恢复
+- **历史可导出** —— 完整抽奖历史导出 TXT 或 CSV，当场就能公示
+- **一键重置** —— 换一场活动，清空重来不用关程序
+- **全屏适配** —— F11 全屏、ESC 退出，全屏下字号自动放大
+- **纯键盘操作** —— 快捷键齐全，不用鼠标也能推完一整轮
 
-写清楚，免得现场被人问住：
+## 🎯 关于"公平"
 
-程序从参与者列表里取样，取样前叠加时间戳微秒值做扰动，用的是 Python 标准库的随机源。**这不是密码学安全的随机数**，扛不住有人处心积虑地反推种子，但足以保证：参与者名单固定、程序无后门、同一人不会重复中奖、结果当场可见。
+写清楚，免得现场被人问住。
 
-要更硬的公平性，做法是把种子公开（比如用现场某个公开数字），或者抽完把历史记录导出当场公示。工具能做的是把过程摊在台面上，不是替你做背书。
+程序从参与者列表里取样，取样前叠加时间戳微秒值做扰动，用的是 Python 标准库的随机源。**这不是密码学安全的随机数**，扛不住有人处心积虑反推种子，但足以保证：名单固定、程序无后门、同一人不重复中奖、结果当场可见。
 
-## 跑起来
+要更硬的公信力，做法是把种子公开（比如用现场某个公开数字），或者抽完把历史记录导出当场公示。工具能做的是把过程摊在台面上，不是替你背书。
+
+## 🚀 快速开始
+
+1. 确认 Python 3.6+（`python --version`）
+2. 克隆或直接下载压缩包
+3. 跑起来
 
 ```bash
+git clone https://gitee.com/itxinfei/choujiang.git
+cd choujiang
 python main.py
 ```
 
-要求 Python 3.6+，tkinter 是标准库自带（Linux 上如果缺，装 `python3-tk`）。除此之外不需要 `pip install` 任何东西。
+tkinter 是标准库自带，Linux 上如果缺，单独装一下：Debian/Ubuntu 用 `apt install python3-tk`，CentOS 用 `yum install python3-tkinter`。
 
 数据结构很朴素：参与者是列表，配置和历史都是 JSON，文本编辑器能直接打开检查。
 
-## 代码
+## 📦 打包分发
 
-`main.py` 一千一百多行，一个类管到底。没拆模块是有意的——这种工具的价值在于"拷过去就能跑"，拆成十个文件反而增加部署成本。
-
-## 常见问题
-
-**Linux 上运行报 `No module named tkinter`**
-
-tkinter 不在标准库安装包里，需要单独装：Debian/Ubuntu 是 `apt install python3-tk`，CentOS 是 `yum install python3-tkinter`。
-
-**界面中文显示成方块**
-
-系统缺中文字体。Windows 上一般不会遇到；Linux 上装一套中文字体（如 `fonts-noto-cjk`）再重启程序。
-
-**想打包成 exe 发给别人**
-
-仓库里有 `LuckyDraw.spec`，用 PyInstaller 打包：
+仓库里有 `LuckyDraw.spec`，用 PyInstaller 打成单文件 exe：
 
 ```bash
 pip install pyinstaller
 pyinstaller LuckyDraw.spec
 ```
 
-产物在 `dist/`。打包后的 exe 不需要目标机器装 Python。
+产物在 `dist/`，目标机器不需要装 Python。
 
-**投影到大屏后字太小**
+## 📂 项目结构
+
+```
+choujiang/
+├── main.py              # 全部逻辑，1100+ 行，一个类管到底
+├── LuckyDraw.spec       # PyInstaller 打包配置
+├── README.md
+├── CHANGELOG.md
+└── docs/                # 设计说明与素材
+```
+
+没拆模块是有意的。这种工具的价值在于"拷过去就能跑"，拆成十个文件反而增加部署成本。
+
+## ❓ 常见问题
+
+**1、Linux 上运行报 `No module named tkinter`**
+
+tkinter 不在标准库安装包里，需要单独装：Debian/Ubuntu 是 `apt install python3-tk`，CentOS 是 `yum install python3-tkinter`。
+
+**2、界面中文显示成方块**
+
+系统缺中文字体。Windows 上一般不会遇到；Linux 上装一套中文字体（如 `fonts-noto-cjk`）再重启程序。
+
+**3、投影到大屏后字太小**
 
 按 F11 进全屏，字号会自动放大。还不够的话，把显示分辨率调低一档比重做界面更省事——投影仪的分辨率往往远低于电脑屏幕。
 
-**数据存在哪**
+**4、抽奖结果能作弊吗**
 
-配置和抽奖历史都是 JSON，选"保存配置"时自己指定路径。历史记录导出为 TXT 或 CSV。程序不往系统目录写东西，拷走整个文件夹就能带走全部数据。
+不能作弊，但也不能证明没作弊。程序没有联网、没有后门，可单机程序的结果只对"相信这台机器"的人有效。需要更硬的公信力，得靠外部监督或公开种子，见上文「关于公平」。
 
-**抽奖结果能不能作弊**
+**5、数据存在哪**
 
-不能，也不能证明没作弊。程序没有联网、没有后门，但单机程序的结果只对"相信这台机器"的人有效。需要更硬的公信力，得靠外部监督或公开种子，见上文"关于公平"。
+配置和抽奖历史都是 JSON，保存时自己指定路径。程序不往系统目录写东西，拷走整个文件夹就能带走全部数据。
 
-## 许可
+## 🤝 参与贡献
+
+欢迎提 Issue 和 PR，具体规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。改进方向、安全策略见 [SECURITY.md](SECURITY.md)，版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 📄 开源协议
 
 本项目采用 **Business Source License 1.1**（SPDX `BUSL-1.1`），源码可见，**不属于 OSI 认证的开源许可证**。
 
@@ -110,4 +143,17 @@ pyinstaller LuckyDraw.spec
 
 未取得商业授权前，不得用于公司内部部署、客户项目交付或任何收费服务。本仓库此前的 MIT 版本仍按 MIT 授权，不追溯撤销；自本版本起适用 BUSL-1.1。
 
-商业授权与合作：QQ 747011882 ｜ 邮箱 747011882@qq.com
+## 💬 交流与授权
+
+<p align="center">
+  <a href="https://qm.qq.com/cgi-bin/qm/qr?k=0&group_code=661543188"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-661543188-blue.svg?logo=tencentqq&logoColor=white" alt="QQ群"></a>
+  <a href="mailto:747011882@qq.com"><img src="https://img.shields.io/badge/email-747011882%40qq.com-orange.svg" alt="email"></a>
+</p>
+
+商业授权、定制开发、现场支持：QQ 747011882 ｜ 邮箱 747011882@qq.com ｜ 公众号「心飞为你飞」
+
+---
+
+<p align="center">
+  <b>如果这个工具帮你省了一个通宵的调试，点个 Star 就是最好的回报。</b>
+</p>
