@@ -62,6 +62,39 @@ python main.py
 
 `main.py` 一千一百多行，一个类管到底。没拆模块是有意的——这种工具的价值在于"拷过去就能跑"，拆成十个文件反而增加部署成本。
 
+## 常见问题
+
+**Linux 上运行报 `No module named tkinter`**
+
+tkinter 不在标准库安装包里，需要单独装：Debian/Ubuntu 是 `apt install python3-tk`，CentOS 是 `yum install python3-tkinter`。
+
+**界面中文显示成方块**
+
+系统缺中文字体。Windows 上一般不会遇到；Linux 上装一套中文字体（如 `fonts-noto-cjk`）再重启程序。
+
+**想打包成 exe 发给别人**
+
+仓库里有 `LuckyDraw.spec`，用 PyInstaller 打包：
+
+```bash
+pip install pyinstaller
+pyinstaller LuckyDraw.spec
+```
+
+产物在 `dist/`。打包后的 exe 不需要目标机器装 Python。
+
+**投影到大屏后字太小**
+
+按 F11 进全屏，字号会自动放大。还不够的话，把显示分辨率调低一档比重做界面更省事——投影仪的分辨率往往远低于电脑屏幕。
+
+**数据存在哪**
+
+配置和抽奖历史都是 JSON，选"保存配置"时自己指定路径。历史记录导出为 TXT 或 CSV。程序不往系统目录写东西，拷走整个文件夹就能带走全部数据。
+
+**抽奖结果能不能作弊**
+
+不能，也不能证明没作弊。程序没有联网、没有后门，但单机程序的结果只对"相信这台机器"的人有效。需要更硬的公信力，得靠外部监督或公开种子，见上文"关于公平"。
+
 ## 许可
 
 本项目采用 **Business Source License 1.1**（SPDX `BUSL-1.1`），源码可见，**不属于 OSI 认证的开源许可证**。
