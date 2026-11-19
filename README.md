@@ -1,5 +1,7 @@
 # 心飞抽奖（choujiang）
 
+[![star](https://gitee.com/itxinfei/choujiang/badge/star.svg?theme=dark)](https://gitee.com/itxinfei/choujiang/stargazers) [![fork](https://gitee.com/itxinfei/choujiang/badge/fork.svg?theme=dark)](https://gitee.com/itxinfei/choujiang/members)
+
 一个跑在会议室投影上的抽奖程序。Python + tkinter，单文件，零第三方依赖，`python main.py` 就能用。
 
 做过现场活动的人都知道，抽奖软件最怕三件事：临开场装不上、投到大屏字体糊成一片、抽完没人信结果。这个工具就是冲着这三件事去的。
