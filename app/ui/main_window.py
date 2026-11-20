@@ -4,11 +4,18 @@ from __future__ import annotations
 import logging
 from typing import Dict, Optional
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import (
+    QEasingCurve,
+    QPropertyAnimation,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
+    QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -201,15 +208,17 @@ class MainWindow(QMainWindow):
         return bar
 
     def _logo_style(self) -> str:
-        theme = ThemeManager().current()
-        return f"""
-            QLabel#brandLogo {{
-                background: {theme.accent};
+        """品牌块用一条斜向渐变压边：上亮下暗，看起来是个实体块。"""
+        return """
+            QLabel#brandLogo {
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                                            stop:0 #D0303A, stop:1 #A81F25);
                 color: #FFFFFF;
+                border: 1px solid #B42330;
                 border-radius: 8px;
                 font-size: 18px;
                 font-weight: 700;
-            }}
+            }
         """
 
     # ---------------- 主体 ----------------
@@ -263,6 +272,7 @@ class MainWindow(QMainWindow):
     def _build_content(self) -> QScrollArea:
         self._stack = QStackedWidget()
         self._stack.setObjectName("content")
+        self._page_anims: list = []
 
         # 注册所有页面
         self._pages: Dict[str, QWidget] = {}
@@ -317,6 +327,37 @@ class MainWindow(QMainWindow):
                 refresher()
             except Exception:
                 logging.exception("刷新页面 %s 失败", page_id)
+
+        self._fade_in_page(page)
+
+    def _fade_in_page(self, page: QWidget) -> None:
+        """切页时内容区 160ms 淡入。
+
+        只动透明度，不动位置和尺寸——布局是硬约束，一动就会串行。
+        QGraphicsOpacityEffect 只在这个短暂窗口里挂上，结束立刻摘掉，
+        否则表格滚动会一直走离屏渲染，滑起来发滞。
+        """
+        effect = QGraphicsOpacityEffect(page)
+        effect.setOpacity(0.0)
+        page.setGraphicsEffect(effect)
+
+        def drop() -> None:
+            # 只摘自己挂的那个，别把别人（下一次切页）刚挂的效果拆了
+            if page.graphicsEffect() is effect:
+                page.setGraphicsEffect(None)
+
+        anim = QPropertyAnimation(effect, b"opacity", self)
+        anim.setDuration(160)
+        anim.setStartValue(0.0)
+        anim.setEndValue(1.0)
+        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        anim.finished.connect(drop)
+        # 留住引用，否则 Python 侧一回收动画就停；页数有限，不清理也不心疼
+        self._page_anims.append(anim)
+        anim.start()
+        # 兜底：窗口被最小化、动画被系统卡住时，效果必须摘掉，
+        # 否则这一页会永久停在 opacity 0，看上去就是一片白。
+        QTimer.singleShot(400, drop)
 
     def _on_theme_click(self, theme_id: str) -> None:
         from PySide6.QtWidgets import QApplication

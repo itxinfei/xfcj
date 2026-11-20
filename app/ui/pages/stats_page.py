@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from app.context import AppContext
 from app.core.engine import LotteryEngine
+from app.ui.widgets.count_up_label import CountUpLabel
 
 
 class StatsPage(QWidget):
@@ -30,6 +31,7 @@ class StatsPage(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
+        self._last_numbers: dict[str, float] = {}
         self._build_ui()
         self._refresh()
 
@@ -140,12 +142,18 @@ class StatsPage(QWidget):
                 w.deleteLater()
 
         cards = [
-            ("参与者总数", str(stats["total_participants"]), f"活跃 {stats['eligible_participants']}"),
-            ("有效中奖", str(stats["drawn_count"] - stats.get("voided_results", 0)), f"已作废 {stats.get('voided_results', 0)}"),
-            ("剩余奖品", str(stats["remaining_prize_quantity"]), f"活跃奖项 {stats['active_prizes']}"),
-            ("完成率", f"{stats['completion_rate'] * 100:.1f}%", f"已抽 {stats['drawn_count']} 份"),
+            ("参与者总数", stats["total_participants"], f"活跃 {stats['eligible_participants']}", 0, ""),
+            (
+                "有效中奖",
+                stats["drawn_count"] - stats.get("voided_results", 0),
+                f"已作废 {stats.get('voided_results', 0)}",
+                0,
+                "",
+            ),
+            ("剩余奖品", stats["remaining_prize_quantity"], f"活跃奖项 {stats['active_prizes']}", 0, ""),
+            ("完成率", stats["completion_rate"] * 100, f"已抽 {stats['drawn_count']} 份", 1, "%"),
         ]
-        for i, (label, val, trend) in enumerate(cards):
+        for i, (label, val, trend, digits, suffix) in enumerate(cards):
             frame = QFrame()
             frame.setObjectName("statCard")
             frame.setMinimumHeight(100)
@@ -158,8 +166,11 @@ class StatsPage(QWidget):
             lbl.setObjectName("statLabel")
             cl.addWidget(lbl)
 
-            v = QLabel(val)
+            # 数字从上一次刷新的值滚过来，切页时看着"活"
+            v = CountUpLabel()
             v.setObjectName("statValue")
+            v.set_count(val, digits, suffix, start=self._last_numbers.get(label))
+            self._last_numbers[label] = float(val)
             cl.addWidget(v)
 
             t = QLabel(trend)

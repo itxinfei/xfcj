@@ -26,6 +26,7 @@ SCRIPTS = [
     ("剩余功能 / 边界", "audit_remaining.py"),
     ("大屏皮肤 / 时钟", "audit_stage_skin.py"),
     ("大屏视觉层", "audit_stage_visual.py"),
+    ("主界面配色 / 动效", "audit_ui_polish.py"),
     ("抽奖流程 / 层叠残留", "audit_stage_flow.py"),
 ]
 

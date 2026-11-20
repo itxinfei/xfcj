@@ -36,6 +36,7 @@ from app.core import (
     category_label,
 )
 from app.ui.stage_window import StageWindow
+from app.ui.widgets.count_up_label import CountUpLabel
 
 
 class LotteryPage(QWidget):
@@ -124,7 +125,7 @@ class LotteryPage(QWidget):
         lbl.setObjectName("statLabel")
         cl.addWidget(lbl)
 
-        val = QLabel("—")
+        val = CountUpLabel("—")
         val.setObjectName("statValue")
         cl.addWidget(val)
 
@@ -311,16 +312,16 @@ class LotteryPage(QWidget):
 
         # 统计
         stats = session.statistics()
-        self._stat_total["value"].setText(f"{stats['total_participants']}")
+        self._stat_total["value"].set_count(stats['total_participants'])
         self._stat_total["trend"].setText(f"活跃 {stats['eligible_participants']}")
 
         prize_count = len(session.prizes)
         remaining = sum(p.remaining_quantity for p in session.prizes)
-        self._stat_prizes["value"].setText(f"{prize_count}")
+        self._stat_prizes["value"].set_count(prize_count)
         self._stat_prizes["trend"].setText(f"剩 {remaining} 份")
 
         drawn = stats["drawn_count"]
-        self._stat_drawn["value"].setText(f"{drawn}")
+        self._stat_drawn["value"].set_count(drawn)
         self._stat_drawn["trend"].setText(
             f"{stats['completion_rate'] * 100:.1f}%" if prize_count > 0 else "—"
         )
