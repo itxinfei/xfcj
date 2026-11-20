@@ -35,6 +35,7 @@ class GridEffect(QWidget):
         self._total_ticks = 9 * 2  # 每个 cell 翻两次（占位 + 中奖/未中奖）
         self._skin: StageSkin = resolve("deep")
         self._font_scale: float = 1.0
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._on_tick)
@@ -111,6 +112,7 @@ class GridEffect(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         skin = self._skin
+        p.fillRect(self.rect(), QColor(skin.bg))
 
         w, h = self.width(), self.height()
         gap = 16

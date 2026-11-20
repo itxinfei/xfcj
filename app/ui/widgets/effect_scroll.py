@@ -31,6 +31,8 @@ class ScrollEffect(QWidget):
         self._skin: StageSkin = resolve("deep")
         self._font_scale: float = 1.0
         self._align = Qt.AlignmentFlag.AlignCenter
+        # 每帧只画一个名字，必须整块铺底，否则上一帧的字会留在下面
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._on_tick)
@@ -109,11 +111,13 @@ class ScrollEffect(QWidget):
         self.update()
 
     def paintEvent(self, event) -> None:
-        if not self._display_text:
-            return
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        p.fillRect(self.rect(), QColor(self._skin.bg))
+
+        if not self._display_text:
+            return
 
         skin = self._skin
         w, h = self.width(), self.height()

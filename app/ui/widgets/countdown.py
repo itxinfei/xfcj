@@ -1,7 +1,6 @@
 """3-2-1 倒计时 widget。
 
-全屏覆盖显示数字 + 缩放动画。
-完成后发射 finished() 信号。
+覆盖在大屏中央区显示数字 + 缩放动画，完成后发射 finished() 信号。
 """
 from __future__ import annotations
 
@@ -28,7 +27,10 @@ class CountdownWidget(QWidget):
     def __init__(self, parent: QWidget | None = None, seconds: int = 3) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        # 必须自己填底色：这一层覆盖大屏中央区，每 16ms 重绘一次，
+        # 不擦背景就会把上一帧放大版的数字叠在新数字上，
+        # 看上去就是一串重影在跳（中奖倒计时那种"数字重复"尤其明显）。
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
         self._seconds = seconds
         self._current = seconds
         self._opacity = 0.0
@@ -78,10 +80,13 @@ class CountdownWidget(QWidget):
         self.update()
 
     def paintEvent(self, event) -> None:
-        if self._current < 0:
-            return
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        # 先铺底，保证这一帧是干净的
+        p.fillRect(self.rect(), QColor(self._skin.bg))
+
+        if self._current < 0:
+            return
         p.setOpacity(self._opacity)
 
         text = "GO!" if self._current == 0 else str(self._current)

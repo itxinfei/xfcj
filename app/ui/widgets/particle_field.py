@@ -51,7 +51,9 @@ class ParticleField(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        # 背景由自己整块填：粒子每帧全量重画，
+        # 不擦掉上一帧就等于让光点一路留痕，投影上看着像碎屑。
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
         self._particles: List[Particle] = []
         self._bursts: List[Burst] = []
         self._t = 0.0
@@ -137,6 +139,7 @@ class ParticleField(QWidget):
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.fillRect(self.rect(), QColor(self._skin.bg))
 
         # 粒子
         for pt in self._particles:

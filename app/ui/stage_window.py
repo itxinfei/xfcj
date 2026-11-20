@@ -102,6 +102,11 @@ class StageWindow(QWidget):
         self._slot = SlotEffect()
         for eff in (self._scroll, self._grid, self._slot):
             self._effects_stack.addWidget(eff)
+            # 三个动效的结束信号只在这里连一次。
+            # 之前是在 _run_effect 里每抽一次就连一个 lambda：
+            # 连抽两人后 finished 一次会打到两个槽，同一段滚动被重新启动，
+            # 屏幕上就表现为名字/数字重复跳。
+            eff.finished.connect(self._on_effect_done)
         self._effects_stack.setCurrentWidget(self._scroll)
 
         # HUD 底栏
@@ -644,6 +649,8 @@ class StageWindow(QWidget):
             return
         self._status_lbl.setText("抽奖中...")
         self._audio.play("start")
+        # 上一轮揭晓时收起了动效区，这里把它放回来
+        self._effects_stack.show()
         self._countdown.start()
         self._countdown.raise_()
 
@@ -684,36 +691,31 @@ class StageWindow(QWidget):
         interval = max(12, int(base_tick * speed_factor))
         total_ticks = max(20, int(max(200, anim.roll_ms) / max(1, interval)))
 
-        # 选动效对应的 start 方法
+        # 选动效对应的 start 方法（结束信号在 __init__ 里已连好，这里不要再连）
         current = self._effects_stack.currentWidget()
         if current is self._scroll:
             self._scroll.set_interval(interval)
             self._scroll.start(display_names, winner_name, total_ticks)
-            self._scroll.finished.connect(
-                lambda i=idx: self._run_effect(i + 1)
-            )
         elif current is self._grid:
             winners_so_far_masked = [display_names[
                 next((i for i, n in enumerate(self._candidate_names) if n == r.participant.name), 0)
             ] for r in self._pending_results]
             self._grid.set_interval(interval)
             self._grid.start(display_names, winners_so_far_masked)
-            self._grid.finished.connect(
-                lambda i=idx: self._run_effect(i + 1)
-            )
         elif current is self._slot:
             winners_so_far_masked = [display_names[
                 next((i for i, n in enumerate(self._candidate_names) if n == r.participant.name), 0)
             ] for r in self._pending_results]
             self._slot.set_interval(interval)
             self._slot.start(display_names, winners_so_far_masked)
-            self._slot.finished.connect(
-                lambda i=idx: self._run_effect(i + 1)
-            )
 
         self._prize_qty_lbl.setText(
             f"共 {self._winners_count} 名 · 已抽 {len(self._pending_results)} / {self._winners_count}"
         )
+
+    def _on_effect_done(self) -> None:
+        """任一动效跑完：已抽到几个就接着抽下一个。"""
+        self._run_effect(len(self._pending_results))
 
     def _finish_round(self) -> None:
         self._audio.play("winner")
@@ -723,7 +725,12 @@ class StageWindow(QWidget):
             next((i for i, n in enumerate(self._candidate_names) if n == r.participant.name), 0)
         ] for r in self._pending_results]
         self._status_lbl.setText(f"本轮完成 · 中奖 {len(self._pending_results)} 人")
-        # 显示中奖庆祝动画
+        self._prize_qty_lbl.setText(
+            f"共 {self._winners_count} 名 · 已抽 {len(self._pending_results)} / {self._winners_count}"
+        )
+        # 揭晓层盖上去之前先收起中央动效区：
+        # 不收起的话，底下那个大字号名字会透过半透明面板露出来，看着像重影。
+        self._effects_stack.hide()
         self._winner_reveal.show_winners(winner_names)
 
     def _on_reveal_done(self) -> None:
@@ -784,7 +791,9 @@ class StageWindow(QWidget):
         self._hud_top.setGeometry(0, 0, self.width(), 90)
         self._hud_bottom.setGeometry(0, self.height() - 70, self.width(), 70)
         self._effects_stack.setGeometry(0, 90, self.width(), self.height() - 160)
-        self._countdown.setGeometry(0, 0, self.width(), self.height())
+        # 倒计时只铺中央区：它现在是不透明整块重绘（防残影），
+        # 铺满全屏会把顶栏的奖项名、底栏的退出按钮一起盖掉 3 秒。
+        self._countdown.setGeometry(0, 90, self.width(), self.height() - 160)
         self._particles.setGeometry(0, 0, self.width(), self.height())
         self._winner_reveal.setGeometry(0, 0, self.width(), self.height())
         self._place_clock()

@@ -126,9 +126,9 @@ class WinnerReveal(QWidget):
 
         w, h = self.width(), self.height()
 
-        # 蒙版跟着皮肤底色走，浅色主题上也压得住后面的名字
+        # 蒙版跟着皮肤底色走，且必须是不透明的：
+        # 留一点透明度就会把底下的大字号名字透出来，看上去像重影。
         mask = QColor(skin.bg)
-        mask.setAlpha(205)
         p.fillRect(0, 0, w, h, QBrush(mask))
 
         # — 烟花粒子 —
@@ -163,7 +163,6 @@ class WinnerReveal(QWidget):
         # 面板底色
         p.setPen(QPen(QColor(skin.accent), 2))
         panel_bg = QColor(skin.panel)
-        panel_bg.setAlpha(235)
         p.setBrush(QBrush(panel_bg))
         p.drawRoundedRect(int(px), int(py), int(panel_w), int(panel_h), 20, 20)
 

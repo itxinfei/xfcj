@@ -30,6 +30,7 @@ class SlotEffect(QWidget):
         self._col_speed = [10.0, 10.0, 10.0]  # px per tick
         self._skin: StageSkin = resolve("deep")
         self._font_scale: float = 1.0
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._on_tick)
@@ -115,6 +116,7 @@ class SlotEffect(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         skin = self._skin
+        p.fillRect(self.rect(), QColor(skin.bg))
 
         w, h = self.width(), self.height()
         cell_h = 100
