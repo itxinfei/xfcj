@@ -74,7 +74,7 @@ class LotteryPage(QWidget):
 
     def _build_header(self) -> QHBoxLayout:
         h = QHBoxLayout()
-        title = QLabel("🎯 抽奖中心")
+        title = QLabel("抽奖中心")
         title.setObjectName("pageTitle")
         sub = QLabel("配置本轮抽奖参数，然后启动全屏大屏")
         sub.setObjectName("pageSub")
@@ -113,7 +113,7 @@ class LotteryPage(QWidget):
     def _stat_card(self, label: str) -> dict:
         frame = QFrame()
         frame.setObjectName("statCard")
-        frame.setMinimumHeight(108)
+        frame.setMinimumHeight(96)
         frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         cl = QVBoxLayout(frame)
         cl.setContentsMargins(18, 16, 18, 16)
@@ -143,7 +143,7 @@ class LotteryPage(QWidget):
         left = QVBoxLayout()
         left.setSpacing(4)
         title = QLabel("准备就绪")
-        title.setStyleSheet("font-size: 22px; font-weight: 700;")
+        title.setStyleSheet("font-size: 18px; font-weight: 600; color: #18181B;")
         left.addWidget(title)
         self._launch_sub = QLabel("加载中...")
         self._launch_sub.setObjectName("pageSub")
@@ -154,7 +154,7 @@ class LotteryPage(QWidget):
         btn_list = QPushButton("预览名单")
         btn_list.clicked.connect(self._preview_names)
         h.addWidget(btn_list)
-        btn_launch = QPushButton("▶ 启动全屏大屏")
+        btn_launch = QPushButton("启动全屏大屏")
         btn_launch.setObjectName("btnLaunch")
         btn_launch.clicked.connect(self._launch_stage)
         h.addWidget(btn_launch)
@@ -198,7 +198,12 @@ class LotteryPage(QWidget):
         grid.addLayout(self._labeled("抽奖模式", self._mode_combo), 1, 0)
         grid.addLayout(self._labeled("是否可重复中奖", self._repeat_chk), 1, 1)
         grid.addLayout(self._labeled("部门筛选", self._dept_combo), 2, 0)
-        layout.addLayout(grid)
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(1, 1)
+        wrap = QWidget()
+        wrap.setLayout(grid)
+        wrap.setMaximumWidth(900)
+        layout.addWidget(wrap)
         return panel
 
     def _build_effects_panel(self) -> QFrame:
@@ -215,7 +220,7 @@ class LotteryPage(QWidget):
         for name, hint, key in effects:
             card = QFrame()
             card.setObjectName("statCard")
-            card.setMinimumHeight(108)
+            card.setMinimumHeight(96)
             card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             cl = QVBoxLayout(card)
             cl.setContentsMargins(14, 12, 14, 12)
@@ -254,7 +259,6 @@ class LotteryPage(QWidget):
         outer.setSpacing(0)
 
         head = QFrame()
-        head.setObjectName("panel")
         hl = QHBoxLayout(head)
         hl.setContentsMargins(24, 18, 24, 4)
         t = QLabel(title)
@@ -264,7 +268,6 @@ class LotteryPage(QWidget):
         outer.addWidget(head)
 
         body = QFrame()
-        body.setObjectName("panel")
         bl = QVBoxLayout(body)
         bl.setContentsMargins(24, 4, 24, 24)
         bl.setSpacing(14)
@@ -276,10 +279,7 @@ class LotteryPage(QWidget):
         wrap = QVBoxLayout()
         wrap.setSpacing(6)
         lbl = QLabel(label)
-        lbl.setStyleSheet(
-            "font-size: 10px; letter-spacing: 2px; "
-            "color: rgba(255,255,255,0.5); font-weight: 600;"
-        )
+        lbl.setStyleSheet("font-size: 11px; color: #71717A;")
         wrap.addWidget(lbl)
         wrap.addWidget(control)
         return wrap
@@ -288,7 +288,9 @@ class LotteryPage(QWidget):
         self._current_effect = key
         for k, c in self._effect_btns:
             if k == key:
-                c.setStyleSheet("border-color: #ffd700; background: rgba(212, 36, 36, 0.1);")
+                c.setStyleSheet(
+                    "QFrame#statCard { border: 1px solid #C0272D;"
+                    " border-radius: 6px; background: #FFFFFF; }")
             else:
                 c.setStyleSheet("")
 
@@ -389,7 +391,7 @@ class LotteryPage(QWidget):
         for i, p in enumerate(prizes):
             card = QFrame()
             card.setObjectName("statCard")
-            card.setMinimumHeight(110)
+            card.setMinimumHeight(100)
             cl = QVBoxLayout(card)
             cl.setContentsMargins(16, 12, 16, 12)
             cl.setSpacing(4)

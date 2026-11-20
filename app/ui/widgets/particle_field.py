@@ -77,7 +77,7 @@ class ParticleField(QWidget):
             vx=random.uniform(-10, 10),
             life=1.0,
             size=random.uniform(2, 5),
-            color=QColor("#ffd700"),
+            color=QColor("#FFFFFF"),
         ))
 
     def _spawn_burst(self) -> None:
@@ -119,14 +119,6 @@ class ParticleField(QWidget):
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        w, h = self.width(), self.height()
-
-        # 渐变背景
-        from PySide6.QtGui import QRadialGradient
-        grad = QRadialGradient(w / 2, h * 0.3, w * 0.7)
-        grad.setColorAt(0.0, QColor(255, 215, 0, 30))
-        grad.setColorAt(1.0, QColor(0, 0, 0, 0))
-        p.fillRect(0, 0, w, h, grad)
 
         # 粒子
         for pt in self._particles:
@@ -141,7 +133,7 @@ class ParticleField(QWidget):
         for burst in self._bursts:
             fade = 1.0 - burst.t / burst.duration
             for s in burst.sparks:
-                color = QColor("#ffd700")
+                color = QColor("#FFFFFF")
                 color.setAlphaF(max(0, fade))
                 p.setBrush(color)
                 p.setPen(Qt.PenStyle.NoPen)

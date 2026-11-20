@@ -129,9 +129,8 @@ class StageWindow(QWidget):
         logo = QLabel("福")
         logo.setStyleSheet(f"""
             QLabel {{
-                background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
-                    stop:0 {theme.accent}, stop:1 rgba(0,0,0,0.5));
-                color: #ffd700;
+                background: #FFFFFF;
+                color: #6E1015;
                 border-radius: 10px;
                 font-size: 22px;
                 font-weight: 800;
@@ -146,10 +145,10 @@ class StageWindow(QWidget):
         tl.setContentsMargins(0, 0, 0, 0)
         tl.setSpacing(2)
         self._event_title = QLabel("XX 公司 2026 年度盛典")
-        self._event_title.setStyleSheet("font-size: 20px; font-weight: 700; color: #ffd700;")
+        self._event_title.setStyleSheet("font-size: 20px; font-weight: 700; color: #FFFFFF;")
         tl.addWidget(self._event_title)
         self._event_sub = QLabel(theme.scene_label)
-        self._event_sub.setStyleSheet("font-size: 11px; color: rgba(255,255,255,0.6); letter-spacing: 2px;")
+        self._event_sub.setStyleSheet("font-size: 11px; color: #D8CBC6; letter-spacing: 2px;")
         tl.addWidget(self._event_sub)
         bl.addWidget(text)
 
@@ -169,9 +168,11 @@ class StageWindow(QWidget):
         self._prize_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._prize_image.setStyleSheet("""
             QLabel {
-                background: rgba(255,255,255,0.08);
-                border: 1px solid rgba(255,215,0,0.25);
+                background: #7A1A20;
+                border: 1px solid #B04A50;
                 border-radius: 8px;
+                font-size: 11px;
+                color: #D8CBC6;
             }
         """)
         self._prize_image.setScaledContents(True)
@@ -183,13 +184,13 @@ class StageWindow(QWidget):
         pl.setSpacing(2)
         pl.setAlignment(Qt.AlignmentFlag.AlignRight)
         lbl = QLabel("当前奖项")
-        lbl.setStyleSheet("font-size: 11px; color: rgba(255,255,255,0.5); letter-spacing: 2px;")
+        lbl.setStyleSheet("font-size: 11px; color: #C9B9B4; letter-spacing: 2px;")
         lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
         self._prize_name_lbl = QLabel("—")
-        self._prize_name_lbl.setStyleSheet("font-size: 28px; font-weight: 700; color: #ffd700;")
+        self._prize_name_lbl.setStyleSheet("font-size: 28px; font-weight: 700; color: #FFFFFF;")
         self._prize_name_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
         self._prize_qty_lbl = QLabel("")
-        self._prize_qty_lbl.setStyleSheet("font-size: 13px; color: rgba(255,255,255,0.6);")
+        self._prize_qty_lbl.setStyleSheet("font-size: 13px; color: #D8CBC6;")
         self._prize_qty_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
 
         pl.addWidget(lbl)
@@ -210,7 +211,7 @@ class StageWindow(QWidget):
 
         # 状态
         self._status_lbl = QLabel("按 [空格] 开始抽奖 · [Esc] 退出 · [← →] 切换奖项")
-        self._status_lbl.setStyleSheet("color: rgba(255,255,255,0.6); font-size: 12px;")
+        self._status_lbl.setStyleSheet("color: #D8CBC6; font-size: 12px;")
         layout.addWidget(self._status_lbl)
 
         layout.addStretch(1)
@@ -273,7 +274,7 @@ class StageWindow(QWidget):
             layout.addWidget(btn)
 
         # ---- 音效开关 ----
-        self._btn_mute = QPushButton("🔊")
+        self._btn_mute = QPushButton("静音")
         self._btn_mute.setStyleSheet(self._nav_btn_style())
         self._btn_mute.setCheckable(True)
         self._btn_mute.clicked.connect(self._toggle_mute)
@@ -283,15 +284,15 @@ class StageWindow(QWidget):
         btn_quit = QPushButton("退出全屏 (Esc)")
         btn_quit.setStyleSheet("""
             QPushButton {
-                background: rgba(212, 36, 36, 0.3);
+                background: #8E1F26;
                 border: 1px solid #d42424;
-                color: #ffd700;
+                color: #FFFFFF;
                 border-radius: 8px;
                 padding: 6px 14px;
                 font-size: 12px;
                 font-weight: 700;
             }
-            QPushButton:hover { background: rgba(212,36,36,0.5); }
+            QPushButton:hover { background: #A8303A; }
         """)
         btn_quit.clicked.connect(self.exit_fullscreen)
         layout.addWidget(btn_quit)
@@ -303,20 +304,20 @@ class StageWindow(QWidget):
         return """
             QPushButton {
                 background: transparent;
-                border: 1px solid rgba(255,215,0,0.3);
-                color: rgba(255,255,255,0.7);
+                border: 1px solid #B04A50;
+                color: #E6DBD6;
                 border-radius: 8px;
                 padding: 6px 14px;
                 font-size: 12px;
             }
             QPushButton:hover {
-                border-color: #ffd700;
-                color: #ffd700;
+                border-color: #FFFFFF;
+                color: #FFFFFF;
             }
             QPushButton:checked {
-                background: rgba(255,215,0,0.15);
-                border-color: #ffd700;
-                color: #ffd700;
+                background: #7A1A20;
+                border-color: #FFFFFF;
+                color: #FFFFFF;
             }
         """
 
@@ -324,21 +325,21 @@ class StageWindow(QWidget):
     def _nav_btn_style() -> str:
         return """
             QPushButton {
-                background: rgba(255,255,255,0.06);
+                background: #7A1A20;
                 border: 1px solid rgba(255,255,255,0.15);
-                color: rgba(255,255,255,0.6);
+                color: #D8CBC6;
                 border-radius: 6px;
                 padding: 4px 10px;
                 font-size: 11px;
             }
             QPushButton:hover {
-                border-color: rgba(255,215,0,0.5);
-                color: #ffd700;
+                border-color: #E6DBD6;
+                color: #FFFFFF;
             }
             QPushButton:checked {
-                background: rgba(255,215,0,0.12);
-                border-color: #ffd700;
-                color: #ffd700;
+                background: #7A1A20;
+                border-color: #FFFFFF;
+                color: #FFFFFF;
             }
         """
 
@@ -407,7 +408,7 @@ class StageWindow(QWidget):
                 self._prize_image.setPixmap(pix.scaled(56, 56, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
                 return
         self._prize_image.setPixmap(QPixmap())
-        self._prize_image.setText("🎁")
+        self._prize_image.setText("奖品")
 
     def _update_round_label(self) -> None:
         """更新轮次显示。"""

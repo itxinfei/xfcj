@@ -37,7 +37,7 @@ class PrizesPage(QWidget):
         outer.setSpacing(16)
 
         head = QHBoxLayout()
-        title = QLabel("🎁 奖品管理")
+        title = QLabel("奖品管理")
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
@@ -76,6 +76,12 @@ class PrizesPage(QWidget):
             self._total_lbl.setText("未加载会话")
             return
         prizes = session.prizes
+        if not prizes:
+            hint = QLabel("还没有奖项\n点右上角「新增奖项」加一个，或用「导入」读 Excel 奖项表")
+            hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            hint.setStyleSheet("color: #A1A1AA; font-size: 13px; line-height: 200%;")
+            self._grid.addWidget(hint, 0, 0)
+            self._grid.setRowStretch(0, 1)
         for i, p in enumerate(prizes):
             self._grid.addWidget(self._prize_card(p), i // 3, i % 3)
 

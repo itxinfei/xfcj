@@ -39,7 +39,7 @@ class StatsPage(QWidget):
         outer.setSpacing(16)
 
         head = QHBoxLayout()
-        title = QLabel("📊 统计分析")
+        title = QLabel("统计分析")
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
@@ -69,7 +69,7 @@ class StatsPage(QWidget):
         self._dept_layout.setContentsMargins(24, 20, 24, 20)
         self._dept_layout.setSpacing(10)
 
-        dept_head = QLabel("🏢 部门分布")
+        dept_head = QLabel("部门分布")
         dept_head.setObjectName("panelTitle")
         self._dept_layout.addWidget(dept_head)
         self._dept_content = QLabel("—")
@@ -85,7 +85,7 @@ class StatsPage(QWidget):
         self._prize_layout.setContentsMargins(24, 20, 24, 20)
         self._prize_layout.setSpacing(10)
 
-        prize_head = QLabel("🎁 奖项进度")
+        prize_head = QLabel("奖项进度")
         prize_head.setObjectName("panelTitle")
         self._prize_layout.addWidget(prize_head)
         self._prize_content = QFrame()
@@ -101,7 +101,7 @@ class StatsPage(QWidget):
         self._winner_layout.setContentsMargins(24, 20, 24, 20)
         self._winner_layout.setSpacing(10)
 
-        winner_head = QLabel("🏆 中奖名单")
+        winner_head = QLabel("中奖名单")
         winner_head.setObjectName("panelTitle")
         self._winner_layout.addWidget(winner_head)
         self._winner_content = QLabel("暂无中奖记录")

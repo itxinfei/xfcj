@@ -40,7 +40,7 @@ class VoidRedrawPage(QWidget):
         outer.setSpacing(16)
 
         head = QHBoxLayout()
-        title = QLabel("🔄 作废与补抽")
+        title = QLabel("作废与补抽")
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
@@ -124,7 +124,7 @@ class VoidRedrawPage(QWidget):
             table.setCellWidget(i, 5, btn_void)
 
             # 补抽按钮
-            btn_redraw = QPushButton("🔄 补抽")
+            btn_redraw = QPushButton("补抽")
             btn_redraw.setEnabled(not r.is_voided)
             btn_redraw.clicked.connect(lambda _c=False, rid=r.id: self._on_redraw(rid))
             table.setCellWidget(i, 6, btn_redraw)

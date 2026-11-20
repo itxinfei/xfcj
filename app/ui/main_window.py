@@ -41,26 +41,26 @@ MENU_GROUPS = [
     {
         "label": "活动",
         "items": [
-            ("lottery", "抽奖中心", "🎯"),
-            ("cover", "活动封面", "🎨"),
-            ("stage", "现场控制", "🎬"),
+            ("lottery", "抽奖中心", ""),
+            ("cover", "活动封面", ""),
+            ("stage", "现场控制", ""),
         ],
     },
     {
         "label": "数据",
         "items": [
-            ("participants", "参与者", "👥"),
-            ("prizes", "奖品管理", "🎁"),
-            ("history", "历史记录", "📜"),
+            ("participants", "参与者", ""),
+            ("prizes", "奖品管理", ""),
+            ("history", "历史记录", ""),
         ],
     },
     {
         "label": "工具",
         "items": [
-            ("import", "导入名单", "📥"),
-            ("export", "导出结果", "📤"),
-            ("stats", "统计分析", "📊"),
-            ("void", "作废 / 补抽", "🔄"),
+            ("import", "导入名单", ""),
+            ("export", "导出结果", ""),
+            ("stats", "统计分析", ""),
+            ("void", "作废 / 补抽", ""),
         ],
     },
 ]
@@ -91,8 +91,8 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("root")
-        self.setWindowTitle("幸运抽奖 · Lucky Draw 2.0")
-        self.resize(1480, 920)
+        self.setWindowTitle("心飞抽奖")
+        self.resize(1440, 900)
 
         # 容器
         container = QWidget()
@@ -115,10 +115,10 @@ class MainWindow(QMainWindow):
     def _build_topbar(self) -> QFrame:
         bar = QFrame()
         bar.setObjectName("topbar")
-        bar.setFixedHeight(64)
+        bar.setFixedHeight(52)
         layout = QHBoxLayout(bar)
-        layout.setContentsMargins(24, 0, 24, 0)
-        layout.setSpacing(16)
+        layout.setContentsMargins(16, 0, 16, 0)
+        layout.setSpacing(10)
 
         # 品牌
         brand = QFrame()
@@ -139,13 +139,13 @@ class MainWindow(QMainWindow):
         text_layout.setContentsMargins(0, 0, 0, 0)
         text_layout.setSpacing(2)
 
-        title = QLabel("幸运抽奖")
+        title = QLabel("心飞抽奖")
         title.setObjectName("brandTitle")
         text_layout.addWidget(title)
 
-        sub = QLabel("XX 公司 2026 年度盛典")
-        sub.setObjectName("brandSub")
-        text_layout.addWidget(sub)
+        self._sub_label = QLabel(self._event_name())
+        self._sub_label.setObjectName("brandSub")
+        text_layout.addWidget(self._sub_label)
 
         brand_layout.addWidget(text_wrap)
         layout.addWidget(brand)
@@ -153,9 +153,10 @@ class MainWindow(QMainWindow):
         layout.addStretch(1)
 
         # 状态
-        status = QLabel("● 已加载 · 1,248 人")
-        status.setObjectName("statusChip")
-        layout.addWidget(status)
+        self._status_chip = QLabel(self._count_text())
+        self._status_chip.setObjectName("statusChip")
+        self._status_chip.setFixedHeight(26)
+        layout.addWidget(self._status_chip)
 
         # 主题切换
         theme_frame = QFrame()
@@ -182,26 +183,31 @@ class MainWindow(QMainWindow):
                 btn.setChecked(True)
                 break
 
+        # 只有一套主题时不显示切换器
+        if len(all_themes()) < 2:
+            theme_frame.setVisible(False)
         layout.addWidget(theme_frame)
 
         # 设置按钮
-        settings_btn = QPushButton("⚙")
+        settings_btn = QPushButton("设置")
         settings_btn.setObjectName("themeBtn")
-        settings_btn.setFixedSize(36, 36)
+        settings_btn.setToolTip("文案、动画、舞台、规则、导入导出")
+        settings_btn.setFixedHeight(32)
+        settings_btn.setMinimumWidth(64)
+        settings_btn.clicked.connect(self._open_settings)
         layout.addWidget(settings_btn)
 
         return bar
 
     def _logo_style(self) -> str:
         theme = ThemeManager().current()
-        accent = theme.accent
         return f"""
             QLabel#brandLogo {{
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {accent}, stop:1 rgba(0,0,0,0.6));
-                color: #ffd700;
-                border-radius: 10px;
+                background: {theme.accent};
+                color: #FFFFFF;
+                border-radius: 8px;
                 font-size: 18px;
-                font-weight: 800;
+                font-weight: 700;
             }}
         """
 
@@ -221,7 +227,7 @@ class MainWindow(QMainWindow):
     def _build_sidebar(self) -> QFrame:
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(220)
+        sidebar.setFixedWidth(216)
         sidebar.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
 
         layout = QVBoxLayout(sidebar)
@@ -284,10 +290,7 @@ class MainWindow(QMainWindow):
     def _build_statusbar(self):
         from PySide6.QtWidgets import QStatusBar
         sb = QStatusBar()
-        sb.showMessage(
-            f"v2.0.0 · 重构中 · 当前主题: {ThemeManager().current().name}    "
-            "F11 全屏 · 空格 抽奖 · F1 帮助"
-        )
+        sb.showMessage(self._status_text())
         return sb
 
     # ---------------- 交互 ----------------
@@ -302,7 +305,7 @@ class MainWindow(QMainWindow):
                 break
         # 切换页面
         self._stack.setCurrentWidget(self._pages[page_id])
-        self.setWindowTitle(f"{PAGE_LABELS.get(page_id, '')} · 幸运抽奖 2.0")
+        self.setWindowTitle(f"{PAGE_LABELS.get(page_id, '')} · 心飞抽奖")
 
     def _on_theme_click(self, theme_id: str) -> None:
         from PySide6.QtWidgets import QApplication
@@ -315,8 +318,52 @@ class MainWindow(QMainWindow):
         for child in self.findChildren(QLabel):
             if child.objectName() == "brandLogo":
                 child.setStyleSheet(self._logo_style())
-        # 状态栏更新主题名
-        self.statusBar().showMessage(
-            f"v2.0.0 · 重构中 · 当前主题: {ThemeManager().current().name}    "
-            "F11 全屏 · 空格 抽奖 · F1 帮助"
-        )
+        self._refresh_top()
+
+    # ---------------- 设置 ----------------
+
+    def _settings(self):
+        """当前设置对象。取不到就现造一个默认的，保证界面不崩。"""
+        from app.context import AppContext
+        s = getattr(AppContext, "settings", None)
+        if s is None:
+            from app.core.settings import Settings
+            s = Settings()
+            AppContext.settings = s
+        return s
+
+    def _event_name(self) -> str:
+        try:
+            return self._settings().wording.event_name
+        except Exception:
+            return "年度盛典"
+
+    def _count_text(self) -> str:
+        try:
+            from app.context import AppContext
+            n = len(AppContext.session.participants) if AppContext.session else 0
+        except Exception:
+            n = 0
+        return f"名单 {n} 人" if n else "还没导入名单"
+
+    def _status_text(self) -> str:
+        """状态栏版本：带快捷键，一行说清怎么操作。"""
+        return f"{self._count_text()}    F11 全屏 · 空格 抽奖 · 结尾的提示语在设置里改"
+
+    def _refresh_top(self) -> None:
+        if getattr(self, "_sub_label", None) is not None:
+            self._sub_label.setText(self._event_name())
+        if getattr(self, "_status_chip", None) is not None:
+            self._status_chip.setText(self._count_text())
+        if self.statusBar() is not None:
+            self.statusBar().showMessage(self._status_text())
+
+    def _open_settings(self) -> None:
+        from app.context import AppContext
+        from .settings_dialog import SettingsDialog
+
+        dlg = SettingsDialog(self._settings(), getattr(AppContext, "json_repo", None), self)
+        dlg.changed.connect(self._refresh_top)
+        dlg.saved.connect(self._refresh_top)
+        dlg.exec()
+        self._refresh_top()

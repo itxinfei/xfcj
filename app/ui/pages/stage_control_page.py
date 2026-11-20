@@ -50,7 +50,7 @@ class StageControlPage(QWidget):
         outer.setSpacing(20)
 
         head = QHBoxLayout()
-        title = QLabel("🎬 现场控制")
+        title = QLabel("现场控制")
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
@@ -79,7 +79,7 @@ class StageControlPage(QWidget):
         layout.addWidget(hdr)
 
         self._status_name = QLabel("—")
-        self._status_name.setStyleSheet("font-size: 18px; font-weight: 700; color: #ffd700;")
+        self._status_name.setStyleSheet("font-size: 18px; font-weight: 600; color: #18181B;")
         layout.addWidget(self._status_name)
 
         self._status_counts = QLabel("—")
@@ -110,10 +110,10 @@ class StageControlPage(QWidget):
 
             key_lbl = QLabel(key)
             key_lbl.setStyleSheet("""
-                background: rgba(255,215,0,0.15);
-                color: #ffd700;
-                border: 1px solid rgba(255,215,0,0.3);
-                border-radius: 6px;
+                background: #F7F7F8;
+                color: #52525B;
+                border: 1px solid #E4E4E7;
+                border-radius: 4px;
                 padding: 3px 10px;
                 font-size: 11px;
                 font-weight: 600;
@@ -135,12 +135,12 @@ class StageControlPage(QWidget):
         hdr.setObjectName("panelTitle")
         layout.addWidget(hdr)
 
-        self._sound_chk = QCheckBox("🔊 音效（需要 WAV 文件 + pygame）")
+        self._sound_chk = QCheckBox("音效（需要 WAV 文件 + pygame）")
         self._sound_chk.setChecked(False)
         self._sound_chk.setEnabled(False)  # 依赖 pygame 可选
         layout.addWidget(self._sound_chk)
 
-        self._privacy_chk = QCheckBox("🔒 大屏投影时隐私屏蔽（姓名脱敏）")
+        self._privacy_chk = QCheckBox("大屏投影时隐私屏蔽（姓名脱敏）")
         self._privacy_chk.setChecked(False)
         layout.addWidget(self._privacy_chk)
 

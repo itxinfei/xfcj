@@ -40,7 +40,7 @@ class HistoryPage(QWidget):
         outer.setSpacing(16)
 
         head = QHBoxLayout()
-        title = QLabel("📜 历史记录")
+        title = QLabel("历史记录")
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)

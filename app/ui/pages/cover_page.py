@@ -48,7 +48,7 @@ class CoverPage(QWidget):
         # 顶栏
         head = QHBoxLayout()
         head.setSpacing(12)
-        title = QLabel("🎨 活动封面")
+        title = QLabel("活动封面")
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
@@ -94,7 +94,7 @@ class CoverPage(QWidget):
         divider1.setFrameShape(QFrame.Shape.HLine)
         divider1.setObjectName("panelTitle")
         divider1.setFixedHeight(1)
-        divider1.setStyleSheet("background: rgba(255,255,255,0.06);")
+        divider1.setStyleSheet("background: #E4E4E7;")
         layout.addWidget(divider1)
 
         layout.addWidget(self._field_label("活动名称"))
@@ -118,7 +118,7 @@ class CoverPage(QWidget):
         divider2 = QFrame()
         divider2.setFrameShape(QFrame.Shape.HLine)
         divider2.setFixedHeight(1)
-        divider2.setStyleSheet("background: rgba(255,255,255,0.06);")
+        divider2.setStyleSheet("background: #E4E4E7;")
         layout.addWidget(divider2)
 
         # 倒计时

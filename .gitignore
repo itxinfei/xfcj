@@ -30,7 +30,11 @@ htmlcov/
 # 运行时数据与日志
 data/*.db
 data/*.db-journal
+data/*.json
 *.log
+
+# 设计工具的工作目录
+.impeccable/
 
 # 工具缓存
 .codebuddy/

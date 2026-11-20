@@ -48,7 +48,7 @@ class ParticipantsPage(QWidget):
         outer.setSpacing(16)
 
         head = QHBoxLayout()
-        title = QLabel("👥 参与者")
+        title = QLabel("参与者")
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
@@ -111,10 +111,13 @@ class ParticipantsPage(QWidget):
             self._table.setItem(r, 5, QTableWidgetItem(_status_label(p.status)))
 
         eligible = sum(1 for p in items if p.is_eligible())
-        self._foot.setText(
-            f"共 {len(items)} 人 · 活跃 {eligible} · "
-            f"手机号默认脱敏显示（如 138****8001）"
-        )
+        if items:
+            self._foot.setText(
+                f"共 {len(items)} 人 · 活跃 {eligible} · "
+                f"手机号默认脱敏显示（如 138****8001）"
+            )
+        else:
+            self._foot.setText("还没有名单 · 点右上角「导入」读 Excel，或「新增」手加一个人")
 
     # ---------------- 交互 ----------------
 

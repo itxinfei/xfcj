@@ -39,7 +39,7 @@ class ExportPage(QWidget):
         outer.setSpacing(16)
 
         head = QHBoxLayout()
-        title = QLabel("📤 导出结果")
+        title = QLabel("导出结果")
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
@@ -79,7 +79,7 @@ class ExportPage(QWidget):
         row.addWidget(self._winner_count)
         layout.addLayout(row)
 
-        btn = QPushButton("📤 导出中奖名单")
+        btn = QPushButton("导出中奖名单")
         btn.setObjectName("btnPrimary")
         btn.clicked.connect(self._on_export_winners)
         layout.addWidget(btn)
@@ -112,7 +112,7 @@ class ExportPage(QWidget):
         row.addWidget(self._part_count)
         layout.addLayout(row)
 
-        btn = QPushButton("📤 导出全部参与者")
+        btn = QPushButton("导出全部参与者")
         btn.setObjectName("btnPrimary")
         btn.clicked.connect(self._on_export_participants)
         layout.addWidget(btn)
@@ -145,7 +145,7 @@ class ExportPage(QWidget):
         row.addWidget(self._prize_count)
         layout.addLayout(row)
 
-        btn = QPushButton("📤 导出奖品清单")
+        btn = QPushButton("导出奖品清单")
         btn.setObjectName("btnPrimary")
         btn.clicked.connect(self._on_export_prizes)
         layout.addWidget(btn)

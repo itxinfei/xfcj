@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>心飞抽奖 · 大屏</title>
+<style>
+:root{--deep:#6E1015;--cream:#FFF8F0;--dim:rgba(255,248,240,.62);--hair:rgba(255,248,240,.16)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{
+  background:var(--deep);color:var(--cream);display:flex;flex-direction:column;
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.num{font-variant-numeric:tabular-nums}
+
+/* 全部落在中轴线上，字号跟屏高走 */
+.head{height:11vh;display:flex;align-items:center;justify-content:center}
+.head h1{font-family:"Songti SC","Noto Serif SC",Georgia,serif;font-size:2.2vh;letter-spacing:.36em;font-weight:400;color:var(--dim);text-align:center}
+
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 48px;text-align:center}
+.lot{font-family:"Songti SC","Noto Serif SC",Georgia,serif;font-size:2.6vh;letter-spacing:.34em;color:var(--dim);font-weight:400}
+.who{
+  margin-top:3.4vh;
+  font-family:"Songti SC","Noto Serif SC",Georgia,serif;
+  font-size:15vh;line-height:1.06;letter-spacing:.12em;font-weight:600;color:var(--cream);
+}
+.meta{margin-top:3.6vh;font-size:1.9vh;letter-spacing:.16em;color:var(--dim)}
+.meta u{text-decoration:none;opacity:.45;margin:0 12px}
+
+.foot{height:8vh;border-top:1px solid var(--hair);display:flex;align-items:center;justify-content:center;gap:0;font-size:1.4vh;letter-spacing:.12em;color:var(--dim)}
+.foot span{padding:0 20px;border-left:1px solid var(--hair)}
+.foot span:first-child{border-left:0;padding-left:0}
+.foot b{color:var(--cream);font-weight:400;margin-left:7px}
+.foot .seed{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:1.2vh;letter-spacing:.1em;color:rgba(255,248,240,.42)}
+</style>
+</head>
+<body>
+
+<header class="head">
+  <h1>XX 公司 2026 年度盛典</h1>
+</header>
+
+<main class="stage">
+  <div class="lot">三等奖</div>
+  <div class="who">许知遥</div>
+  <div class="meta num">Nº 109<u>/</u>技术部<u>/</u>21:04:17</div>
+</main>
+
+<footer class="foot">
+  <span>本轮<b class="num">第 3 位 / 共 6 位</b></span>
+  <span>在场<b class="num">186</b></span>
+  <span>已中<b class="num">42</b></span>
+  <span class="seed">4F2A 91C7</span>
+</footer>
+
+</body>
+</html>

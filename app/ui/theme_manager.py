@@ -1,25 +1,26 @@
-"""主题管理器：注册 / 应用 / 切换 QSS 主题。
+"""主题：只有一套。
 
-主题以资源目录下的 .qss 文件形式存放，每个主题一个完整样式表。
-切换主题只需重新设置 QApplication 的样式表。
+之前有三套彩色主题，切来切去反而让界面显得花。现在收敛成一套纯色：
+白底、灰线、近黑字，强调色只有一个深红。切主题这件事本身被删掉了，
+顶栏的主题按钮组在没有第二套主题时自动隐藏。
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QColor, QPalette
+from PySide6.QtWidgets import QApplication, QStyleFactory
 
 
 @dataclass(frozen=True)
 class Theme:
-    """主题描述。"""
-    id: str                 # 内部 id
-    name: str               # 显示名（按钮标签）
-    qss_filename: str       # 相对路径（themes/xxx.qss）
-    accent: str             # 强调色（用于按钮 active 状态等）
-    scene_label: str         # 大屏投影时的活动主题名
+    id: str
+    name: str
+    qss_filename: str
+    accent: str
+    scene_label: str
 
     @property
     def qss_path(self) -> Path:
@@ -28,47 +29,35 @@ class Theme:
 
 THEMES_DIR = Path(__file__).parent / "themes"
 
+ACCENT = "#C0272D"
 
-# 注册三套现代主题
 REGISTRY: Dict[str, Theme] = {
-    "ocean": Theme(
-        id="ocean",
-        name="海洋蓝",
-        qss_filename="modern_ocean.qss",
-        accent="#3b82f6",
+    "xinfei": Theme(
+        id="xinfei",
+        name="心飞",
+        qss_filename="xinfei.qss",
+        accent=ACCENT,
         scene_label="LUCKY DRAW",
-    ),
-    "violet": Theme(
-        id="violet",
-        name="紫罗兰",
-        qss_filename="modern_violet.qss",
-        accent="#8b5cf6",
-        scene_label="TECH SUMMIT",
-    ),
-    "ember": Theme(
-        id="ember",
-        name="暖橙",
-        qss_filename="modern_ember.qss",
-        accent="#f59e0b",
-        scene_label="GALA NIGHT",
     ),
 }
 
+# 旧配置里还留着 ocean / violet / ember，读到时统一落到唯一主题，不报错
+LEGACY = {"ocean": "xinfei", "violet": "xinfei", "ember": "xinfei"}
+
 
 def all_themes() -> List[Theme]:
-    """按固定顺序返回所有主题。"""
-    return [REGISTRY[k] for k in ("ocean", "violet", "ember")]
+    return [REGISTRY["xinfei"]]
 
 
 def get_theme(theme_id: str) -> Theme:
-    """按 id 取主题，未知时回退到红金。"""
-    return REGISTRY.get(theme_id, REGISTRY["ocean"])
+    tid = LEGACY.get(theme_id, theme_id)
+    return REGISTRY.get(tid, REGISTRY["xinfei"])
 
 
 class ThemeManager:
     """应用级单例，记录当前主题。"""
 
-    _current_id: str = "ocean"
+    _current_id: str = "xinfei"
 
     @classmethod
     def current(cls) -> Theme:
@@ -79,16 +68,23 @@ class ThemeManager:
         return cls._current_id
 
     @classmethod
-    def apply(cls, app: QApplication, theme_id: str) -> None:
-        """应用主题到 QApplication。"""
+    def apply(cls, app: QApplication, theme_id: str = "xinfei") -> None:
         theme = get_theme(theme_id)
+        # Fusion 是纯色方案的前提：原生样式会和 QSS 打架，
+        # 复选框、数字框、表头会各画各的
+        app.setStyle(QStyleFactory.create("Fusion"))
+
+        pal = app.palette()
+        pal.setColor(QPalette.ColorRole.Highlight, QColor(theme.accent))
+        pal.setColor(QPalette.ColorRole.HighlightedText, QColor("#FFFFFF"))
+        app.setPalette(pal)
+
         qss = theme.qss_path.read_text(encoding="utf-8")
         app.setStyleSheet(qss)
-        cls._current_id = theme_id
+        cls._current_id = theme.id
 
     @classmethod
     def toggle_to(cls, app: QApplication, theme_id: str) -> None:
-        """同 apply，但若已应用则跳过。"""
-        if theme_id == cls._current_id:
+        if get_theme(theme_id).id == cls._current_id:
             return
         cls.apply(app, theme_id)

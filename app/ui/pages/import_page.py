@@ -48,7 +48,7 @@ class ImportPage(QWidget):
         outer.setSpacing(16)
 
         head = QHBoxLayout()
-        title = QLabel("📥 导入名单")
+        title = QLabel("导入名单")
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
@@ -78,7 +78,7 @@ class ImportPage(QWidget):
         # 文件导入行
         row = QHBoxLayout()
         self._file_label = QLabel("未选择文件")
-        self._file_label.setStyleSheet("color: rgba(255,255,255,0.4);")
+        self._file_label.setStyleSheet("color: #A1A1AA;")
         row.addWidget(self._file_label, 1)
 
         btn_browse = QPushButton("选择文件…")
@@ -135,7 +135,7 @@ class ImportPage(QWidget):
 
         row = QHBoxLayout()
         self._prize_file_label = QLabel("未选择文件")
-        self._prize_file_label.setStyleSheet("color: rgba(255,255,255,0.4);")
+        self._prize_file_label.setStyleSheet("color: #A1A1AA;")
         row.addWidget(self._prize_file_label, 1)
 
         btn_browse = QPushButton("选择文件…")
@@ -186,7 +186,7 @@ class ImportPage(QWidget):
 
         self._preview_items = items
         self._file_label.setText(Path(path).name)
-        self._file_label.setStyleSheet("color: rgba(255,255,255,0.8);")
+        self._file_label.setStyleSheet("color: #18181B;")
         self._render_preview(items)
 
     def _render_preview(self, items: List[Participant]) -> None:
@@ -262,7 +262,7 @@ class ImportPage(QWidget):
 
         self._prize_preview_items = prizes
         self._prize_file_label.setText(Path(path).name)
-        self._prize_file_label.setStyleSheet("color: rgba(255,255,255,0.8);")
+        self._prize_file_label.setStyleSheet("color: #18181B;")
 
         table = self._prize_preview_table
         table.setRowCount(min(len(prizes), 50))

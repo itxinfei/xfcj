@@ -13,6 +13,7 @@ from app.core import (
     Prize,
     SqliteRepository,
 )
+from app.core.settings import Settings
 
 
 class AppContext:
@@ -20,12 +21,18 @@ class AppContext:
 
     json_repo: JsonRepository
     sqlite_repo: SqliteRepository
+    settings: Settings
     session: Optional[LotterySession] = None
 
     @classmethod
     def init(cls) -> None:
         cls.json_repo = JsonRepository("data")
         cls.sqlite_repo = SqliteRepository("data/lottery.db")
+        cls.settings = Settings.load(cls.json_repo)
+        try:
+            cls.json_repo.save_settings(cls.settings.to_json_dict())
+        except Exception:
+            pass
 
     @classmethod
     def load_default_session(cls) -> LotterySession:
