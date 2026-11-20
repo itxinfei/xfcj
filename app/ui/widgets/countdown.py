@@ -13,7 +13,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
 from app.ui.stage_paint import paint_backdrop, paint_text_glow, window_rect_for
@@ -96,7 +96,8 @@ class CountdownWidget(QWidget):
 
         # 居中绘制
         w, h = self.width(), self.height()
-        font = QFont("Microsoft YaHei UI", int(min(w, h) * 0.4))
+        font_size = int(min(w, h) * 0.4)
+        font = QFont("Microsoft YaHei UI", font_size)
         font.setBold(True)
         p.setFont(font)
 
@@ -112,8 +113,20 @@ class CountdownWidget(QWidget):
         x = (w - text_w) / 2
         baseline = h / 2 + metrics.ascent() / 2 - metrics.descent() / 2
         path.addText(x, baseline, font, text)
-        glow_w = max(4, int(min(w, h) * 0.4 * 0.05))
-        paint_text_glow(p, path, self._skin.accent, glow_w, strength=0.9)
+        paint_text_glow(p, path, self._skin.accent, self._glow_width(font_size), strength=0.9)
 
-        p.setPen(color)
-        p.drawPath(path)
+        # 描一圈细边再把里面填实。原来的 1px 细线画出来的空心字，
+        # 投到 LED 墙上只剩一层发灰的轮廓，远看不如图形本身清楚。
+        if self._skin.on_dark:
+            pen = QPen(QColor(self._skin.panel))
+            pen.setWidth(self._outline_width(font_size))
+            p.strokePath(path, pen)
+        p.fillPath(path, QBrush(color))
+
+    @staticmethod
+    def _outline_width(font_size: int) -> int:
+        return max(2, int(font_size * 0.025))
+
+    @staticmethod
+    def _glow_width(font_size: int) -> int:
+        return max(4, int(font_size * 0.05))

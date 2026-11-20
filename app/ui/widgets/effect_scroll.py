@@ -153,6 +153,24 @@ class ScrollEffect(QWidget):
             )
         return font
 
+    def _font_size(self, w: int, h: int) -> int:
+        """实际绘制用的字号。
+
+        缩放是折进字号里的：先算出缩放后的字号再光栅化，
+        而不是把已经画好的字用坐标系放大 —— 后者每一帧都在做插值，字边发灰。
+        """
+        base = max(12, int(min(w, h) * 0.22 * self._font_scale))
+        return max(12, int(round(base * self._scale)))
+
+    @staticmethod
+    def _outline_width(font_size: int) -> int:
+        """深色描边宽度。超过字号的 3% 就会把笔画吃窄，大字会变成空心描边字。"""
+        return max(2, int(font_size * 0.025))
+
+    @staticmethod
+    def _glow_width(font_size: int) -> int:
+        return max(3, int(font_size * 0.045))
+
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -164,15 +182,12 @@ class ScrollEffect(QWidget):
 
         skin = self._skin
         w, h = self.width(), self.height()
-        font_size = max(12, int(min(w, h) * 0.22 * self._font_scale))
+        font_size = self._font_size(w, h)
         font = self._name_font(font_size)
         p.setFont(font)
 
         # 中心（就位后再按对齐方式摆）
-        cx, cy = w / 2, h / 2
-        p.translate(cx, cy)
-        p.scale(self._scale, self._scale)
-        p.translate(-cx, -cy)
+        cy = h / 2
 
         metrics = p.fontMetrics()
         text_w = metrics.horizontalAdvance(self._display_text)
@@ -191,13 +206,13 @@ class ScrollEffect(QWidget):
         # 落定后最亮，滚动时收着，避免一路都在闪。
         if skin.on_dark:
             glow_strength = 0.35 + 0.65 * self._shine
-            paint_text_glow(p, path, skin.accent, max(3, int(font_size * 0.07)), glow_strength)
+            paint_text_glow(p, path, skin.accent, self._glow_width(font_size), glow_strength)
 
         # 深底上描一圈底色边，把字从背景里剥出来；
         # 浅底描白边等于把字描糊，直接不描。
         if skin.on_dark:
             pen = QPen(QColor(skin.panel))
-            pen.setWidth(max(4, int(font_size * 0.06)))
+            pen.setWidth(self._outline_width(font_size))
             p.strokePath(path, pen)
 
         p.fillPath(path, QBrush(QColor(skin.accent)))
