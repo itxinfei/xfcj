@@ -151,8 +151,9 @@ ENUM_LABELS: Dict[str, Dict[str, str]] = {
     "format": {"xlsx": "Excel", "csv": "CSV"},
 }
 
-SECTIONS: List[tuple[str, str, str]] = [
-    ("wording", "文案与称谓", "屏幕上出现的每一句话"),
+_NARROW_FIELDS: set[str] = {"fullscreen_hotkey"}
+
+SECTIONS: List[tuple[str, str, str]] = [    ("wording", "文案与称谓", "屏幕上出现的每一句话"),
     ("animation", "动画", "手感，全部可按毫秒调"),
     ("stage", "舞台", "颜色、字号、露什么"),
     ("draw", "抽奖规则", "怎么抽、抽几个、能不能重复"),
@@ -310,9 +311,11 @@ class SettingsDialog(QDialog):
             if not isinstance(widget, QCheckBox):
                 widget.setMinimumWidth(200)
             if isinstance(widget, (QSpinBox, QDoubleSpinBox)):
-                widget.setMaximumWidth(200)
+                widget.setMaximumWidth(240)
             elif isinstance(widget, QComboBox):
-                widget.setMaximumWidth(280)
+                widget.setMaximumWidth(240)
+            elif fname in _NARROW_FIELDS:
+                widget.setMaximumWidth(240)
             label = QLabel(FIELD_LABELS.get(fname, fname))
             label.setObjectName("settingsLabel")
             label.setFixedWidth(150)
@@ -445,7 +448,7 @@ class SettingsDialog(QDialog):
         menu.clicked.connect(clear)
 
         box = QWidget()
-        box.setMaximumWidth(280)
+        box.setMaximumWidth(240)
         lay = QHBoxLayout(box)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)

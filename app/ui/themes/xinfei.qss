@@ -182,7 +182,7 @@ QComboBox:focus, QPlainTextEdit:focus, QTextEdit:focus {
 }
 
 QSpinBox, QDoubleSpinBox {
-    padding-right: 22px;
+    padding-right: 24px;
 }
 
 QComboBox::drop-down {
