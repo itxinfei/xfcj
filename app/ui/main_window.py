@@ -399,6 +399,7 @@ class MainWindow(QMainWindow):
             if isinstance(w, StageWindow):
                 try:
                     w.apply_skin()
+                    w.configure_audio()
                     w.set_event(self._event_name(), self._event_sub())
                 except Exception:
                     logging.exception("刷新大屏皮肤失败")

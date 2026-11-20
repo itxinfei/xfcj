@@ -1,5 +1,6 @@
 """服务层入口。"""
-from .audio import AudioManager, get_audio_manager
+from .audio import AudioManager, configure_from_settings, get_audio_manager
+from .sound_synth import ensure_default_sounds, SOUND_NAMES
 from .importers import (
     ImporterError,
     import_any,
@@ -21,7 +22,8 @@ from .privacy import (
 )
 
 __all__ = [
-    "AudioManager", "get_audio_manager",
+    "AudioManager", "configure_from_settings", "get_audio_manager",
+    "ensure_default_sounds", "SOUND_NAMES",
     "ImporterError",
     "import_any", "import_csv", "import_excel", "import_txt",
     "import_image_folder", "import_prizes", "parse_category",

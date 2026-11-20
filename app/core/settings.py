@@ -270,13 +270,28 @@ class ExportSettings(BaseModel):
 # ============================================================
 
 class AudioSettings(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    """音效。四个事件各能指向用户自己的音频文件，留空走内置。"""
 
-    enabled: bool = False
+    # 旧版有 roll_sound / win_sound 两个键，读到就迁移，不能因此整份设置回默认
+    model_config = ConfigDict(extra="ignore")
+
+    enabled: bool = True
     volume: int = Field(60, ge=0, le=100)
-    roll_sound: Optional[str] = None
-    win_sound: Optional[str] = None
     mute_on_fullscreen: bool = False
+    loop_rolling: bool = Field(True, description="滚动音循环播放，直到落定")
+
+    sound_start: Optional[str] = Field(None, max_length=260, description="开始抽奖音效")
+    sound_rolling: Optional[str] = Field(None, max_length=260, description="滚动音效")
+    sound_winner: Optional[str] = Field(None, max_length=260, description="中奖音效")
+    sound_applause: Optional[str] = Field(None, max_length=260, description="掌声")
+
+    def overrides(self) -> Dict[str, Optional[str]]:
+        return {
+            "start": self.sound_start,
+            "rolling": self.sound_rolling,
+            "winner": self.sound_winner,
+            "applause": self.sound_applause,
+        }
 
 
 # ============================================================
@@ -298,6 +313,22 @@ class WindowSettings(BaseModel):
 # ============================================================
 # 根模型
 # ============================================================
+
+def _migrate_audio_keys(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """旧版音效只有 roll_sound / win_sound 两个键，新模型拆成四个 sound_*。
+
+    就地改名，改完把旧键摘掉 —— 留着会被当成未知键。
+    """
+    audio = raw.get("audio") if isinstance(raw, dict) else None
+    if not isinstance(audio, dict):
+        return raw
+    for old, new in (("roll_sound", "sound_rolling"), ("win_sound", "sound_winner")):
+        if old in audio:
+            value = audio.pop(old)
+            if value and not audio.get(new):
+                audio[new] = value
+    return raw
+
 
 class Settings(BaseModel):
     """全部设置。序列化成一个 JSON，跟着用户走，不跟着活动走。
@@ -388,6 +419,7 @@ class Settings(BaseModel):
         raw = repo.load_settings()
         if not raw:
             return cls()
+        raw = _migrate_audio_keys(raw)
         if raw.get("version", 0) < cls.model_fields["version"].default:
             return cls.from_legacy(raw)
         try:

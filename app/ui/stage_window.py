@@ -31,7 +31,7 @@ from app.core.engine import EngineError
 from app.ui.theme_manager import ThemeManager
 from app.ui.stage_skin import StageSkin, resolve
 from app.services.privacy import mask_name
-from app.services.audio import get_audio_manager
+from app.services.audio import configure_from_settings, get_audio_manager
 from app.ui.widgets import (
     CountdownWidget,
     GridEffect,
@@ -75,6 +75,7 @@ class StageWindow(QWidget):
         self._build_ui()
         self._bind_keys()
         self.apply_skin()
+        self.configure_audio()
 
     # ---------------- UI ----------------
 
@@ -671,6 +672,7 @@ class StageWindow(QWidget):
         except EngineError as e:
             # 抽不出来就别停在「抽奖中」，把半截状态收回，让用户能重试
             self._pending_results.clear()
+            self._audio.release("rolling")
             self._status_lbl.setText(f"抽奖失败：{e}")
             return
 
@@ -718,6 +720,7 @@ class StageWindow(QWidget):
         self._run_effect(len(self._pending_results))
 
     def _finish_round(self) -> None:
+        self._audio.release("rolling")
         self._audio.play("winner")
         self._audio.play("applause")
         display_names = self._candidate_names_masked if self._privacy_mode else self._candidate_names
@@ -742,10 +745,43 @@ class StageWindow(QWidget):
 
     def enter_fullscreen(self) -> None:
         self.showFullScreen()
+        self._apply_fullscreen_mute(True)
 
     def exit_fullscreen(self) -> None:
+        self._apply_fullscreen_mute(False)
         self.showNormal()
         self.close()
+
+    # ---------------- 音效 ----------------
+
+    def configure_audio(self) -> None:
+        """把设置里的音效项灌进管理器，并决定静音按钮能不能点。"""
+        settings = getattr(AppContext, "settings", None)
+        if settings is None:
+            return
+        configure_from_settings(settings, self._audio)
+        audio_cfg = settings.audio
+        usable = self._audio.available and audio_cfg.enabled
+        if hasattr(self, "_btn_mute"):
+            self._btn_mute.setEnabled(usable)
+            if not usable:
+                self._btn_mute.setText(
+                    "静音" if not audio_cfg.enabled else "无音频设备"
+                )
+                self._btn_mute.setToolTip(
+                    "设置 → 音效 里启用后才能用" if not audio_cfg.enabled
+                    else "这台机器没找到可用的音频输出"
+                )
+
+    def _apply_fullscreen_mute(self, fullscreen: bool) -> None:
+        settings = getattr(AppContext, "settings", None)
+        if settings is None:
+            return
+        if not getattr(settings.audio, "mute_on_fullscreen", False):
+            return
+        self._audio.muted = fullscreen
+        if hasattr(self, "_btn_mute"):
+            self._btn_mute.setText("静音" if fullscreen else "声音")
 
     # ---------------- 速度控制 ----------------
 
@@ -757,7 +793,6 @@ class StageWindow(QWidget):
     def _toggle_mute(self, checked: bool) -> None:
         self._audio.muted = checked
         self._btn_mute.setText("静音" if checked else "声音")
-
     # ---------------- 轮次导航 ----------------
 
     def _go_prev_prize(self) -> None:

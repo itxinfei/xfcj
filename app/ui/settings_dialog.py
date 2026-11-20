@@ -122,8 +122,11 @@ FIELD_LABELS: Dict[str, str] = {
     # 音效
     "enabled": "启用音效",
     "volume": "音量",
-    "roll_sound": "滚动音效文件",
-    "win_sound": "中奖音效文件",
+    "loop_rolling": "滚动音循环播放",
+    "sound_start": "开始抽奖音",
+    "sound_rolling": "滚动音",
+    "sound_winner": "中奖音",
+    "sound_applause": "掌声",
     "mute_on_fullscreen": "全屏时静音",
     # 窗口
     "esc_exit_fullscreen": "ESC 可退出全屏",
@@ -371,6 +374,8 @@ class SettingsDialog(QDialog):
         if _is_optional(ann):
             args = [a for a in get_args(ann) if a is not type(None)]
             if args and args[0] is str:
+                if fname.startswith("sound_"):
+                    return self._sound_row(section, fname, value)
                 if "color" in fname or fname.endswith("override"):
                     return self._color_picker(section, fname, value)
                 return self._line(section, fname, value, _max_len(field))
@@ -469,7 +474,97 @@ class SettingsDialog(QDialog):
         lay.addWidget(menu)
         return box
 
-    # ---------- 写回 ----------
+    def _sound_row(self, section: str, fname: str, value):
+        """音效一行：显示当前文件名 + 选择 / 试听 / 恢复内置。"""
+        from pathlib import Path
+        from PySide6.QtWidgets import QFileDialog
+
+        from app.services.audio import get_audio_manager
+
+        name = fname[len("sound_"):]
+        box = QWidget()
+        box.setMaximumWidth(430)
+        lay = QHBoxLayout(box)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+
+        shown = QLabel(self._sound_caption(value))
+        shown.setObjectName("settingsHint")
+        shown.setFixedWidth(110)
+        shown.setToolTip(value or "内置音效")
+
+        def set_value(v) -> None:
+            shown.setText(self._sound_caption(v))
+            shown.setToolTip(v or "内置音效")
+
+        def pick() -> None:
+            path, _ = QFileDialog.getOpenFileName(
+                self, "选择音频", "",
+                "音频 (*.wav *.mp3 *.ogg *.flac);;所有文件 (*)",
+            )
+            if not path:
+                return
+            set_value(path)
+            self._set(section, fname, path)
+            self._preview_sound(name, path)
+
+        def preview() -> None:
+            self._preview_sound(name, getattr(getattr(self._settings, section), fname))
+
+        def restore() -> None:
+            set_value(None)
+            self._set(section, fname, None)
+
+        btn_pick = QPushButton("选择音频")
+        btn_pick.setObjectName("settingsGhost")
+        btn_pick.clicked.connect(pick)
+        btn_play = QPushButton("试听")
+        btn_play.setObjectName("settingsGhost")
+        btn_play.setFixedWidth(58)
+        btn_play.clicked.connect(preview)
+        btn_reset = QPushButton("内置")
+        btn_reset.setObjectName("settingsGhost")
+        btn_reset.setFixedWidth(58)
+        btn_reset.clicked.connect(restore)
+
+        lay.addWidget(shown)
+        lay.addWidget(btn_pick)
+        lay.addWidget(btn_play)
+        lay.addWidget(btn_reset)
+        lay.addStretch(1)
+        box.set_value = set_value  # type: ignore[attr-defined]
+        return box
+
+    @staticmethod
+    def _sound_caption(value) -> str:
+        """只留能认出来的部分，长文件名按中段省略。"""
+        from pathlib import Path
+        if not value:
+            return "内置音效"
+        name = Path(str(value)).name
+        if len(name) <= 16:
+            return name
+        return f"{name[:8]}…{name[-5:]}"
+
+    def _preview_sound(self, name: str, path) -> None:
+        """按当前还没保存的设置试听一次。"""
+        from app.services.audio import configure_from_settings, get_audio_manager
+
+        audio = get_audio_manager()
+        overrides = self._settings.audio.overrides()
+        overrides[name] = path
+        audio.configure(
+            enabled=True,
+            volume=self._settings.audio.volume / 100.0,
+            overrides=overrides,
+            loop_rolling=False,
+        )
+        ok = audio.preview(name)
+        if not ok:
+            QMessageBox.information(
+                self, "试听",
+                "这一声没能播放：文件不存在、格式不支持，或者这台机器没有音频输出。",
+            )
     def _set(self, section: str, fname: str, value) -> None:
         sub = getattr(self._settings, section)
         setattr(sub, fname, value)
@@ -522,6 +617,8 @@ class SettingsDialog(QDialog):
                     i = w.findData(v.value if isinstance(v, Enum) else v)
                     if i >= 0:
                         w.blockSignals(True); w.setCurrentIndex(i); w.blockSignals(False)
+                elif callable(getattr(w, "set_value", None)):
+                    w.set_value(v)
 
     def _save(self) -> None:
         if self._repo is not None:
