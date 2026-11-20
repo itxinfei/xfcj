@@ -73,16 +73,15 @@ class ParticipantsPage(QWidget):
         self._table.setHorizontalHeaderLabels(
             ["姓名", "工号", "部门", "手机号", "权重", "状态"]
         )
-        self._table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.Stretch
-        )
-        self._table.horizontalHeader().setSectionResizeMode(
-            0, QHeaderView.ResizeMode.Stretch
-        )
-        self._table.horizontalHeader().setSectionResizeMode(
-            5, QHeaderView.ResizeMode.ResizeToContents
-        )
+        header = self._table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for i, w in ((1, 170), (2, 200), (3, 200), (4, 110), (5, 100)):
+            header.setSectionResizeMode(i, QHeaderView.ResizeMode.Fixed)
+            self._table.setColumnWidth(i, w)
         self._table.verticalHeader().setVisible(False)
+
+        self._table.horizontalHeader().setFixedHeight(32)
         self._table.setSelectionBehavior(self._table.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(self._table.EditTrigger.NoEditTriggers)
         self._table.doubleClicked.connect(self._on_edit)
@@ -91,6 +90,22 @@ class ParticipantsPage(QWidget):
         self._foot = QLabel("—")
         self._foot.setObjectName("pageSub")
         outer.addWidget(self._foot)
+
+        # 空态：贴在表格可视区中间
+        self._empty = QLabel(self._table.viewport())
+        self._empty.setText(
+            '<div style="color:#71717A;font-size:14px;">还没有名单</div>'
+            '<div style="color:#A1A1AA;font-size:12px;margin-top:6px;">'
+            "点右上角「导入」读 Excel，或「新增」手加一个人</div>"
+        )
+        self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._empty.setStyleSheet("background: transparent;")
+        self._empty.hide()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if getattr(self, "_empty", None) is not None and self._empty.isVisible():
+            self._empty.setGeometry(self._table.viewport().rect())
 
     def _refresh(self) -> None:
         session = AppContext.session
@@ -112,12 +127,16 @@ class ParticipantsPage(QWidget):
 
         eligible = sum(1 for p in items if p.is_eligible())
         if items:
+            self._empty.hide()
             self._foot.setText(
                 f"共 {len(items)} 人 · 活跃 {eligible} · "
                 f"手机号默认脱敏显示（如 138****8001）"
             )
         else:
-            self._foot.setText("还没有名单 · 点右上角「导入」读 Excel，或「新增」手加一个人")
+            self._empty.setGeometry(self._table.viewport().rect())
+            self._empty.raise_()
+            self._empty.show()
+            self._foot.setText("共 0 人 · 名单为空")
 
     # ---------------- 交互 ----------------
 

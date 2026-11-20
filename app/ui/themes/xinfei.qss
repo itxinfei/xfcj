@@ -181,6 +181,10 @@ QComboBox:focus, QPlainTextEdit:focus, QTextEdit:focus {
     border: 1px solid #C0272D;
 }
 
+QSpinBox, QDoubleSpinBox {
+    padding-right: 22px;
+}
+
 QComboBox::drop-down {
     border: none;
     width: 18px;
@@ -221,9 +225,7 @@ QHeaderView::section {
     border: none;
     border-right: 1px solid #E4E4E7;
     border-bottom: 1px solid #E4E4E7;
-    padding: 6px 8px;
-    min-height: 22px;
-    max-height: 34px;
+    padding: 4px 8px;
     font-size: 12px;
     font-weight: 600;
 }
@@ -254,7 +256,12 @@ QTabWidget::pane {
     border: 1px solid #E4E4E7;
     border-radius: 6px;
     background: #FFFFFF;
-    top: -1px;
+    top: 0;
+}
+
+QTabBar {
+    background: #FFFFFF;
+    border: none;
 }
 
 QTabBar::tab {
@@ -264,14 +271,51 @@ QTabBar::tab {
     border-bottom: none;
     border-top-left-radius: 6px;
     border-top-right-radius: 6px;
-    padding: 7px 16px;
+    padding: 6px 16px;
     margin-right: 2px;
+    min-width: 72px;
 }
 
 QTabBar::tab:selected {
     background: #FFFFFF;
     color: #18181B;
     font-weight: 600;
+}
+
+/* ── 封面预览 ── */
+QFrame#previewFrame {
+    background: #FAFAFA;
+    border: 1px solid #E4E4E7;
+    border-radius: 6px;
+}
+
+QLabel#previewLogo {
+    background: #C0272D;
+    color: #FFFFFF;
+    border-radius: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    min-width: 56px;
+    max-width: 56px;
+    min-height: 56px;
+    max-height: 56px;
+}
+
+QLabel#previewTitle {
+    color: #18181B;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+QLabel#previewSub {
+    color: #71717A;
+    font-size: 13px;
+}
+
+QLabel#previewCountdown {
+    color: #C0272D;
+    font-size: 30px;
+    font-weight: 700;
 }
 
 /* ── 进度条 ── */

@@ -128,6 +128,7 @@ class CoverPage(QWidget):
         self._countdown_spin.setRange(0, 10)
         self._countdown_spin.setValue(3)
         self._countdown_spin.setSuffix(" 秒")
+        self._countdown_spin.setFixedWidth(104)
         self._countdown_spin.valueChanged.connect(self._on_countdown_changed)
         countdown_row.addWidget(self._countdown_spin)
         countdown_row.addStretch(1)

@@ -86,6 +86,8 @@ class VoidRedrawPage(QWidget):
             4, QHeaderView.ResizeMode.ResizeToContents
         )
         self._table.verticalHeader().setVisible(False)
+
+        self._table.horizontalHeader().setFixedHeight(32)
         self._table.setSelectionBehavior(self._table.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(self._table.EditTrigger.NoEditTriggers)
         outer.addWidget(self._table, 1)

@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import List
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QFrame,
@@ -65,7 +67,7 @@ class ImportPage(QWidget):
     def _build_participants_tab(self) -> QWidget:
         wrap = QWidget()
         layout = QVBoxLayout(wrap)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(20, 16, 20, 16)
         layout.setSpacing(14)
 
         # 导入说明
@@ -95,13 +97,14 @@ class ImportPage(QWidget):
             QHeaderView.ResizeMode.Stretch
         )
         self._preview_table.verticalHeader().setVisible(False)
+
+        self._preview_table.horizontalHeader().setFixedHeight(32)
         self._preview_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         layout.addWidget(self._preview_table, 1)
 
         # 底部动作
         foot = QHBoxLayout()
-        self._dedupe_chk = QPushButton("去重后导入")
-        self._dedupe_chk.setCheckable(True)
+        self._dedupe_chk = QCheckBox("去重后导入")
         self._dedupe_chk.setChecked(True)
         foot.addWidget(self._dedupe_chk)
         foot.addStretch(1)
@@ -116,12 +119,25 @@ class ImportPage(QWidget):
         foot.addWidget(btn_import)
         layout.addLayout(foot)
 
+        self._show_preview_empty()
         return wrap
+
+    def _show_preview_empty(self) -> None:
+        table = self._preview_table
+        table.clearSpans()
+        table.setRowCount(1)
+        item = QTableWidgetItem("选择文件后在这里预览前 50 条")
+        item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+        item.setForeground(QBrush(QColor("#A1A1AA")))
+        item.setFlags(Qt.ItemFlag.NoItemFlags)
+        table.setItem(0, 0, item)
+        table.setSpan(0, 0, 1, 5)
+        table.setRowHeight(0, 88)
 
     def _build_prizes_tab(self) -> QWidget:
         wrap = QWidget()
         layout = QVBoxLayout(wrap)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(20, 16, 20, 16)
         layout.setSpacing(14)
 
         hint = QLabel(
@@ -151,6 +167,8 @@ class ImportPage(QWidget):
             QHeaderView.ResizeMode.Stretch
         )
         self._prize_preview_table.verticalHeader().setVisible(False)
+
+        self._prize_preview_table.horizontalHeader().setFixedHeight(32)
         self._prize_preview_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         layout.addWidget(self._prize_preview_table, 1)
 
@@ -191,6 +209,7 @@ class ImportPage(QWidget):
 
     def _render_preview(self, items: List[Participant]) -> None:
         table = self._preview_table
+        table.clearSpans()
         table.setRowCount(min(len(items), 50))
         for r, p in enumerate(items[:50]):
             table.setItem(r, 0, QTableWidgetItem(p.name))

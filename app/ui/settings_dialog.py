@@ -289,7 +289,7 @@ class SettingsDialog(QDialog):
         form.setHorizontalSpacing(16)
         form.setVerticalSpacing(8)
         form.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
 
         title = QLabel(next(t for k, t, _ in SECTIONS if k == key))
         title.setObjectName("settingsSectionTitle")
@@ -307,6 +307,12 @@ class SettingsDialog(QDialog):
             if widget is None:
                 continue
             self._widgets[f"{key}.{fname}"] = widget
+            if not isinstance(widget, QCheckBox):
+                widget.setMinimumWidth(200)
+            if isinstance(widget, (QSpinBox, QDoubleSpinBox)):
+                widget.setMaximumWidth(200)
+            elif isinstance(widget, QComboBox):
+                widget.setMaximumWidth(280)
             label = QLabel(FIELD_LABELS.get(fname, fname))
             label.setObjectName("settingsLabel")
             label.setFixedWidth(150)
@@ -435,9 +441,11 @@ class SettingsDialog(QDialog):
 
         menu = QPushButton("清除")
         menu.setObjectName("settingsGhost")
+        menu.setFixedWidth(72)
         menu.clicked.connect(clear)
 
         box = QWidget()
+        box.setMaximumWidth(280)
         lay = QHBoxLayout(box)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)

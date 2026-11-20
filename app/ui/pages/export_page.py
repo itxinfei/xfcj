@@ -82,7 +82,11 @@ class ExportPage(QWidget):
         btn = QPushButton("导出中奖名单")
         btn.setObjectName("btnPrimary")
         btn.clicked.connect(self._on_export_winners)
-        layout.addWidget(btn)
+        btn.setFixedWidth(168)
+        btn_row = QHBoxLayout()
+        btn_row.addWidget(btn)
+        btn_row.addStretch(1)
+        layout.addLayout(btn_row)
 
         layout.addStretch(1)
         return wrap
@@ -115,7 +119,11 @@ class ExportPage(QWidget):
         btn = QPushButton("导出全部参与者")
         btn.setObjectName("btnPrimary")
         btn.clicked.connect(self._on_export_participants)
-        layout.addWidget(btn)
+        btn.setFixedWidth(168)
+        btn_row = QHBoxLayout()
+        btn_row.addWidget(btn)
+        btn_row.addStretch(1)
+        layout.addLayout(btn_row)
 
         layout.addStretch(1)
         return wrap
@@ -148,7 +156,11 @@ class ExportPage(QWidget):
         btn = QPushButton("导出奖品清单")
         btn.setObjectName("btnPrimary")
         btn.clicked.connect(self._on_export_prizes)
-        layout.addWidget(btn)
+        btn.setFixedWidth(168)
+        btn_row = QHBoxLayout()
+        btn_row.addWidget(btn)
+        btn_row.addStretch(1)
+        layout.addLayout(btn_row)
 
         layout.addStretch(1)
         return wrap

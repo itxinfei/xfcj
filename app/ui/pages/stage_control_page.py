@@ -169,11 +169,12 @@ class StageControlPage(QWidget):
         hint.setWordWrap(True)
         layout.addWidget(hint)
 
-        btn_launch = QPushButton("▶ 启动全屏大屏")
+        btn_launch = QPushButton("启动全屏大屏")
         btn_launch.setObjectName("btnLaunch")
+        btn_launch.setFixedWidth(280)
         btn_launch.setMinimumHeight(56)
         btn_launch.clicked.connect(self._on_launch_stage)
-        layout.addWidget(btn_launch)
+        layout.addWidget(btn_launch, 0, Qt.AlignmentFlag.AlignLeft)
 
         layout.addStretch(1)
         return card

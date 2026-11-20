@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -72,6 +73,8 @@ class HistoryPage(QWidget):
             1, QHeaderView.ResizeMode.ResizeToContents
         )
         self._sessions_table.verticalHeader().setVisible(False)
+
+        self._sessions_table.horizontalHeader().setFixedHeight(32)
         self._sessions_table.setSelectionBehavior(self._sessions_table.SelectionBehavior.SelectRows)
         self._sessions_table.setEditTriggers(self._sessions_table.EditTrigger.NoEditTriggers)
         layout.addWidget(self._sessions_table, 1)
@@ -101,6 +104,8 @@ class HistoryPage(QWidget):
             0, QHeaderView.ResizeMode.ResizeToContents
         )
         self._current_log_table.verticalHeader().setVisible(False)
+
+        self._current_log_table.horizontalHeader().setFixedHeight(32)
         self._current_log_table.setSelectionBehavior(self._current_log_table.SelectionBehavior.SelectRows)
         self._current_log_table.setEditTriggers(self._current_log_table.EditTrigger.NoEditTriggers)
         layout.addWidget(self._current_log_table, 1)
@@ -116,6 +121,18 @@ class HistoryPage(QWidget):
     def _refresh_sessions(self) -> None:
         sessions = AppContext.sqlite_repo.list_sessions()
         table = self._sessions_table
+        table.clearSpans()
+        if not sessions:
+            table.setRowCount(1)
+            item = QTableWidgetItem("还没有历史活动 · 每开一场抽奖会自动记在这里")
+            item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            item.setForeground(QBrush(QColor("#8A8A93")))
+            item.setFlags(Qt.ItemFlag.NoItemFlags)
+            table.setItem(0, 0, item)
+            table.setSpan(0, 0, 1, 5)
+            table.setRowHeight(0, 96)
+            return
+
         table.setRowCount(len(sessions))
 
         labels = {"random": "随机", "weighted": "权重", "sequential": "顺序"}

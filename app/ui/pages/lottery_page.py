@@ -113,7 +113,7 @@ class LotteryPage(QWidget):
     def _stat_card(self, label: str) -> dict:
         frame = QFrame()
         frame.setObjectName("statCard")
-        frame.setMinimumHeight(96)
+        frame.setFixedHeight(100)
         frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         cl = QVBoxLayout(frame)
         cl.setContentsMargins(18, 16, 18, 16)
@@ -192,18 +192,16 @@ class LotteryPage(QWidget):
         self._dept_combo.addItem("全部部门", None)
 
         grid = QGridLayout()
-        grid.setSpacing(20)
+        grid.setHorizontalSpacing(24)
+        grid.setVerticalSpacing(14)
         grid.addLayout(self._labeled("选择奖项", self._prize_combo), 0, 0)
         grid.addLayout(self._labeled("本轮中奖人数", self._winners_spin), 0, 1)
-        grid.addLayout(self._labeled("抽奖模式", self._mode_combo), 1, 0)
-        grid.addLayout(self._labeled("是否可重复中奖", self._repeat_chk), 1, 1)
-        grid.addLayout(self._labeled("部门筛选", self._dept_combo), 2, 0)
-        grid.setColumnStretch(0, 1)
-        grid.setColumnStretch(1, 1)
-        wrap = QWidget()
-        wrap.setLayout(grid)
-        wrap.setMaximumWidth(900)
-        layout.addWidget(wrap)
+        grid.addLayout(self._labeled("抽奖模式", self._mode_combo), 0, 2)
+        grid.addLayout(self._labeled("是否可重复中奖", self._repeat_chk), 1, 0)
+        grid.addLayout(self._labeled("部门筛选", self._dept_combo), 1, 1)
+        for c in range(3):
+            grid.setColumnStretch(c, 1)
+        layout.addLayout(grid)
         return panel
 
     def _build_effects_panel(self) -> QFrame:
@@ -220,7 +218,7 @@ class LotteryPage(QWidget):
         for name, hint, key in effects:
             card = QFrame()
             card.setObjectName("statCard")
-            card.setMinimumHeight(96)
+            card.setFixedHeight(104)
             card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             cl = QVBoxLayout(card)
             cl.setContentsMargins(14, 12, 14, 12)
@@ -232,6 +230,7 @@ class LotteryPage(QWidget):
             p = QLabel(hint)
             p.setObjectName("pageSub")
             cl.addWidget(p)
+            cl.addStretch(1)
             # 鼠标点击切换效果
             card.mousePressEvent = lambda e, k=key, c=card: self._select_effect(k, c)
             self._effect_btns.append((key, card))
@@ -353,6 +352,8 @@ class LotteryPage(QWidget):
                     self._prize_combo.setCurrentIndex(i)
                     break
         self._prize_combo.blockSignals(False)
+        if self._prize_combo.count() == 0:
+            self._prize_combo.addItem("暂无奖项，先去奖品管理添加", None)
 
         # 模式
         try:
@@ -388,6 +389,11 @@ class LotteryPage(QWidget):
             item = self._prizes_grid.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
+        if not prizes:
+            hint = QLabel("还没有奖项 · 去「奖品管理」新增或导入")
+            hint.setObjectName("pageSub")
+            self._prizes_grid.addWidget(hint, 0, 0)
+            return
         for i, p in enumerate(prizes):
             card = QFrame()
             card.setObjectName("statCard")

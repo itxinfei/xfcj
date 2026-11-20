@@ -65,6 +65,7 @@ class StatsPage(QWidget):
         # 部门分布
         dept_frame = QFrame()
         dept_frame.setObjectName("panel")
+        dept_frame.setMinimumHeight(150)
         self._dept_layout = QVBoxLayout(dept_frame)
         self._dept_layout.setContentsMargins(24, 20, 24, 20)
         self._dept_layout.setSpacing(10)
@@ -76,11 +77,13 @@ class StatsPage(QWidget):
         self._dept_content.setObjectName("pageSub")
         self._dept_content.setWordWrap(True)
         self._dept_layout.addWidget(self._dept_content)
+        self._dept_layout.addStretch(1)
         layout.addWidget(dept_frame)
 
         # 奖项进度
         prize_frame = QFrame()
         prize_frame.setObjectName("panel")
+        prize_frame.setMinimumHeight(150)
         self._prize_layout = QVBoxLayout(prize_frame)
         self._prize_layout.setContentsMargins(24, 20, 24, 20)
         self._prize_layout.setSpacing(10)
@@ -90,13 +93,16 @@ class StatsPage(QWidget):
         self._prize_layout.addWidget(prize_head)
         self._prize_content = QFrame()
         self._prize_inner = QVBoxLayout(self._prize_content)
+        self._prize_inner.setContentsMargins(0, 0, 0, 0)
         self._prize_inner.setSpacing(8)
         self._prize_layout.addWidget(self._prize_content)
+        self._prize_layout.addStretch(1)
         layout.addWidget(prize_frame)
 
         # 中奖名单
         winner_frame = QFrame()
         winner_frame.setObjectName("panel")
+        winner_frame.setMinimumHeight(150)
         self._winner_layout = QVBoxLayout(winner_frame)
         self._winner_layout.setContentsMargins(24, 20, 24, 20)
         self._winner_layout.setSpacing(10)
@@ -108,6 +114,7 @@ class StatsPage(QWidget):
         self._winner_content.setObjectName("pageSub")
         self._winner_content.setWordWrap(True)
         self._winner_layout.addWidget(self._winner_content)
+        self._winner_layout.addStretch(1)
         layout.addWidget(winner_frame)
 
         layout.addStretch(1)
