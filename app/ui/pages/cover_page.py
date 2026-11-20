@@ -28,7 +28,8 @@ from app.context import AppContext
 from app.ui.theme_manager import ThemeManager
 
 
-IMG_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+IMG_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".svg"}
+IMG_FILTER = "图片 (*.png *.jpg *.jpeg *.bmp *.webp *.svg);;所有 (*)"
 
 
 class CoverPage(QWidget):
@@ -303,10 +304,22 @@ class CoverPage(QWidget):
         self._preview_frame.style().polish(self._preview_frame)
 
     def _on_preview_changed(self, _text: str = "") -> None:
-        title = self._event_name_edit.text().strip() or "活动名称"
-        sub = self._subtitle_edit.text().strip() or "副标题"
-        self._preview_title.setText(title)
-        self._preview_sub.setText(sub)
+        title = self._event_name_edit.text().strip()
+        self._preview_title.setText(title or "活动名称")
+
+        # 副标题留空时，大屏本来就不画这一行。预览里也不该冒出「副标题」三个字
+        # 让人以为屏幕上真会显示 —— 换成一句说明，顺便告诉用户留空的效果。
+        sub = self._subtitle_edit.text().strip()
+        if sub:
+            self._preview_sub.setText(sub)
+            name = "previewSub"
+        else:
+            self._preview_sub.setText("副标题留空 · 大屏不显示这一行")
+            name = "previewSubHint"
+        if self._preview_sub.objectName() != name:
+            self._preview_sub.setObjectName(name)
+            self._preview_sub.style().unpolish(self._preview_sub)
+            self._preview_sub.style().polish(self._preview_sub)
 
     def _on_countdown_changed(self, value: int) -> None:
         self._countdown_value = value
@@ -319,7 +332,7 @@ class CoverPage(QWidget):
         path, _ = QFileDialog.getOpenFileName(
             self, "选择背景图",
             str(Path("assets").resolve()) if Path("assets").exists() else "",
-            "图片 (*.png *.jpg *.jpeg *.bmp *.webp);;所有 (*)",
+            IMG_FILTER,
         )
         if path:
             self._cover_bg = path

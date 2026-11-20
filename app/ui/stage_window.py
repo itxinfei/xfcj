@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import List, Optional
 
 from PySide6.QtCore import Qt, QTimer, Signal, QRect, QPropertyAnimation, QPoint, QEasingCurve, QSize
-from PySide6.QtGui import QFont, QFontMetrics, QKeyEvent, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -68,6 +68,10 @@ class StageWindow(QWidget):
         self._audio = get_audio_manager()
 
         self._skin = resolve("deep")
+        # 背景图：位图会随窗口重算，SVG 每次按实际像素重新栅格化，
+        # 所以全屏切过去不会看到一张被拉糊的图。
+        self._bg_source: Optional[str] = None
+        self._bg_pixmap: Optional[QPixmap] = None
         self._btn_list: list[QPushButton] = []
         self._clock: Optional[QLabel] = None
         self._clock_timer: Optional[QTimer] = None
@@ -465,14 +469,25 @@ class StageWindow(QWidget):
             f" background: {skin.accent}; color: {skin.bg}; }}"
         )
 
-        # 动效层
-        for eff in (self._scroll, self._grid, self._slot):
+        # 动效层。字距只对滚动的大名字有意义，翻牌和老虎机里塞不加。
+        spacing = float(getattr(stage, "letter_spacing_em", 0.0) or 0.0)
+        self._scroll.set_skin(skin, font_scale, align, letter_spacing=spacing)
+        for eff in (self._grid, self._slot):
             eff.set_skin(skin, font_scale, align)
         self._countdown.set_skin(skin)
         self._winner_reveal.set_skin(skin)
 
         anim = self._animation_settings()
+        self._winner_reveal.apply_animation(anim)
         self._particles.set_skin(skin, enabled=bool(getattr(anim, "particles", True)))
+
+        # 封面里选的背景图，大屏这边也要用上。以前只有封面页自己预览，
+        # 真正投出去的时候根本没画，等于那个设置项白给。
+        try:
+            cover = (AppContext.json_repo.load_settings() or {}).get("cover") or {}
+            self.set_backdrop(cover.get("background_image"))
+        except Exception:  # noqa: BLE001
+            self.set_backdrop(None)
 
         # 倒计时秒数存在封面配置里（裸 dict 的 cover 段，不在 Settings 模型里）
         try:
@@ -495,6 +510,31 @@ class StageWindow(QWidget):
     def _animation_settings(self):
         settings = getattr(AppContext, "settings", None)
         return getattr(settings, "animation", None) if settings else None
+
+    def set_backdrop(self, source: Optional[str]) -> None:
+        """设大屏背景图，传 None 就回到纯色底。"""
+        self._bg_source = source if source else None
+        self._render_backdrop()
+
+    def _render_backdrop(self) -> None:
+        """按当前窗口尺寸重算背景。全屏那一下尺寸变化最明显，必须重算。"""
+        from app.ui.stage_paint import set_backdrop_pixmap
+        if not self._bg_source:
+            self._bg_pixmap = None
+            set_backdrop_pixmap(None)
+            self.update()
+            return
+        from app.ui.vector import render_background
+
+        self._bg_pixmap = render_background(
+            self._bg_source, self.width(), self.height(), self.devicePixelRatioF()
+        )
+        if self._bg_pixmap.isNull():
+            print(f"[大屏] 背景图读不出来：{self._bg_source}")
+            self._bg_pixmap = None
+        # 交给所有自绘层共用：每层都整块重绘，图必须画进每一层
+        set_backdrop_pixmap(self._bg_pixmap, self._skin.bg)
+        self.update()
 
     def _apply_visibility(self, stage) -> None:
         """按设置显隐各块。结构不动，只决定哪块不显示。"""
@@ -604,16 +644,20 @@ class StageWindow(QWidget):
         )
 
     def _show_prize_image(self, prize: Prize) -> None:
-        """显示奖品图片（如有）。"""
+        """显示奖品图片（如有）。SVG 按 56 的框实时栅格化，位图按像素比平滑缩放。"""
+        from app.ui.vector import render_icon
+
         if prize.image_path:
             from pathlib import Path
             img_path = Path(prize.image_path)
             if not img_path.is_absolute():
                 img_path = Path.cwd() / img_path
             if img_path.exists():
-                pix = QPixmap(str(img_path))
-                self._prize_image.setPixmap(pix.scaled(56, 56, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
-                return
+                pix = render_icon(img_path, 56, self.devicePixelRatioF())
+                if not pix.isNull():
+                    self._prize_image.setPixmap(pix)
+                    self._prize_image.setText("")
+                    return
         self._prize_image.setPixmap(QPixmap())
         self._prize_image.setText("奖品")
 
@@ -832,6 +876,8 @@ class StageWindow(QWidget):
         self._particles.setGeometry(0, 0, self.width(), self.height())
         self._winner_reveal.setGeometry(0, 0, self.width(), self.height())
         self._place_clock()
+        # 换尺寸了，背景图要按新像素重画一遍（矢量图在这里才真正无损）
+        self._render_backdrop()
         # 奖项名重新按新宽度截断
         raw = getattr(self, "_prize_name_raw", "")
         if raw:
