@@ -20,6 +20,10 @@ SCRIPTS = [
     ("全屏大屏按键", "audit_stage.py"),
     ("作废 / 导出 / 统计", "audit_misc.py"),
     ("抽奖页 / 封面 / 舞台", "audit_lottery.py"),
+    ("全部按钮（含破坏性）", "audit_full_buttons.py"),
+    ("设置全字段往返", "audit_settings_all.py"),
+    ("设置复合控件 / 预设", "audit_settings_extras.py"),
+    ("剩余功能 / 边界", "audit_remaining.py"),
 ]
 
 SUMMARY = re.compile(r"(\d+)/(\d+)\s*通过")
@@ -42,7 +46,10 @@ def main() -> int:
         )
         out = (proc.stdout or "") + (proc.stderr or "")
         for line in out.splitlines():
-            if line.startswith("[PASS]") or line.startswith("[FAIL]") or line.startswith("        "):
+            if (line.startswith("[PASS]")
+                    or line.startswith("[FAIL]")
+                    or line.startswith("[ok]")
+                    or line.startswith("        ")):
                 print(line)
         m = SUMMARY.search(out)
         if m:

@@ -137,7 +137,11 @@ def s4():
     dlg.show()
     app.processEvents()
     before = (st.stage.theme, st.animation.roll_ms)
-    click(dlg, "套用预设：年会大屏")
+    # 预设改成「下拉选场景 + 套用」，默认选中第一项年会大屏
+    box = dlg.findChild(QComboBox, "settingsPreset")
+    if box is not None:
+        box.setCurrentIndex(box.findData("annual"))
+    click(dlg, "套用预设")
     app.processEvents()
     after = (st.stage.theme, st.animation.roll_ms)
     assert after == ("deep", 900), f"预设结果不对：{after}"
