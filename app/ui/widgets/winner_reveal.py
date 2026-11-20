@@ -54,6 +54,12 @@ class WinnerReveal(QWidget):
         self._scale: float = 0.6
         self._age: int = 0
         self._tick_count: int = 0
+        # 入场与纸屑的默认值，跟 AnimationSettings 的默认一致；
+        # apply_animation 会在大屏套皮肤时用设置覆盖掉。
+        self._reveal_mode: str = "fade"
+        self._reveal_frames: int = 12
+        self._confetti: bool = True
+        self._confetti_count: int = 60
         self._skin: StageSkin = resolve("deep")
 
         self._timer = QTimer(self)
@@ -70,12 +76,26 @@ class WinnerReveal(QWidget):
         self._skin = skin
         self.update()
 
+    def apply_animation(self, anim) -> None:
+        """把设置页里的入场方式、时长、纸屑数量接过来。
+
+        这四项以前只在设置里躺着，界面根本不读 —— 改完看不出任何变化。
+        """
+        if anim is None:
+            return
+        self._reveal_mode = str(getattr(anim, "reveal", "fade") or "fade")
+        ms = int(getattr(anim, "reveal_ms", 320) or 0)
+        # 一次 tick 25ms，把毫秒折成帧数
+        self._reveal_frames = max(1, min(60, round(ms / 25)))
+        self._confetti = bool(getattr(anim, "confetti", True))
+        self._confetti_count = int(getattr(anim, "confetti_count", 60) or 0)
+
     def show_winners(self, winners: List[str]) -> None:
         """展示中奖名单 (names: list of winner names)。"""
         self._winners = list(winners) if winners else ["—"]
         self._particles.clear()
         self._opacity = 0.0
-        self._scale = 0.6
+        self._scale = 0.6 if self._reveal_mode != "none" else 1.0
         self._age = 0
         self._tick_count = 0
         self.setGeometry(self.parent().rect())  # type: ignore
@@ -89,13 +109,19 @@ class WinnerReveal(QWidget):
         self._fade_anim.start()
 
     def _emit_burst(self) -> None:
-        """从画面中段发射一批烟花。颜色跟着皮肤走，不再固定金色。"""
+        """从画面中段发射一批烟花。颜色跟着皮肤走，不再固定金色。
+
+        每群 20 颗，群数按设置里的纸屑数量折算；关掉就一颗也不发。
+        """
+        if not self._confetti or self._confetti_count <= 0:
+            return
         if len(self._particles) > 1200:
             return
         w = self.width()
         h = self.height()
         palette = [self._skin.accent, self._skin.fg, self._skin.muted]
-        for _ in range(3):
+        groups = max(1, min(10, round(self._confetti_count / 20)))
+        for _ in range(groups):
             cx = random.uniform(w * 0.2, w * 0.8)
             cy = random.uniform(h * 0.5, h * 0.9)
             for _ in range(20):
@@ -111,10 +137,10 @@ class WinnerReveal(QWidget):
             p.life -= 1
         self._particles = [p for p in self._particles if p.life > 0]
 
-        # 面板入场：300ms 内从 0.88 弹到 1.0
+        # 面板入场：按设置里的时长从 0.88 弹到 1.0；设成 none 就直接到位
         self._age += 1
-        if self._age <= 12:
-            t = self._age / 12
+        if self._reveal_mode != "none" and self._age <= self._reveal_frames:
+            t = self._age / self._reveal_frames
             # ease-out-back：稍微过冲一点，弹出感
             self._scale = 0.88 + 0.12 * (1 - (1 - t) ** 3)
             self._opacity = min(1.0, t * 1.4)

@@ -42,16 +42,23 @@ class ScrollEffect(QWidget):
         self._finish_timer.timeout.connect(self._on_finish_tick)
         self._shine: float = 0.0
         self._done_emitted: bool = False
+        self._letter_spacing: float = 0.0
 
     def set_skin(
         self,
         skin: StageSkin,
         font_scale: float = 1.0,
         align: str = "center",
+        letter_spacing: float = 0.0,
     ) -> None:
-        """换配色与字号。大屏上的姓名字号就是靠 font_scale 调的。"""
+        """换配色与字号。大屏上的姓名字号就是靠 font_scale 调的。
+
+        letter_spacing 是字距，单位 em；设置页里那个「字距」就是它。
+        三个字的名字拉开一点会显得更从容，五个字的公司名就得收回来。
+        """
         self._skin = skin
         self._font_scale = max(0.6, min(2.0, font_scale))
+        self._letter_spacing = max(0.0, min(0.5, letter_spacing))
         self._align = (
             Qt.AlignmentFlag.AlignLeft
             if align == "left"
@@ -135,6 +142,17 @@ class ScrollEffect(QWidget):
         else:
             self.update()
 
+    def _name_font(self, font_size: int) -> QFont:
+        """姓名字体。字距单拎出来，方便测试直接验它的效果。"""
+        font = QFont("Microsoft YaHei UI", font_size)
+        font.setBold(True)
+        if self._letter_spacing > 0:
+            font.setLetterSpacing(
+                QFont.SpacingType.AbsoluteSpacing,
+                font_size * self._letter_spacing,
+            )
+        return font
+
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -147,8 +165,7 @@ class ScrollEffect(QWidget):
         skin = self._skin
         w, h = self.width(), self.height()
         font_size = max(12, int(min(w, h) * 0.22 * self._font_scale))
-        font = QFont("Microsoft YaHei UI", font_size)
-        font.setBold(True)
+        font = self._name_font(font_size)
         p.setFont(font)
 
         # 中心（就位后再按对齐方式摆）
