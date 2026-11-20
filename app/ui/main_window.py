@@ -14,6 +14,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QComboBox,
     QFrame,
     QGraphicsOpacityEffect,
     QHBoxLayout,
@@ -39,6 +40,7 @@ from .pages.export_page import ExportPage
 from .pages.stats_page import StatsPage
 from .pages.void_redraw_page import VoidRedrawPage
 from .theme_manager import ThemeManager, all_themes
+from .widgets.tech_stack import TechStack
 
 
 # ============================================================
@@ -166,35 +168,25 @@ class MainWindow(QMainWindow):
         self._status_chip.setFixedHeight(26)
         layout.addWidget(self._status_chip)
 
-        # 主题切换
-        theme_frame = QFrame()
-        theme_frame.setObjectName("themeSwitch")
-        theme_layout = QHBoxLayout(theme_frame)
-        theme_layout.setContentsMargins(4, 4, 4, 4)
-        theme_layout.setSpacing(2)
-
-        self._theme_group = QButtonGroup(self)
-        self._theme_group.setExclusive(True)
+        # 主题切换：暗黑 / 明亮 / 朱砂 / 青瓷 / 徽墨
+        self._theme_select = QComboBox()
+        self._theme_select.setObjectName("themeSelect")
+        self._theme_select.setFixedHeight(32)
+        self._theme_select.setMinimumWidth(96)
+        self._theme_select.setToolTip("换整套界面配色")
         for theme in all_themes():
-            btn = QPushButton(theme.name)
-            btn.setObjectName("themeBtn")
-            btn.setCheckable(True)
-            btn.setProperty("themeId", theme.id)
-            btn.clicked.connect(lambda _checked=False, tid=theme.id: self._on_theme_click(tid))
-            self._theme_group.addButton(btn)
-            theme_layout.addWidget(btn)
-
-        # 默认选中
-        current_id = ThemeManager().current_id()
-        for btn in self._theme_group.buttons():
-            if btn.property("themeId") == current_id:
-                btn.setChecked(True)
+            self._theme_select.addItem(theme.name, theme.id)
+        current_id = ThemeManager.current_id()
+        for i in range(self._theme_select.count()):
+            if self._theme_select.itemData(i) == current_id:
+                self._theme_select.setCurrentIndex(i)
                 break
+        self._theme_select.currentIndexChanged.connect(self._on_theme_selected)
 
         # 只有一套主题时不显示切换器
         if len(all_themes()) < 2:
-            theme_frame.setVisible(False)
-        layout.addWidget(theme_frame)
+            self._theme_select.setVisible(False)
+        layout.addWidget(self._theme_select)
 
         # 设置按钮
         settings_btn = QPushButton("设置")
@@ -208,17 +200,21 @@ class MainWindow(QMainWindow):
         return bar
 
     def _logo_style(self) -> str:
-        """品牌块用一条斜向渐变压边：上亮下暗，看起来是个实体块。"""
-        return """
-            QLabel#brandLogo {
+        """品牌块用一条斜向渐变压边：上亮下暗，看起来是个实体块。
+
+        颜色跟当前主题走 —— 换到青瓷/徽墨时不能还挂着一块中国红。
+        """
+        t = ThemeManager.tokens()
+        return f"""
+            QLabel#brandLogo {{
                 background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                                            stop:0 #D0303A, stop:1 #A81F25);
-                color: #FFFFFF;
-                border: 1px solid #B42330;
+                                            stop:0 {t['accent_hi']}, stop:1 {t['accent_deep']});
+                color: {t['on_accent']};
+                border: 1px solid {t['accent_ring']};
                 border-radius: 8px;
                 font-size: 18px;
                 font-weight: 700;
-            }
+            }}
         """
 
     # ---------------- 主体 ----------------
@@ -270,7 +266,7 @@ class MainWindow(QMainWindow):
         return btn
 
     def _build_content(self) -> QScrollArea:
-        self._stack = QStackedWidget()
+        self._stack = TechStack()
         self._stack.setObjectName("content")
         self._page_anims: list = []
 
@@ -359,17 +355,25 @@ class MainWindow(QMainWindow):
         # 否则这一页会永久停在 opacity 0，看上去就是一片白。
         QTimer.singleShot(400, drop)
 
+    def _on_theme_selected(self, index: int) -> None:
+        tid = self._theme_select.itemData(index)
+        if tid:
+            self._on_theme_click(tid)
+
     def _on_theme_click(self, theme_id: str) -> None:
         from PySide6.QtWidgets import QApplication
         app = QApplication.instance()
         if app is None:
             return
         ThemeManager().apply(app, theme_id)
+        ThemeManager().save_preference(theme_id)
         self.theme_changed.emit(theme_id)
         # 重新设置 logo 渐变
         for child in self.findChildren(QLabel):
             if child.objectName() == "brandLogo":
                 child.setStyleSheet(self._logo_style())
+        # 内容区底图是自绘的，换肤后必须让它重画一遍
+        self._stack.update()
         self._refresh_top()
 
     # ---------------- 设置 ----------------

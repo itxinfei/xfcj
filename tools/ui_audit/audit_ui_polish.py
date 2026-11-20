@@ -57,9 +57,9 @@ btn.show()
 pump(60)
 img = btn.grab().toImage()
 left = img.pixelColor(1, img.height() // 2)
-mid = img.pixelColor(110, img.height() // 2)
+mid = img.pixelColor(img.width() - 8, img.height() // 2)   # 避开左对齐的文字
 check("选中菜单左侧是红条", _is_red(left), f"left={left.name()}")
-check("选中菜单主体是白底", mid.red() > 240 and mid.green() > 240, f"mid={mid.name()}")
+check("选中菜单主体是深底", mid.lightness() < 70, f"mid={mid.name()}")
 
 btn.setChecked(False)
 btn.style().unpolish(btn)

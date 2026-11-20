@@ -29,9 +29,7 @@ SHORTCUTS = [
     ("全屏 / 退出全屏", "F11"),
     ("开始 / 停止抽奖", "Space"),
     ("退出全屏模式", "Esc"),
-    ("切换下一个奖项", "Tab"),
-    ("切换大屏动效", "1 / 2 / 3"),
-    ("显示快捷键帮助", "F1"),
+    ("切换奖项", "← / →"),
 ]
 
 
@@ -79,7 +77,8 @@ class StageControlPage(QWidget):
         layout.addWidget(hdr)
 
         self._status_name = QLabel("—")
-        self._status_name.setStyleSheet("font-size: 18px; font-weight: 600; color: #18181B;")
+        self._status_name.setStyleSheet(
+            f"font-size: 18px; font-weight: 600; color: {ThemeManager.tokens()['text_strong']};")
         layout.addWidget(self._status_name)
 
         self._status_counts = QLabel("—")
@@ -109,11 +108,12 @@ class StageControlPage(QWidget):
             row.addStretch(1)
 
             key_lbl = QLabel(key)
-            key_lbl.setStyleSheet("""
-                background: #F7F7F8;
-                color: #52525B;
-                border: 1px solid #E4E4E7;
-                border-radius: 4px;
+            t = ThemeManager.tokens()
+            key_lbl.setStyleSheet(f"""
+                background: {t['input']};
+                color: {t['text']};
+                border: 1px solid {t['line_strong']};
+                border-radius: 6px;
                 padding: 3px 10px;
                 font-size: 11px;
                 font-weight: 600;

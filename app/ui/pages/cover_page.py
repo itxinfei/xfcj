@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.context import AppContext
+from app.ui.theme_manager import ThemeManager
 
 
 IMG_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
@@ -96,7 +97,7 @@ class CoverPage(QWidget):
         divider1.setFrameShape(QFrame.Shape.HLine)
         divider1.setObjectName("panelTitle")
         divider1.setFixedHeight(1)
-        divider1.setStyleSheet("background: #E4E4E7;")
+        divider1.setStyleSheet(f"background: {ThemeManager.tokens()['line_hair']};")
         layout.addWidget(divider1)
 
         layout.addWidget(self._field_label("活动名称"))
@@ -120,7 +121,7 @@ class CoverPage(QWidget):
         divider2 = QFrame()
         divider2.setFrameShape(QFrame.Shape.HLine)
         divider2.setFixedHeight(1)
-        divider2.setStyleSheet("background: #E4E4E7;")
+        divider2.setStyleSheet(f"background: {ThemeManager.tokens()['line_hair']};")
         layout.addWidget(divider2)
 
         # 倒计时
@@ -283,16 +284,18 @@ class CoverPage(QWidget):
             for lbl in text_labels:
                 lbl.setStyleSheet("")
         else:
+            from ..theme_manager import ThemeManager
+            t = ThemeManager.tokens()
             url = Path(self._cover_bg).as_posix()
             self._preview_frame.setObjectName("previewFrameImage")
             self._preview_frame.setStyleSheet(
                 "QFrame#previewFrameImage {"
-                " background-color: #6E1015;"
+                f" background-color: {t['preview_b']};"
                 f' background-image: url("{url}");'
                 " background-repeat: no-repeat;"
                 " background-position: center;"
-                " border: 1px solid #E4E4E7;"
-                " border-radius: 6px; }"
+                f" border: 1px solid {t['line_strong']};"
+                " border-radius: 8px; }"
             )
             for lbl in text_labels:
                 lbl.setStyleSheet("background: transparent; color: #FFFFFF;")

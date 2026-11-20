@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.context import AppContext
+from app.ui.theme_manager import ThemeManager
 from app.core import (
     LotteryEngine,
     LotteryMode,
@@ -145,7 +146,8 @@ class LotteryPage(QWidget):
         left = QVBoxLayout()
         left.setSpacing(4)
         title = QLabel("准备就绪")
-        title.setStyleSheet("font-size: 18px; font-weight: 600; color: #18181B;")
+        title.setStyleSheet(
+            f"font-size: 18px; font-weight: 600; color: {ThemeManager.tokens()['text_strong']};")
         left.addWidget(title)
         self._launch_sub = QLabel("加载中...")
         self._launch_sub.setObjectName("pageSub")
@@ -285,18 +287,19 @@ class LotteryPage(QWidget):
         wrap = QVBoxLayout()
         wrap.setSpacing(6)
         lbl = QLabel(label)
-        lbl.setStyleSheet("font-size: 11px; color: #71717A;")
+        lbl.setStyleSheet(f"font-size: 11px; color: {ThemeManager.tokens()['text_dim']};")
         wrap.addWidget(lbl)
         wrap.addWidget(control)
         return wrap
 
     def _select_effect(self, key: str, card: QFrame) -> None:
         self._current_effect = key
+        edge = ThemeManager.tokens()["accent2"]
         for k, c in self._effect_btns:
             if k == key:
                 c.setStyleSheet(
-                    "QFrame#statCard { border: 1px solid #C0272D;"
-                    " border-radius: 6px; background: #FFFFFF; }")
+                    f"QFrame#statCard {{ border: 1px solid {edge};"
+                    f" border-top: 1px solid {edge}; }}")
             else:
                 c.setStyleSheet("")
 

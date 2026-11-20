@@ -1,0 +1,725 @@
+/* ============================================================
+   心飞抽奖 · 主题模板
+   这里只写结构（选择器、间距、圆角、字重），颜色全部走占位符，
+   由 ThemeManager.apply() 按当前主题注入。
+   加一套新主题 = 在 theme_manager.py 里补一组 token，不用碰这个文件。
+   ============================================================ */
+
+/* ── 基础 ── */
+QMainWindow, QWidget#root, QWidget#content {
+    background: {{bg_base}};
+    color: {{text}};
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 13px;
+}
+
+/* 内容区自己画底图（网格 + 顶光 + 顶沿亮线），样式表不许盖 */
+QStackedWidget#content {
+    background: transparent;
+    border: none;
+}
+
+QWidget {
+    color: {{text}};
+}
+
+QLabel {
+    background: transparent;
+    color: {{text}};
+}
+
+QLabel#muted, QLabel[class="muted"] {
+    color: {{text_dim}};
+}
+
+/* ── 顶栏 ── */
+QFrame#topbar {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 {{topbar_a}}, stop:1 {{topbar_b}});
+    border: none;
+    border-bottom: 1px solid {{line_hair}};
+}
+
+QLabel#brandLogo {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                                stop:0 {{accent_hi}}, stop:1 {{accent_deep}});
+    color: {{on_accent}};
+    border: 1px solid {{accent_ring}};
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+QLabel#brandTitle {
+    color: {{text_strong}};
+    font-size: 15px;
+    font-weight: 600;
+}
+
+QLabel#brandSub {
+    color: {{text_mute}};
+    font-size: 11px;
+}
+
+QLabel#statusChip {
+    color: {{accent2_text}};
+    background: {{accent2_soft}};
+    border: 1px solid {{accent2_line}};
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 11px;
+}
+
+/* ── 顶栏按钮 / 主题选择 ── */
+QFrame#themeSwitch {
+    background: transparent;
+    border: none;
+}
+
+QPushButton#themeBtn {
+    background: transparent;
+    color: {{text_dim}};
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+QPushButton#themeBtn:hover {
+    color: {{text_strong}};
+    background: {{accent2_soft}};
+    border: 1px solid {{accent2_line}};
+}
+
+QPushButton#themeBtn:checked {
+    color: {{accent_text}};
+    background: {{input}};
+    border: 1px solid {{line_strong}};
+    font-weight: 600;
+}
+
+QPushButton#themeBtn:focus {
+    border: 1px solid {{accent2}};
+}
+
+QComboBox#themeSelect {
+    background: {{input}};
+    color: {{text}};
+    border: 1px solid {{line}};
+    border-radius: 6px;
+    padding: 4px 8px;
+    min-height: 24px;
+    font-size: 12px;
+}
+
+QComboBox#themeSelect:hover {
+    border: 1px solid {{accent2}};
+}
+
+/* ── 侧栏 ── */
+QFrame#sidebar {
+    background: qlineargradient(x1:0, y1:0, x2:0.25, y2:1,
+                                stop:0 {{sidebar_a}}, stop:1 {{sidebar_b}});
+    border: none;
+    border-right: 1px solid {{line_hair}};
+}
+
+QLabel#groupLabel {
+    color: {{text_mute}};
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 14px 10px 4px 10px;
+}
+
+QPushButton#menuItem {
+    background: transparent;
+    color: {{nav_text}};
+    border: none;
+    border-left: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0 9px;
+    min-height: 34px;
+    text-align: left;
+    font-size: 13px;
+}
+
+QPushButton#menuItem:hover {
+    background: {{accent2_soft}};
+    color: {{text_strong}};
+    border-left: 1px solid {{accent2_line}};
+}
+
+/* 选中项的左侧红条是最强的状态信号，焦点规则要排在它前面 */
+QPushButton#menuItem:focus {
+    border-left: 1px solid {{accent2}};
+}
+
+QPushButton#menuItem:checked {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                                stop:0 {{nav_sel_a}},
+                                stop:0.5 {{nav_sel_b}},
+                                stop:1 {{nav_sel_c}});
+    color: {{accent_text}};
+    border-left: 1px solid {{accent}};
+    font-weight: 600;
+}
+
+QPushButton#menuItem:checked:focus {
+    border: 1px solid {{accent2}};
+    border-left: 1px solid {{accent}};
+}
+
+/* ── 通用按钮 ── */
+QPushButton {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 {{btn_a}}, stop:1 {{btn_b}});
+    color: {{btn_text}};
+    border: 1px solid {{btn_line}};
+    border-top: 1px solid {{btn_line_top}};
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+}
+
+QPushButton:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 {{btn_hover_a}}, stop:1 {{btn_hover_b}});
+    border: 1px solid {{accent2_line}};
+    border-top: 1px solid {{accent2_line}};
+    color: {{text_strong}};
+}
+
+QPushButton:pressed {
+    background: {{btn_press}};
+    border-color: {{line}};
+}
+
+QPushButton:focus {
+    border: 1px solid {{accent2}};
+}
+
+QPushButton:disabled {
+    color: {{text_mute}};
+    background: {{btn_disabled}};
+    border: 1px solid {{line_hair}};
+}
+
+QPushButton:default, QPushButton#primary {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 {{accent_btn_a}}, stop:1 {{accent_btn_b}});
+    color: {{on_accent}};
+    border: 1px solid {{accent}};
+    border-top: 1px solid {{accent_ring}};
+    font-weight: 600;
+}
+
+QPushButton:default:hover, QPushButton#primary:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 {{accent_hi}}, stop:1 {{accent_btn_b}});
+    border: 1px solid {{accent_hi}};
+}
+
+QPushButton:default:pressed, QPushButton#primary:pressed {
+    background: {{accent_btn_press}};
+}
+
+QPushButton:default:focus, QPushButton#primary:focus {
+    border: 1px solid {{accent2}};
+}
+
+QPushButton:checked {
+    background: {{btn_b}};
+    border: 1px solid {{accent}};
+    color: {{accent_text}};
+}
+
+/* ── 输入类 ── */
+QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {
+    background: {{input}};
+    color: {{text}};
+    border: 1px solid {{line}};
+    border-radius: 8px;
+    padding: 5px 8px;
+    min-height: 22px;
+    selection-background-color: {{accent}};
+    selection-color: {{on_accent}};
+}
+
+QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover {
+    border: 1px solid {{line_strong}};
+}
+
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+QComboBox:focus, QPlainTextEdit:focus, QTextEdit:focus {
+    border: 1px solid {{accent2}};
+    background: {{input_focus}};
+}
+
+QSpinBox, QDoubleSpinBox {
+    padding-right: 26px;
+}
+
+QSpinBox::up-button, QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 20px;
+    border: none;
+    border-left: 1px solid {{line}};
+    border-top-right-radius: 7px;
+    background: {{spin_btn}};
+}
+
+QSpinBox::down-button, QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 20px;
+    border: none;
+    border-left: 1px solid {{line}};
+    border-bottom-right-radius: 7px;
+    background: {{spin_btn}};
+}
+
+QSpinBox::up-button:hover, QSpinBox::down-button:hover,
+QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {
+    background: {{accent2_soft}};
+}
+
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url("{{theme_dir}}/arrow-up.svg");
+    width: 8px;
+    height: 8px;
+}
+
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url("{{theme_dir}}/arrow-down.svg");
+    width: 8px;
+    height: 8px;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 20px;
+}
+
+QComboBox::down-arrow {
+    image: url("{{theme_dir}}/chevron-down.svg");
+    width: 12px;
+    height: 12px;
+}
+
+QComboBox QAbstractItemView {
+    background: {{menu_bg}};
+    border: 1px solid {{line_strong}};
+    selection-background-color: {{accent2_soft2}};
+    selection-color: {{text_strong}};
+    outline: none;
+}
+
+QCheckBox, QRadioButton {
+    color: {{text}};
+    spacing: 6px;
+}
+
+QCheckBox:focus, QRadioButton:focus {
+    color: {{accent2}};
+}
+
+QCheckBox::indicator {
+    width: 15px;
+    height: 15px;
+    border: 1px solid {{line_strong}};
+    border-radius: 4px;
+    background: {{input}};
+}
+
+QCheckBox::indicator:hover {
+    border: 1px solid {{tap_line}};
+}
+
+QCheckBox::indicator:checked {
+    border: 1px solid {{accent2}};
+    background: {{accent2_soft2}};
+    image: url("{{theme_dir}}/{{icon_check}}");
+}
+
+QCheckBox::indicator:disabled {
+    border: 1px solid {{line_hair}};
+    background: {{btn_disabled}};
+}
+
+QRadioButton::indicator {
+    width: 15px;
+    height: 15px;
+    border: 1px solid {{line_strong}};
+    border-radius: 8px;
+    background: {{input}};
+}
+
+QRadioButton::indicator:checked {
+    border: 1px solid {{accent2}};
+    background: {{accent2}};
+}
+
+/* ── 表格 ── */
+QTableWidget, QTableView, QTreeWidget, QListWidget {
+    background: {{table_bg}};
+    alternate-background-color: {{table_alt}};
+    border: 1px solid {{line}};
+    border-radius: 8px;
+    gridline-color: {{table_grid}};
+    selection-background-color: {{sel_bg}};
+    selection-color: {{sel_text}};
+    outline: none;
+}
+
+QTableWidget::item:selected, QTableView::item:selected {
+    background: {{sel_bg}};
+    color: {{sel_text}};
+}
+
+QTableWidget::item, QTableView::item {
+    padding: 6px 8px;
+}
+
+QHeaderView::section {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 {{thead_a}}, stop:1 {{thead_b}});
+    color: {{thead_text}};
+    border: none;
+    border-right: 1px solid {{line_hair}};
+    border-bottom: 1px solid {{line_strong}};
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+QTableCornerButton::section {
+    background: {{thead_b}};
+    border: none;
+}
+
+/* ── 分组与容器 ── */
+QGroupBox {
+    background: {{panel_mid}};
+    border: 1px solid {{card_line}};
+    border-top: 1px solid {{card_line_top}};
+    border-radius: 12px;
+    margin-top: 14px;
+    padding-top: 10px;
+    font-size: 12.5px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 4px;
+    color: {{text_dim}};
+}
+
+QTabWidget::pane {
+    border: 1px solid {{card_line}};
+    border-radius: 12px;
+    background: {{panel_mid}};
+    top: 0;
+}
+
+QTabBar {
+    background: transparent;
+    border: none;
+}
+
+QTabBar::tab {
+    background: {{input}};
+    color: {{text_dim}};
+    border: 1px solid {{card_line}};
+    border-bottom: none;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    padding: 6px 16px;
+    margin-right: 2px;
+    min-width: 72px;
+}
+
+QTabBar::tab:selected {
+    background: {{thead_a}};
+    color: {{text_strong}};
+    border-color: {{line_strong}};
+    font-weight: 600;
+}
+
+QTabBar::tab:hover:!selected {
+    color: {{text}};
+    background: {{btn_b}};
+}
+
+/* ── 封面预览 ── */
+QFrame#previewFrame {
+    background: {{input}};
+    border: 1px solid {{card_line}};
+    border-radius: 12px;
+}
+
+QFrame#previewFrameImage {
+    background: qradialgradient(cx:0.5, cy:0.34, radius:0.9,
+                                stop:0 {{preview_a}}, stop:0.55 {{preview_b}}, stop:1 {{preview_c}});
+    border: 1px solid {{line_strong}};
+    border-radius: 12px;
+}
+
+QLabel#previewLogo {
+    background: {{accent}};
+    color: {{on_accent}};
+    border: 1px solid {{accent_ring}};
+    border-radius: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    min-width: 56px;
+    max-width: 56px;
+    min-height: 56px;
+    max-height: 56px;
+}
+
+QLabel#previewTitle {
+    color: #FFFFFF;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+QLabel#previewSub {
+    color: #E9DCD5;
+    font-size: 13px;
+}
+
+QLabel#previewCountdown {
+    color: {{gold}};
+    font-size: 30px;
+    font-weight: 700;
+    font-family: "Cascadia Mono", "Consolas", monospace;
+}
+
+/* ── 进度条 ── */
+QProgressBar {
+    background: {{progress_bg}};
+    border: 1px solid {{card_line}};
+    border-radius: 6px;
+    height: 8px;
+    text-align: center;
+    color: {{text_dim}};
+    font-size: 11px;
+}
+
+QProgressBar::chunk {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                                stop:0 {{accent_hi}}, stop:0.45 {{accent}}, stop:1 {{accent_deep}});
+    border-radius: 5px;
+}
+
+/* ── 滚动条 ── */
+QScrollBar:vertical {
+    background: transparent;
+    width: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background: {{scroll}};
+    border-radius: 5px;
+    min-height: 28px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: {{accent2}};
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+    height: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:horizontal {
+    background: {{scroll}};
+    border-radius: 5px;
+    min-width: 28px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background: {{accent2}};
+}
+
+QScrollBar::add-line, QScrollBar::sub-line,
+QScrollBar::add-page, QScrollBar::sub-page {
+    background: transparent;
+    border: none;
+    width: 0;
+    height: 0;
+}
+
+QScrollArea {
+    background: transparent;
+    border: none;
+}
+
+/* ── 状态栏 ── */
+QStatusBar {
+    background: {{status_bg}};
+    color: {{text_mute}};
+    border-top: 1px solid {{line_hair}};
+    font-size: 11.5px;
+}
+
+QStatusBar::item {
+    border: none;
+}
+
+/* ── 菜单 / 提示 ── */
+QMenu {
+    background: {{menu_bg}};
+    border: 1px solid {{line_strong}};
+    border-radius: 8px;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 6px 18px;
+    border-radius: 4px;
+}
+
+QMenu::item:selected {
+    background: {{accent2_soft2}};
+    color: {{text_strong}};
+}
+
+QToolTip {
+    background: {{menu_bg}};
+    color: {{text}};
+    border: 1px solid {{tap_line}};
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+QSplitter::handle {
+    background: {{line_hair}};
+}
+
+QSplitter::handle:horizontal {
+    width: 1px;
+}
+
+QSplitter::handle:vertical {
+    height: 1px;
+}
+
+/* ── 页面通用块 ── */
+QFrame {
+    border: none;
+}
+
+QLabel#pageTitle {
+    font-size: 19px;
+    font-weight: 600;
+    color: {{text_strong}};
+}
+
+QLabel#pageSub {
+    font-size: 12px;
+    color: {{text_dim}};
+}
+
+QLabel#panelTitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: {{text}};
+}
+
+QFrame#statCard, QFrame#panel {
+    background: qlineargradient(x1:0, y1:0, x2:0.1, y2:1,
+                                stop:0 {{panel_a}}, stop:0.32 {{panel_b}},
+                                stop:1 {{panel_c}});
+    border: 1px solid {{card_line}};
+    border-top: 1px solid {{card_line_top}};
+    border-radius: 12px;
+}
+
+QFrame#panel:hover, QFrame#statCard:hover {
+    border-top: 1px solid {{card_line_hover}};
+}
+
+QLabel#statLabel {
+    font-size: 11px;
+    color: {{text_dim}};
+}
+
+QLabel#statValue {
+    font-size: 22px;
+    font-weight: 600;
+    color: {{text_strong}};
+    font-family: "Cascadia Mono", "Consolas", monospace;
+}
+
+QLabel#statTrend {
+    font-size: 11px;
+    color: {{text_mute}};
+}
+
+QPushButton#btnPrimary, QPushButton#btnLaunch {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 {{accent_btn_a}}, stop:1 {{accent_btn_b}});
+    color: {{on_accent}};
+    border: 1px solid {{accent}};
+    border-top: 1px solid {{accent_ring}};
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-weight: 600;
+}
+
+QPushButton#btnPrimary:hover, QPushButton#btnLaunch:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                stop:0 {{accent_hi}}, stop:1 {{accent_btn_b}});
+    border: 1px solid {{accent_hi}};
+}
+
+QPushButton#btnPrimary:pressed, QPushButton#btnLaunch:pressed {
+    background: {{accent_btn_press}};
+}
+
+QPushButton#btnPrimary:focus, QPushButton#btnLaunch:focus {
+    border: 1px solid {{accent2}};
+}
+
+QPushButton#btnPrimary:disabled, QPushButton#btnLaunch:disabled {
+    background: {{accent_off}};
+    color: {{accent_off_text}};
+    border: 1px solid {{line_hair}};
+}
+
+QScrollArea > QWidget > QWidget {
+    background: transparent;
+}
+
+/* ── 大屏（全屏投影，皮肤会覆盖这一层）── */
+QWidget#stage {
+    background: {{stage_fallback}};
+}
+
+QWidget#stage QLabel {
+    background: transparent;
+    color: #FFFFFF;
+}
+
+QWidget#hud {
+    background: transparent;
+}
+
+QWidget#stage QPushButton {
+    background: {{stage_btn}};
+    color: #FFFFFF;
+    border: 1px solid {{stage_btn_line}};
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+QWidget#stage QPushButton:hover {
+    background: {{stage_btn_hover}};
+}

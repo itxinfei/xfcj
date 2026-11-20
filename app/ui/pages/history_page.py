@@ -72,7 +72,18 @@ class HistoryPage(QWidget):
         self._sessions_table.horizontalHeader().setSectionResizeMode(
             1, QHeaderView.ResizeMode.ResizeToContents
         )
+        # 操作列按内容撑开，否则「查看 / 删除」两个按钮会被默认 100px 压成一条
+        self._sessions_table.horizontalHeader().setSectionResizeMode(
+            2, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self._sessions_table.horizontalHeader().setSectionResizeMode(
+            3, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self._sessions_table.horizontalHeader().setSectionResizeMode(
+            4, QHeaderView.ResizeMode.ResizeToContents
+        )
         self._sessions_table.verticalHeader().setVisible(False)
+        self._sessions_table.verticalHeader().setDefaultSectionSize(46)
 
         self._sessions_table.horizontalHeader().setFixedHeight(32)
         self._sessions_table.setSelectionBehavior(self._sessions_table.SelectionBehavior.SelectRows)

@@ -81,7 +81,9 @@ class PrizesPage(QWidget):
         if not prizes:
             hint = QLabel("还没有奖项\n点右上角「新增奖项」加一个，或用「导入」读 Excel 奖项表")
             hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            hint.setStyleSheet("color: #A1A1AA; font-size: 13px; line-height: 200%;")
+            from app.ui.theme_manager import ThemeManager
+            hint.setStyleSheet(
+                f"color: {ThemeManager.tokens()['text_mute']}; font-size: 13px; line-height: 200%;")
             self._grid.addWidget(hint, 0, 0)
             self._grid.setRowStretch(0, 1)
         for i, p in enumerate(prizes):

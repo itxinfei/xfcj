@@ -207,18 +207,37 @@ def v7():
     return f"文案片段：{joined[:80]}"
 
 
-@check("V8 单主题下顶栏不显示主题切换器")
+@check("V8 顶栏主题切换器可用：列出全部主题，切换后真的换肤")
 def v8():
-    from app.ui.theme_manager import all_themes
-    from PySide6.QtWidgets import QFrame
-    frames = [f for f in win.findChildren(QFrame) if f.objectName() == "themeSwitch"]
-    assert frames, "找不到主题切换容器"
-    visible = any(f.isVisible() for f in frames)
-    if len(all_themes()) >= 2:
-        assert visible, "有多个主题却没显示切换器"
-        return f"{len(all_themes())} 套主题，切换器可见"
-    assert not visible, "只有一套主题却还显示了切换器"
-    return f"只有 {len(all_themes())} 套主题，切换器已隐藏"
+    from app.ui.theme_manager import ThemeManager, all_themes
+    from PySide6.QtWidgets import QApplication, QComboBox
+
+    combos = [c for c in win.findChildren(QComboBox) if c.objectName() == "themeSelect"]
+    assert combos, "找不到主题切换器"
+    combo = combos[0]
+    assert combo.isVisible(), "主题切换器不可见"
+    themes = all_themes()
+    assert combo.count() == len(themes), f"切换器列出 {combo.count()} 套，实际 {len(themes)} 套"
+    assert len(themes) >= 2, "主题不足两套，切换器本该隐藏"
+
+    app = QApplication.instance()
+    before = ThemeManager.current_id()
+    target = next(t.id for t in themes if t.id != before)
+
+    def _index_of(tid: str) -> int:
+        for i in range(combo.count()):
+            if combo.itemData(i) == tid:
+                return i
+        raise AssertionError(f"切换器里没有 {tid}")
+
+    combo.setCurrentIndex(_index_of(target))
+    pump(0.3)
+    assert ThemeManager.current_id() == target, f"切换没生效，还是 {ThemeManager.current_id()}"
+    assert ThemeManager.tokens()["bg_base"] in app.styleSheet(), "样式表没换成新主题的底色"
+
+    combo.setCurrentIndex(_index_of(before))   # 切回去，别影响后面的用例
+    pump(0.3)
+    return f"{len(themes)} 套主题，{before} → {target} 换肤成功"
 
 
 @check("V9 点顶栏「设置」→ 真的弹出设置对话框")

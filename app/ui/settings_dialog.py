@@ -632,46 +632,64 @@ class SettingsDialog(QDialog):
 
     # ---------- 样式 ----------
     def _apply_style(self) -> None:
-        self.setStyleSheet("""
-        QDialog { background: #FFFFFF; }
-        QWidget#settingsFooter { background: #FFFFFF; border-top: 1px solid #E4E4E7; }
-        QListWidget#settingsNav {
-            background: #F7F7F8; border: none; border-right: 1px solid #E4E4E7;
-            padding: 12px 6px 8px 6px; font-size: 13px; color: #52525B; outline: none;
-        }
-        QListWidget#settingsNav::item { min-height: 34px; max-height: 34px; border-radius: 6px; padding-left: 10px; }
-        QListWidget#settingsNav::item:hover { background: #EFEFF1; }
-        QListWidget#settingsNav::item:selected { background: #FFFFFF; color: #18181B; font-weight: 600; }
-        QLabel#settingsSectionTitle {
-            font-size: 15px; font-weight: 600; color: #18181B;
-        }
-        QLabel#settingsSectionHint { font-size: 11px; color: #A1A1AA; }
-        QLabel#settingsLabel { font-size: 12.5px; color: #18181B; }
-        QLabel#settingsHint { font-size: 11.5px; color: #71717A; }
-        QPushButton#settingsPrimary {
-            background: #C0272D; color: #FFFFFF; border: 1px solid #C0272D;
-            border-radius: 6px; padding: 6px 20px; font-size: 13px; font-weight: 600;
-        }
-        QPushButton#settingsPrimary:hover { background: #A81F25; border-color: #A81F25; }
-        QPushButton#settingsGhost {
-            background: #FFFFFF; color: #18181B; border: 1px solid #E4E4E7;
-            border-radius: 6px; padding: 6px 14px; font-size: 12.5px;
-        }
-        QPushButton#settingsGhost:hover { background: #F4F4F5; }
-        QSpinBox, QDoubleSpinBox, QComboBox, QLineEdit {
-            background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 6px;
-            padding: 5px 8px; font-size: 12.5px; min-height: 22px; color: #18181B;
-        }
-        QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QLineEdit:focus {
-            border: 1px solid #C0272D;
-        }
-        QComboBox::drop-down { border: none; width: 18px; }
-        QComboBox QAbstractItemView {
-            background: #FFFFFF; border: 1px solid #E4E4E7;
-            selection-background-color: #F4F4F5; selection-color: #18181B; outline: none;
-        }
-        QCheckBox { font-size: 12.5px; color: #18181B; spacing: 6px; }
-        QScrollArea { background: #FFFFFF; border: none; }
+        from .theme_manager import ThemeManager
+        t = ThemeManager.tokens()
+        self.setStyleSheet(f"""
+        QDialog {{ background: {t['bg_base']}; }}
+        QWidget#settingsFooter {{ background: {t['status_bg']}; border-top: 1px solid {t['line_hair']}; }}
+        QListWidget#settingsNav {{
+            background: {t['sidebar_a']}; border: none; border-right: 1px solid {t['line_hair']};
+            padding: 12px 6px 8px 6px; font-size: 13px; color: {t['nav_text']}; outline: none;
+        }}
+        QListWidget#settingsNav::item {{
+            min-height: 34px; max-height: 34px; border-radius: 6px;
+            padding-left: 10px; border-left: 1px solid transparent;
+        }}
+        QListWidget#settingsNav::item:hover {{ background: {t['accent2_soft']}; color: {t['text_strong']}; }}
+        QListWidget#settingsNav::item:selected {{
+            background: {t['input']}; color: {t['accent_text']}; font-weight: 600;
+            border-left: 1px solid {t['accent']};
+        }}
+        QLabel#settingsSectionTitle {{
+            font-size: 15px; font-weight: 600; color: {t['text_strong']};
+        }}
+        QLabel#settingsSectionHint {{ font-size: 11px; color: {t['text_mute']}; }}
+        QLabel#settingsLabel {{ font-size: 12.5px; color: {t['text']}; }}
+        QLabel#settingsHint {{ font-size: 11.5px; color: {t['text_dim']}; }}
+        QPushButton#settingsPrimary {{
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                        stop:0 {t['accent_btn_a']}, stop:1 {t['accent_btn_b']});
+            color: {t['on_accent']}; border: 1px solid {t['accent']};
+            border-radius: 8px; padding: 6px 20px; font-size: 13px; font-weight: 600;
+        }}
+        QPushButton#settingsPrimary:hover {{
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                        stop:0 {t['accent_hi']}, stop:1 {t['accent_btn_b']});
+            border-color: {t['accent_hi']};
+        }}
+        QPushButton#settingsPrimary:focus {{ border: 1px solid {t['accent2']}; }}
+        QPushButton#settingsGhost {{
+            background: {t['btn_b']}; color: {t['btn_text']}; border: 1px solid {t['btn_line']};
+            border-radius: 8px; padding: 6px 14px; font-size: 12.5px;
+        }}
+        QPushButton#settingsGhost:hover {{ background: {t['btn_hover_b']}; border-color: {t['accent2_line']}; }}
+        QPushButton#settingsGhost:focus {{ border: 1px solid {t['accent2']}; }}
+        QSpinBox, QDoubleSpinBox, QComboBox, QLineEdit {{
+            background: {t['input']}; border: 1px solid {t['line']}; border-radius: 8px;
+            padding: 5px 8px; font-size: 12.5px; min-height: 22px; color: {t['text']};
+            selection-background-color: {t['accent']}; selection-color: {t['on_accent']};
+        }}
+        QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QLineEdit:focus {{
+            border: 1px solid {t['accent2']}; background: {t['input_focus']};
+        }}
+        QComboBox::drop-down {{ border: none; width: 20px; }}
+        QComboBox QAbstractItemView {{
+            background: {t['menu_bg']}; border: 1px solid {t['line_strong']};
+            selection-background-color: {t['accent2_soft2']}; selection-color: {t['text_strong']}; outline: none;
+        }}
+        QCheckBox {{ font-size: 12.5px; color: {t['text']}; spacing: 6px; }}
+        QCheckBox:focus {{ color: {t['accent2']}; }}
+        QScrollArea {{ background: {t['bg_base']}; border: none; }}
         """)
 
 

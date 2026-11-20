@@ -37,8 +37,8 @@ def main() -> int:
     font = QFont("Microsoft YaHei UI", 10)
     app.setFont(font)
 
-    # 加载默认主题
-    ThemeManager().apply(app, ThemeManager().current_id())
+    # 加载上次用的主题（读不到就回暗黑）
+    ThemeManager().apply(app, ThemeManager().load_preference())
 
     # 初始化上下文（仓库 + 默认会话）
     AppContext.init()
