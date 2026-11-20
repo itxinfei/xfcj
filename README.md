@@ -1,23 +1,23 @@
 <h1 align="center">心飞抽奖 · Choujiang</h1>
 
-<h4 align="center">跑在会议室投影上的抽奖程序 —— PySide6 桌面端，JSON + SQLite 落账，断网可用</h4>
+<h4 align="center">跑在会议室投影上的抽奖程序：PySide6 桌面端，JSON + SQLite 落账，断网可用</h4>
 
 <p align="center">
   <a href="https://gitee.com/itxinfei/choujiang/stargazers"><img src="https://gitee.com/itxinfei/choujiang/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/choujiang/members"><img src="https://gitee.com/itxinfei/choujiang/badge/fork.svg?theme=gvp" alt="fork"></a>
-  <img src="https://img.shields.io/badge/version-v2.0.0-brightgreen.svg" alt="version">
+  <img src="https://img.shields.io/badge/version-v2.1.0-brightgreen.svg" alt="version">
   <img src="https://img.shields.io/badge/release-2026.11-blue.svg" alt="release">
   <img src="https://img.shields.io/badge/python-3.10+-3776AB.svg?logo=python&logoColor=white" alt="python">
   <img src="https://img.shields.io/badge/GUI-PySide6-41CD52.svg" alt="PySide6">
   <img src="https://img.shields.io/badge/storage-JSON%20%2B%20SQLite-003B57.svg?logo=sqlite&logoColor=white" alt="SQLite">
-  <img src="https://img.shields.io/badge/tests-46%20passed-success.svg" alt="tests">
+  <img src="https://img.shields.io/badge/tests-97%20passed-success.svg" alt="tests">
   <img src="https://img.shields.io/badge/license-BUSL--1.1-blue.svg" alt="license">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg" alt="platform">
 </p>
 
 <p align="center">
   <a href="#一这是什么">这是什么</a> ·
-  <a href="#二功能特性">功能</a> ·
+  <a href="#二功能">功能</a> ·
   <a href="#四快速开始">快速开始</a> ·
   <a href="#八常见问题">常见问题</a> ·
   <a href="https://gitee.com/itxinfei/choujiang/releases">版本发布</a>
@@ -29,71 +29,69 @@
 
 一个跑在会议室投影上的抽奖程序。
 
-做过现场活动的人都知道，抽奖软件最怕三件事：临开场装不上、投到大屏字体糊成一片、抽完没人信结果。2.0 版在这三件事上的做法分别是——`pip install -r requirements.txt` 一次装完，PyInstaller 打包后双击即开；大屏是独立窗口，字号跟着屏幕高度走，不靠手调；种子可以当场公开，抽样过程能事后复现。
+做过现场活动的人，多半踩过这三个坑：临开场装不上、投到大屏字糊成一片、抽完没人信结果。2.x 在这三件事上的答案依次是：装上依赖跑一次就完事，PyInstaller 打包后拷过去双击；大屏是独立窗口，字号跟着屏幕物理高度算，不靠手调；随机种子可以当场公开，同一套名单同一个种子，结果能完整复现。
 
-主控窗口和大屏窗口是分开的。主持人在这块屏幕上点名单、切奖品、看历史，观众那边只看到滚动和揭晓。不用再靠"把笔记本转过去"这种方式凑合。
+主控和大屏是分开的两个窗口。主持人在这块屏上切名单、换奖项、看历史，观众那边只有滚动和揭晓，不用再靠"把笔记本转过去"这种方式凑合。
 
-适合：公司年会、答谢会、团建现场的台上抽奖；展会、门店活动的现场互动；几十到几百人的小型活动。
+适合：公司年会、答谢会、团建的台上抽奖；展会、门店的现场互动；几十到几百人的场子。
 
-不适合：需要审计留痕、多方监督、逐人身份核验的正式摇号（车牌、学位、保障房分配这类）。那些场景要的是可复核流程和第三方见证，不是一个单机工具该承担的。
+不适合：需要审计留痕、多方监督、逐人核验的正式摇号（车牌、学位、保障房分配这类）。那些场景要的是可复核的流程和第三方见证，不是一个单机工具该背的。
 
-## 二、功能特性
+## 二、功能
 
-### 1、名单管理
+### 名单
 
-- **手动录入** —— 输入框回车即入列，不用来回点按钮
-- **批量导入** —— Excel / CSV / TXT 都能读，导出的也是这几种格式
-- **实时计数** —— 顶部常驻总人数与已中奖人数，主持人抬头就有数
-- **增删清空** —— 删除选中、一键清空，改名单不用重开程序
+输入框里敲回车就进列，不用来回点按钮。Excel、CSV、TXT 三种格式都能读，导出的也是这几种。顶部常驻总人数与已中奖人数，抬头就有数。删人、清空、去重、打乱都在一行按钮里，改名单不用重开程序。
 
-### 2、抽奖与现场
+### 抽奖
 
-- **五档奖项** —— 一等、二等、三等、幸运、参与，每档人数独立配置
-- **不重复中奖** —— 同一轮内同一人不会被抽到两次
-- **权重抽样** —— 按人分配的权重生效，不写就是等概率
-- **作废重抽** —— 抽错了按条作废，其他人的结果不动
-- **独立线程动画** —— 滚动跑在子线程，界面不卡、不白屏
-- **结果留痕** —— 每条结果带奖项、姓名、时间戳
+五档奖项加自定义档，每档人数独立配。同一人不会在一轮里被抽到两次，换人换奖不用重启。每人可以带权重，不填就是等概率。抽错了按条作废，库存和资格一起还回去；补抽会用同一奖项再抽一名，前面那些人的结果不动。
 
-### 3、大屏
+滚动动画跑在子线程，界面不卡也不白屏。每条结果都带奖项、姓名、时间戳，落进 SQLite。
 
-- **独立窗口** —— 主控与投屏分离，观众看到的画面和主持人的操作台互不干扰
-- **整屏铺满** —— F11 进全屏，ESC 退出，字号按屏幕高度计算
-- **封面页** —— 开场可以挂一张活动主图，不用临时切 PPT
-- **倒计时** —— 开场前压场用，比喊"安静一下"体面
+### 大屏
 
-### 4、数据
+F11 进全屏，ESC 退出，空格开抽，左右方向键切奖项。开场前可以挂一张活动主图当封面，配一个 3 到 10 秒的倒计时压场，比在台下喊"安静一下"体面。
 
-- **双存储** —— 参与者、奖品、设置存 JSON，文本编辑器能直接改；活动与抽奖历史存 SQLite，查询和导出更快
-- **多格式导出** —— 历史导出 TXT / CSV / Excel，当场就能公示
-- **统计页** —— 按奖项、部门看中奖分布，散场前出一张表
-- **一键重置** —— 换一场活动，清空重来不用关程序
+大屏有四套皮肤：深红、墨黑、纸白、纯白。皮肤是给投影仪的色温准备的：宴会厅的灯偏暖，深红最稳；亮房间或背光幕布，纸白更清楚。
 
-### 5、界面
+### 数据
 
-主控分五个功能页，配三套配色（海洋、紫罗兰、暖橙）：
+参与者、奖品、设置存 JSON，文本编辑器能直接改，改错了也能手改回来。活动与抽奖历史存 `data/lottery.db`，查询和导出快一些。程序不往系统目录写东西，拷走整个文件夹就带走了全部数据。
 
-| 抽奖主界面 | 名单管理 | 奖品配置 |
+### 界面
+
+主控有十个页面，分活动、数据、工具三组。配色五套，都在顶栏那个下拉里换，换完记住上次的选择：
+
+| 暗黑 | 明亮 | 朱砂 |
 | --- | --- | --- |
-| ![抽奖主界面](_screenshots/01_main_lottery.png) | ![名单管理](_screenshots/02_main_participants.png) | ![奖品配置](_screenshots/03_main_prizes.png) |
+| ![暗黑](docs/screenshots/01_lottery.png) | ![明亮](docs/screenshots/04_theme_light.png) | ![朱砂](docs/screenshots/05_theme_cinnabar.png) |
 
-| 紫罗兰配色 | 暖橙配色 |
+| 青瓷 | 徽墨 |
 | --- | --- |
-| ![紫罗兰配色](_screenshots/04_violet_lottery.png) | ![暖橙配色](_screenshots/05_ember_lottery.png) |
+| ![青瓷](docs/screenshots/06_theme_celadon.png) | ![徽墨](docs/screenshots/07_theme_ink.png) |
 
-大屏窗口，待抽与开抽两态：
+暗黑是默认的一套，会议室里长时间盯着不刺眼；后四套是中国传统色，朱砂和徽墨偏仪式感，青瓷和明亮适合白天、亮场、要出截图进文档的时候。
 
-| 大屏待抽 | 大屏滚动中 |
+名单页和奖品页：
+
+| 参与者 | 奖品管理 |
 | --- | --- |
-| ![大屏待抽](_screenshots/06_stage_idle.png) | ![大屏滚动中](_screenshots/07_stage_running.png) |
+| ![参与者](docs/screenshots/02_participants.png) | ![奖品管理](docs/screenshots/03_prizes.png) |
+
+大屏的待抽与开抽两态：
+
+| 待抽 | 滚动中 |
+| --- | --- |
+| ![大屏待抽](docs/screenshots/08_stage_idle.png) | ![大屏滚动中](docs/screenshots/09_stage_rolling.png) |
 
 ## 三、关于公平
 
 写清楚，免得现场被人问住。
 
-抽样用的是 Python 的 `random`，种子取 `secrets.randbits(32)`，即密码学安全的熵源。同时支持外部传入种子——同一个种子进去，抽样顺序完全可复现。
+抽样用的是 Python 的 `random`，种子默认取 `secrets.randbits(32)`，密码学安全的熵源。同时支持外部传入种子：同一个种子进去，抽样顺序完全一致。
 
-这是个有意为之的设计：默认不可预测，需要证明的时候能复现。把种子当场公开（比如用现场某个公开数字直接当种子），事后谁都能拿这套名单跑一遍，验证抽出来的是不是这些人、这个顺序。
+这是个有意的设计——默认不可预测，需要证明的时候能复现。把种子当场公开，比如直接拿现场某个公开数字当种子，事后谁都能拿这套名单跑一遍，验证抽出来的是不是这些人、这个顺序。
 
 这套机制扛不住有人提前把名单换掉，但它能保证几件事：名单固定、程序无后门、全程断网、结果可复现。至于"信不信这台机器"，那是流程问题，不是代码问题。
 
@@ -116,7 +114,7 @@ pip install -r requirements.txt
 python -m app.main
 ```
 
-三种启动方式等价，都会打开 PySide6 桌面版：
+三个入口等价，都会打开同一个桌面版：
 
 ```bash
 python main.py        # 根目录入口
@@ -124,31 +122,35 @@ python -m app         # 包入口
 python -m app.main    # 模块入口
 ```
 
-Windows 上不想敲命令，直接双击根目录的 `run.cmd`。
+Windows 上不想敲命令，双击根目录的 `run.cmd`。
 
-> 注意：依赖装在虚拟环境里。没激活 `.venv` 时用系统的 `python` 跑，会报 `No module named 'PySide6'`——不是程序坏了，是跑错了 Python。旧版 tkinter 单文件实现留在 `legacy/tkinter_main.py`，仅作历史参考，不要用它启动。
+> 依赖装在虚拟环境里。没激活 `.venv` 就用系统的 `python` 跑，会报 `No module named 'PySide6'`——不是程序坏了，是跑错了 Python。
 
 Linux 上如果报 Qt 平台插件加载失败（`xcb` 相关），补两个系统库：Debian/Ubuntu 用 `apt install libxcb-cursor0 libxkbcommon-x11-0`。
 
 ## 五、开发与测试
 
-46 个单元测试，覆盖数据模型校验、抽样引擎、导入导出：
+97 个单元测试，覆盖数据模型校验、抽样引擎、导入导出、音效、主题：
 
 ```bash
 pytest tests -q
 ```
 
-`_smoke_test.py` 是冒烟测试，同时兼任截图生成器。它用 offscreen 平台起窗口，依次截主界面、名单页、奖品页、两套配色和大屏两态，写到 `_screenshots/`：
+界面另有一套巡检脚本，直接起窗口点按钮，把"点了没反应"这类问题当断言抓：
 
 ```bash
-python _smoke_test.py
+python tools/ui_audit/run_all.py
 ```
 
-改完界面重跑一次，README 里的图就跟着更新了。
+README 里这些图也是脚本出的，改完界面重跑一次就换新：
+
+```bash
+python tools/capture_readme_shots.py
+```
 
 ## 六、打包分发
 
-`LuckyDraw.spec` 已按 2.0 的入口和资源路径配好，路径取 spec 所在目录，换机器也能打包：
+`LuckyDraw.spec` 按 2.x 的入口和资源路径配好了，路径取 spec 所在目录，换机器也能打包：
 
 ```bash
 pip install pyinstaller
@@ -165,20 +167,23 @@ choujiang/
 │   ├── main.py             # 入口：QApplication + 主窗口
 │   ├── context.py          # 应用上下文，仓库与会话的单例入口
 │   ├── core/               # 领域层：数据模型、抽奖引擎、仓库
-│   ├── services/           # Excel/CSV 导入导出、音效、隐私处理
-│   └── ui/                 # 主窗口、大屏窗口、页面、控件、主题样式
+│   ├── services/           # 导入导出、音效、隐私处理
+│   └── ui/                 # 主窗口、大屏窗口、页面、控件、主题
+│       └── themes/         # base.qss 模板与图标，配色由 theme_manager 注入
 ├── tests/                  # pytest 单元测试
-├── _smoke_test.py          # 冒烟测试兼截图生成
-├── LuckyDraw.spec          # PyInstaller 打包配置
+├── tools/
+│   ├── ui_audit/           # 界面巡检，逐按钮点检
+│   └── capture_readme_shots.py
+├── docs/screenshots/       # README 引用的界面图
+├── design/                 # 改版前的设计稿与说明
+├── legacy/                 # 1.x 的 tkinter 单文件实现，留作参考
+├── data/                   # 运行期数据：JSON 配置与 lottery.db
+├── LuckyDraw.spec
 ├── requirements.txt
-├── layout_guide.md         # 页面、主题与快捷键说明
-├── _screenshots/           # README 引用的界面图
-├── prototypes/             # 改版前的 HTML 原型稿
-├── main.py                 # 1.x 的 tkinter 单文件实现，保留备查
 └── README.md
 ```
 
-1.x 那个单文件版本没有删，`main.py` 还能直接跑，零依赖。留着是因为有人就想要"U 盘拷过去双击"这种形态，它确实做到了。
+1.x 那个零依赖的单文件版本没有删，`legacy/tkinter_main.py` 还能直接跑。留着是因为确实有人就要"U 盘拷过去双击"这种形态。
 
 ## 八、常见问题
 
@@ -192,19 +197,23 @@ choujiang/
 
 **3、投影到大屏后字太小**
 
-按 F11 进全屏，字号按屏幕高度重算。还不够就把显示分辨率调低一档，比改界面省事——投影仪的分辨率往往远低于电脑屏幕。
+按 F11 进全屏，字号会按屏幕高度重算。还不够就把显示分辨率调低一档，比改界面省事——投影仪的分辨率往往远低于电脑屏幕。
 
 **4、抽奖结果能作弊吗**
 
-不能作弊，但也不能证明没作弊。程序不联网、没有后门，结果可复现。需要更硬的公信力靠公开种子和外部监督，见「三、关于公平」。
+不能作弊，但也不能证明没作弊。程序不联网、没有后门，结果可复现。要更硬的公信力，靠公开种子加外部监督，见「三、关于公平」。
 
 **5、数据存在哪**
 
-参与者、奖品、设置在 JSON 里，抽奖历史在 `data/lottery.db`（SQLite）。程序不往系统目录写东西，拷走整个文件夹就能带走全部数据。
+参与者、奖品、设置在 JSON 里，抽奖历史在 `data/lottery.db`。程序不往系统目录写东西，拷走整个文件夹就能带走全部数据。
 
 **6、没有音效声音**
 
-音效依赖 `pygame`，没装的时候程序会自动禁用，不影响抽奖。要开音效就 `pip install pygame`，再把 WAV 文件放到 `assets/music/`。
+音效依赖 `pygame`，没装的时候程序会自动禁用，不影响抽奖。要开音效就 `pip install pygame`，开场、滚动、揭晓、掌声四个声音可以在设置页里各换成自己的 WAV。
+
+**7、界面配色想换一种**
+
+顶栏右侧的下拉里五套随时切，下次打开还是这一套。要加新的，在 `app/ui/theme_manager.py` 里补一组色值就行，不用再抄一份样式表。
 
 ## 九、开源协议
 
