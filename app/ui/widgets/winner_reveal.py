@@ -12,6 +12,7 @@ from PySide6.QtCore import (
     QEasingCurve,
     QPropertyAnimation,
     QRect,
+    QRectF,
     Qt,
     QTimer,
     Signal,
@@ -19,6 +20,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QRadialGradient
 from PySide6.QtWidgets import QWidget
 
+from app.ui.stage_paint import paint_backdrop, paint_panel_ring
 from app.ui.stage_skin import StageSkin, resolve
 
 
@@ -50,6 +52,8 @@ class WinnerReveal(QWidget):
         self._particles: List[_Particle] = []
         self._opacity: float = 0.0
         self._scale: float = 0.6
+        self._age: int = 0
+        self._tick_count: int = 0
         self._skin: StageSkin = resolve("deep")
 
         self._timer = QTimer(self)
@@ -72,6 +76,8 @@ class WinnerReveal(QWidget):
         self._particles.clear()
         self._opacity = 0.0
         self._scale = 0.6
+        self._age = 0
+        self._tick_count = 0
         self.setGeometry(self.parent().rect())  # type: ignore
         self.show()
         self.raise_()
@@ -83,14 +89,16 @@ class WinnerReveal(QWidget):
         self._fade_anim.start()
 
     def _emit_burst(self) -> None:
-        """从画面底部发射一批烟花。颜色跟着皮肤走，不再固定金色。"""
+        """从画面中段发射一批烟花。颜色跟着皮肤走，不再固定金色。"""
+        if len(self._particles) > 1200:
+            return
         w = self.width()
         h = self.height()
         palette = [self._skin.accent, self._skin.fg, self._skin.muted]
-        for _ in range(4):
+        for _ in range(3):
             cx = random.uniform(w * 0.2, w * 0.8)
             cy = random.uniform(h * 0.5, h * 0.9)
-            for _ in range(25):
+            for _ in range(20):
                 self._particles.append(_Particle(cx, cy, palette))
 
     def _on_tick(self) -> None:
@@ -103,15 +111,21 @@ class WinnerReveal(QWidget):
             p.life -= 1
         self._particles = [p for p in self._particles if p.life > 0]
 
-        # 随机补充烟花
-        if random.random() < 0.3:
+        # 面板入场：300ms 内从 0.88 弹到 1.0
+        self._age += 1
+        if self._age <= 12:
+            t = self._age / 12
+            # ease-out-back：稍微过冲一点，弹出感
+            self._scale = 0.88 + 0.12 * (1 - (1 - t) ** 3)
+            self._opacity = min(1.0, t * 1.4)
+
+        # 补烟花：每 1.2 秒一批，别每帧都爆
+        if self._age % 48 == 0:
             self._emit_burst()
 
         self.update()
 
         # 8 秒后自动结束
-        if not hasattr(self, "_tick_count"):
-            self._tick_count = 0
         self._tick_count += 1
         if self._tick_count > 320:  # 8s @ 25ms
             self._timer.stop()
@@ -128,8 +142,7 @@ class WinnerReveal(QWidget):
 
         # 蒙版跟着皮肤底色走，且必须是不透明的：
         # 留一点透明度就会把底下的大字号名字透出来，看上去像重影。
-        mask = QColor(skin.bg)
-        p.fillRect(0, 0, w, h, QBrush(mask))
+        paint_backdrop(p, self.rect(), skin)
 
         # — 烟花粒子 —
         for part in self._particles:
@@ -149,48 +162,58 @@ class WinnerReveal(QWidget):
         cx, cy = w / 2, h / 2
         panel_w = min(w * 0.6, 600)
         panel_h = min(120 + len(self._winners) * 56, h * 0.7)
+
+        # 入场缩放：以面板中心为原点
+        panel_w *= self._scale
+        panel_h *= self._scale
         px = cx - panel_w / 2
         py = cy - panel_h / 2
+        panel = QRectF(px, py, panel_w, panel_h)
+
+        p.setOpacity(self._opacity)
 
         # 背景光晕
-        glow = QRadialGradient(cx, cy, panel_w * 0.7)
+        glow = QRadialGradient(cx, cy, panel_w * 0.75)
         accent = QColor(skin.accent)
-        accent.setAlpha(30)
+        accent.setAlpha(34)
         glow.setColorAt(0, accent)
         glow.setColorAt(1, QColor(0, 0, 0, 0))
         p.fillRect(0, 0, w, h, QBrush(glow))
 
-        # 面板底色
-        p.setPen(QPen(QColor(skin.accent), 2))
-        panel_bg = QColor(skin.panel)
-        p.setBrush(QBrush(panel_bg))
-        p.drawRoundedRect(int(px), int(py), int(panel_w), int(panel_h), 20, 20)
+        # 面板底色（先填色，边框交给光晕那层画）
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QBrush(QColor(skin.panel)))
+        p.drawRoundedRect(panel, 20, 20)
+
+        # 呼吸的边框光
+        paint_panel_ring(p, panel, skin, self._age / 40.0, radius=20.0)
 
         # 标题
         p.setPen(QColor(skin.accent))
-        title_font = QFont("Microsoft YaHei UI", 28, QFont.Weight.Bold)
+        title_font = QFont("Microsoft YaHei UI", int(28 * self._scale), QFont.Weight.Bold)
         p.setFont(title_font)
         p.drawText(
-            int(px), int(py + 10), int(panel_w), 60,
+            int(px), int(py + 10), int(panel_w), int(60 * self._scale),
             Qt.AlignmentFlag.AlignCenter, "恭喜中奖",
         )
 
         # 名单
         p.setPen(QColor(skin.fg))
-        name_font = QFont("Microsoft YaHei UI", 24)
+        name_font = QFont("Microsoft YaHei UI", int(24 * self._scale))
         name_font.setBold(True)
         p.setFont(name_font)
         for i, name in enumerate(self._winners[:8]):
             y = int(py + 80 + i * 50)
             p.drawText(
-                int(px), y, int(panel_w), 46,
+                int(px), y, int(panel_w), int(46 * self._scale),
                 Qt.AlignmentFlag.AlignCenter, name,
             )
         if len(self._winners) > 8:
-            p.setPen(QColor("rgba(255,255,255,0.5)"))
-            small = QFont("Microsoft YaHei UI", 14)
+            p.setPen(QColor(skin.muted))
+            small = QFont("Microsoft YaHei UI", int(14 * self._scale))
             p.setFont(small)
             p.drawText(
                 int(px), int(py + 80 + 8 * 50), int(panel_w), 30,
                 Qt.AlignmentFlag.AlignCenter, f"...共 {len(self._winners)} 人",
             )
+        p.setOpacity(1.0)

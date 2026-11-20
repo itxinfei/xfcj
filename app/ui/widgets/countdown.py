@@ -13,9 +13,10 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QColor, QFont, QPainter
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PySide6.QtWidgets import QWidget
 
+from app.ui.stage_paint import paint_backdrop, paint_text_glow, window_rect_for
 from app.ui.stage_skin import StageSkin, resolve
 
 
@@ -82,8 +83,9 @@ class CountdownWidget(QWidget):
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         # 先铺底，保证这一帧是干净的
-        p.fillRect(self.rect(), QColor(self._skin.bg))
+        paint_backdrop(p, self.rect(), self._skin, window_rect_for(self))
 
         if self._current < 0:
             return
@@ -97,11 +99,21 @@ class CountdownWidget(QWidget):
         font = QFont("Microsoft YaHei UI", int(min(w, h) * 0.4))
         font.setBold(True)
         p.setFont(font)
-        p.setPen(color)
 
         # 缩放
         p.translate(w / 2, h / 2)
         p.scale(self._scale, self._scale)
         p.translate(-w / 2, -h / 2)
 
-        p.drawText(QRect(0, 0, w, h), Qt.AlignmentFlag.AlignCenter, text)
+        # 数字外发光：跟着 scale 一起呼吸
+        path = QPainterPath()
+        metrics = p.fontMetrics()
+        text_w = metrics.horizontalAdvance(text)
+        x = (w - text_w) / 2
+        baseline = h / 2 + metrics.ascent() / 2 - metrics.descent() / 2
+        path.addText(x, baseline, font, text)
+        glow_w = max(4, int(min(w, h) * 0.4 * 0.05))
+        paint_text_glow(p, path, self._skin.accent, glow_w, strength=0.9)
+
+        p.setPen(color)
+        p.drawPath(path)

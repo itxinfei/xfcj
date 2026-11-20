@@ -8,10 +8,11 @@ from __future__ import annotations
 import random
 from typing import List, Optional
 
-from PySide6.QtCore import QRect, Qt, QTimer, Signal
+from PySide6.QtCore import QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QPainterPath, QPen, QPainter
 from PySide6.QtWidgets import QWidget
 
+from app.ui.stage_paint import paint_backdrop, paint_shine_sweep, paint_text_glow, window_rect_for
 from app.ui.stage_skin import StageSkin, resolve
 
 
@@ -36,6 +37,11 @@ class ScrollEffect(QWidget):
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._on_tick)
+        # 落定后的收束，单独一个计时器：滚动计时器已经停了
+        self._finish_timer = QTimer(self)
+        self._finish_timer.timeout.connect(self._on_finish_tick)
+        self._shine: float = 0.0
+        self._done_emitted: bool = False
 
     def set_skin(
         self,
@@ -68,6 +74,8 @@ class ScrollEffect(QWidget):
         self._display_text = random.choice(self._candidates)
         self._tick = 0
         self._scale = 1.0
+        self._shine = 0.0
+        self._done_emitted = False
         self._total_ticks = total_ticks
         base = getattr(self, '_base_interval', 30)
         self._timer.setInterval(base)
@@ -77,6 +85,7 @@ class ScrollEffect(QWidget):
 
     def stop(self) -> None:
         self._timer.stop()
+        self._finish_timer.stop()
         self.hide()
 
     @property
@@ -97,8 +106,10 @@ class ScrollEffect(QWidget):
             self._display_text = self._winner or ""
             self._scale = 1.0
             self._timer.stop()
+            self._shine = 0.0
+            # 落定后扫一道光，再定格
+            self._finish_timer.start(16)
             self.update()
-            self.finished.emit()
             return
 
         # 中后段概率性提前显示 winner
@@ -107,14 +118,28 @@ class ScrollEffect(QWidget):
         else:
             self._display_text = random.choice(self._candidates)
 
+        # 越到后面越稳，末段带一点回弹
         self._scale = 1.0 + 0.05 * (1 - progress)
         self.update()
+
+    def _on_finish_tick(self) -> None:
+        """落定后的掠光与收束。"""
+        self._shine += 0.05
+        if self._shine >= 1.0:
+            self._shine = 1.0
+            self._finish_timer.stop()
+            # 只发一次：计时器被意外重启或重复调用时，不能把下一轮抽奖带起来
+            if not self._done_emitted:
+                self._done_emitted = True
+                self.finished.emit()
+        else:
+            self.update()
 
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-        p.fillRect(self.rect(), QColor(self._skin.bg))
+        paint_backdrop(p, self.rect(), self._skin, window_rect_for(self))
 
         if not self._display_text:
             return
@@ -144,8 +169,24 @@ class ScrollEffect(QWidget):
         # 描边用面板色，纯色填充用点缀色 —— 不做渐变，投影上更干净
         path = QPainterPath()
         path.addText(x, baseline, font, self._display_text)
-        pen = QPen(QColor(skin.panel))
-        pen.setWidth(max(4, int(font_size * 0.06)))
-        p.strokePath(path, pen)
+
+        # 外发光只给深底：白底上红色柔光会糊成一圈粉边，看着像没擦干净。
+        # 落定后最亮，滚动时收着，避免一路都在闪。
+        if skin.on_dark:
+            glow_strength = 0.35 + 0.65 * self._shine
+            paint_text_glow(p, path, skin.accent, max(3, int(font_size * 0.07)), glow_strength)
+
+        # 深底上描一圈底色边，把字从背景里剥出来；
+        # 浅底描白边等于把字描糊，直接不描。
+        if skin.on_dark:
+            pen = QPen(QColor(skin.panel))
+            pen.setWidth(max(4, int(font_size * 0.06)))
+            p.strokePath(path, pen)
 
         p.fillPath(path, QBrush(QColor(skin.accent)))
+
+        # 落定那一刻扫一道斜光
+        if self._shine > 0:
+            text_rect = QRectF(x - text_w * 0.05, baseline - font_size * 0.95,
+                               text_w * 1.1, font_size * 1.25)
+            paint_shine_sweep(p, text_rect, skin, self._shine)

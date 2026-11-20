@@ -19,6 +19,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import QWidget
 
+from app.ui.stage_paint import paint_backdrop, window_rect_for
 from app.ui.stage_skin import StageSkin, resolve
 
 
@@ -112,7 +113,7 @@ class GridEffect(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         skin = self._skin
-        p.fillRect(self.rect(), QColor(skin.bg))
+        paint_backdrop(p, self.rect(), skin, window_rect_for(self))
 
         w, h = self.width(), self.height()
         gap = 16

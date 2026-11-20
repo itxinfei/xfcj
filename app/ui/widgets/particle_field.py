@@ -13,6 +13,7 @@ from PySide6.QtCore import QRect, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
+from app.ui.stage_paint import paint_backdrop
 from app.ui.stage_skin import StageSkin, resolve
 
 
@@ -139,7 +140,7 @@ class ParticleField(QWidget):
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.fillRect(self.rect(), QColor(self._skin.bg))
+        paint_backdrop(p, self.rect(), self._skin)
 
         # 粒子
         for pt in self._particles:

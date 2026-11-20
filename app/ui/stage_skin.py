@@ -23,6 +23,8 @@ class StageSkin:
     line: str         # 分割线、按钮描边
     accent: str       # 唯一点缀色（轮次、倒计时、高亮）
     on_dark: bool     # 底色是深的吗（决定粒子用亮色还是暗色）
+    glow: str = ""    # 背景光晕色（比底色亮一档，空表示不画）
+    backdrop: str = ""  # 背景暗部色（比底色暗一档）
 
 
 _SKINS = {
@@ -35,6 +37,8 @@ _SKINS = {
         line="#B04A50",
         accent="#FFD700",
         on_dark=True,
+        glow="#9A2029",
+        backdrop="#4C090D",
     ),
     "ink": StageSkin(
         key="ink",
@@ -45,6 +49,8 @@ _SKINS = {
         line="#3F3F46",
         accent="#C0272D",
         on_dark=True,
+        glow="#242A33",
+        backdrop="#0C0D10",
     ),
     "paper": StageSkin(
         key="paper",
@@ -55,6 +61,8 @@ _SKINS = {
         line="#D4D4D8",
         accent="#C0272D",
         on_dark=False,
+        glow="#FFFFFF",
+        backdrop="#E9E9EC",
     ),
     "white": StageSkin(
         key="white",
@@ -65,6 +73,8 @@ _SKINS = {
         line="#E4E4E7",
         accent="#C0272D",
         on_dark=False,
+        glow="#FFFFFF",
+        backdrop="#F2F2F4",
     ),
 }
 
@@ -97,6 +107,9 @@ def resolve(
         line=_shift(base.line, bg, 0.32),
         accent=base.accent,
         on_dark=on_dark,
+        # 自定义底色后，光晕跟着新底色走，否则会露出一块不属于这套色的亮斑
+        glow=_shift(base.glow or base.bg, bg, 0.45),
+        backdrop=_shift(base.backdrop or base.bg, bg, 0.25),
     )
 
 

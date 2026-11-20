@@ -12,6 +12,7 @@ from PySide6.QtCore import QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import QWidget
 
+from app.ui.stage_paint import paint_backdrop, window_rect_for
 from app.ui.stage_skin import StageSkin, resolve
 
 
@@ -116,7 +117,7 @@ class SlotEffect(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         skin = self._skin
-        p.fillRect(self.rect(), QColor(skin.bg))
+        paint_backdrop(p, self.rect(), skin, window_rect_for(self))
 
         w, h = self.width(), self.height()
         cell_h = 100

@@ -25,6 +25,7 @@ SCRIPTS = [
     ("设置复合控件 / 预设", "audit_settings_extras.py"),
     ("剩余功能 / 边界", "audit_remaining.py"),
     ("大屏皮肤 / 时钟", "audit_stage_skin.py"),
+    ("大屏视觉层", "audit_stage_visual.py"),
     ("抽奖流程 / 层叠残留", "audit_stage_flow.py"),
 ]
 
