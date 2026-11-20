@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.core import LotteryEngine, LotterySession, Prize, Participant
+from app.context import AppContext
 from app.core.engine import EngineError
 from app.ui.theme_manager import ThemeManager
 from app.services.privacy import mask_name
@@ -466,15 +467,18 @@ class StageWindow(QWidget):
         )
         winner_name = display_names[winner_idx]
 
-        # 根据速度调整动效持续时间
-        speed_intervals = {0: 150, 1: 80, 2: 40}  # 慢/中/快 tick 间隔
-        interval = speed_intervals.get(self._roll_speed, 80)
+        # 动效节奏：取设置里的毫秒参数，舞台上的快/中/慢再乘一个系数
+        anim = AppContext.settings.animation
+        base_tick = max(20, int(anim.tick_ms))
+        speed_factor = {0: 1.8, 1: 1.0, 2: 0.6}.get(self._roll_speed, 1.0)
+        interval = max(12, int(base_tick * speed_factor))
+        total_ticks = max(20, int(max(200, anim.roll_ms) / max(1, interval)))
 
         # 选动效对应的 start 方法
         current = self._effects_stack.currentWidget()
         if current is self._scroll:
             self._scroll.set_interval(interval)
-            self._scroll.start(display_names, winner_name)
+            self._scroll.start(display_names, winner_name, total_ticks)
             self._scroll.finished.connect(
                 lambda i=idx: self._run_effect(i + 1)
             )

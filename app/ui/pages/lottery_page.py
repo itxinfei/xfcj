@@ -170,7 +170,8 @@ class LotteryPage(QWidget):
         # 中奖人数
         self._winners_spin = QSpinBox()
         self._winners_spin.setRange(1, 50)
-        self._winners_spin.setValue(1)
+        draw_cfg = getattr(getattr(AppContext, "settings", None), "draw", None)
+        self._winners_spin.setValue(max(1, draw_cfg.batch_count if draw_cfg else 1))
         self._winners_spin.valueChanged.connect(self._on_prize_changed)
 
         # 抽奖模式
@@ -181,6 +182,10 @@ class LotteryPage(QWidget):
             ("顺序", LotteryMode.SEQUENTIAL),
         ]:
             self._mode_combo.addItem(label, val)
+        if draw_cfg is not None:
+            idx = self._mode_combo.findData(LotteryMode(draw_cfg.mode))
+            if idx >= 0:
+                self._mode_combo.setCurrentIndex(idx)
         self._mode_combo.currentIndexChanged.connect(self._on_mode_changed)
 
         # 是否可重复中奖
