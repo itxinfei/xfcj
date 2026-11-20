@@ -34,8 +34,14 @@ cd D:\MyCode\choujiang
 ## 两个坑
 
 **别用 `widget.grab()` 判断残影。** `grab()` 会先把整个 widget 重绘一遍再截图，屏幕上的残留像素它看不见，
-拿它测"重影"一定是 5/5 通过。要验残影得读真实窗口缓冲（`QScreen.grabWindow(win.winId())`），
-或者干脆看图。`_shot_ghost2.py` 就是这么干的。
+拿它测"重影"一定是 5/5 通过。要验残影得读真实窗口缓冲：
+
+```powershell
+.\.venv\Scripts\python.exe tools\ui_audit\probe_screen_ghost.py
+```
+
+它用 `QScreen.grabWindow(win.winId())` 抓窗口在屏幕上的实际内容，出图在 `_screenshots/ghost_*.png`，
+人工看一眼有没有叠字。
 
 **动效的 `finished` 只在构造时连一次。** 历史 bug：在每轮 `_run_effect` 里 `finished.connect(lambda: ...)`，
 连抽两个人之后一次 `finished` 会打到两个槽，同一段滚动被重新启动，屏幕上就是名字/数字重复跳。
