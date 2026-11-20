@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.context import AppContext
-from app.core import Participant, Prize
+from app.core import Participant, Prize, category_label
 from app.services import (
     ImporterError,
     deduplicate,
@@ -288,7 +288,7 @@ class ImportPage(QWidget):
         for r, p in enumerate(prizes[:50]):
             table.setItem(r, 0, QTableWidgetItem(p.name))
             table.setItem(r, 1, QTableWidgetItem(str(p.total_quantity)))
-            table.setItem(r, 2, QTableWidgetItem(p.category))
+            table.setItem(r, 2, QTableWidgetItem(category_label(p.category)))
             table.setItem(r, 3, QTableWidgetItem(str(p.value) if p.value else ""))
         self._prize_preview_count.setText(f"共 {len(prizes)} 条")
 

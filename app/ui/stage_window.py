@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import List, Optional
 
 from PySide6.QtCore import Qt, QTimer, Signal, QRect, QPropertyAnimation, QPoint, QEasingCurve, QSize
-from PySide6.QtGui import QFont, QKeyEvent, QPixmap
+from PySide6.QtGui import QFont, QFontMetrics, QKeyEvent, QPixmap
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -158,7 +158,7 @@ class StageWindow(QWidget):
 
         # 当前奖项 + 图片
         right = QWidget()
-        right.setMinimumWidth(260)
+        right.setFixedWidth(320)
         rl = QHBoxLayout(right)
         rl.setContentsMargins(0, 0, 0, 0)
         rl.setSpacing(12)
@@ -180,6 +180,7 @@ class StageWindow(QWidget):
         rl.addWidget(self._prize_image)
 
         prize_info = QWidget()
+        prize_info.setFixedWidth(240)
         pl = QVBoxLayout(prize_info)
         pl.setContentsMargins(0, 0, 0, 0)
         pl.setSpacing(2)
@@ -188,8 +189,11 @@ class StageWindow(QWidget):
         lbl.setStyleSheet("font-size: 11px; color: #C9B9B4; letter-spacing: 2px;")
         lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
         self._prize_name_lbl = QLabel("—")
-        self._prize_name_lbl.setStyleSheet("font-size: 28px; font-weight: 700; color: #FFFFFF;")
+        self._prize_name_lbl.setStyleSheet("font-size: 20px; font-weight: 700; color: #FFFFFF;")
         self._prize_name_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
+        # 固定宽度 + 手动裁断：长奖项名不会把 HUD 顶出屏幕右边
+        self._prize_name_lbl.setFixedWidth(240)
+        self._prize_name_raw = ""
         self._prize_qty_lbl = QLabel("")
         self._prize_qty_lbl.setStyleSheet("font-size: 13px; color: #D8CBC6;")
         self._prize_qty_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
@@ -390,12 +394,20 @@ class StageWindow(QWidget):
         self._candidate_names = raw_names
         self._candidate_names_masked = [mask_name(n) for n in raw_names]
         dept_label = f" [{department}]" if department else ""
-        self._prize_name_lbl.setText(f"{prize.name}{dept_label}")
+        self._set_prize_name(f"{prize.name}{dept_label}")
         self._prize_qty_lbl.setText(f"共 {winners_count} 名 · 已抽 0 / {winners_count}")
         # 奖品图片
         self._show_prize_image(prize)
         # 轮次导航
         self._update_round_label()
+
+    def _set_prize_name(self, text: str) -> None:
+        """奖项名按控件宽度截断，超长加省略号。"""
+        self._prize_name_raw = text
+        fm = QFontMetrics(self._prize_name_lbl.font())
+        self._prize_name_lbl.setText(
+            fm.elidedText(text, Qt.TextElideMode.ElideRight, 236)
+        )
 
     def _show_prize_image(self, prize: Prize) -> None:
         """显示奖品图片（如有）。"""
@@ -577,6 +589,10 @@ class StageWindow(QWidget):
         self._countdown.setGeometry(0, 0, self.width(), self.height())
         self._particles.setGeometry(0, 0, self.width(), self.height())
         self._winner_reveal.setGeometry(0, 0, self.width(), self.height())
+        # 奖项名重新按新宽度截断
+        raw = getattr(self, "_prize_name_raw", "")
+        if raw:
+            self._set_prize_name(raw)
         super().resizeEvent(event)
 
     # ---------------- 快捷键 ----------------

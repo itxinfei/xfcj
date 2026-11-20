@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.context import AppContext
-from app.core import ParticipantStatus, Prize, PrizeCategory
+from app.core import ParticipantStatus, Prize, PrizeCategory, category_label
 
 
 class PrizesPage(QWidget):
@@ -101,7 +101,7 @@ class PrizesPage(QWidget):
 
         top = QHBoxLayout()
         top.setSpacing(0)
-        cat_lbl = QLabel(prize.category)
+        cat_lbl = QLabel(category_label(prize.category))
         cat_lbl.setStyleSheet("font-size: 10px; letter-spacing: 2px; font-weight: 600;")
         top.addWidget(cat_lbl)
         top.addStretch(1)
@@ -259,7 +259,7 @@ class PrizesPage(QWidget):
                 w = csv.writer(f)
                 w.writerow(["奖项名称", "类别", "总数量", "剩余", "价值"])
                 for p in session.prizes:
-                    w.writerow([p.name, p.category, p.total_quantity,
+                    w.writerow([p.name, category_label(p.category), p.total_quantity,
                                 p.remaining_quantity, p.value or ""])
             QMessageBox.information(self, "导出", f"已保存到 {path}")
         except Exception as e:

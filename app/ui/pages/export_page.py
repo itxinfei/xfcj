@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.context import AppContext
+from app.core import category_label
 from app.services import export_auto, export_csv, export_excel
 
 
@@ -267,7 +268,7 @@ class ExportPage(QWidget):
                 w = csv.writer(f)
                 w.writerow(["奖项名称", "类别", "总数量", "剩余", "价值"])
                 for p in session.prizes:
-                    w.writerow([p.name, p.category, p.total_quantity,
+                    w.writerow([p.name, category_label(p.category), p.total_quantity,
                                 p.remaining_quantity, p.value or ""])
             QMessageBox.information(self, "导出", f"已保存 {len(session.prizes)} 个奖项到：\n{path}")
         except Exception as e:

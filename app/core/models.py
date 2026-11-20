@@ -36,6 +36,27 @@ class PrizeCategory(str, Enum):
     CUSTOM = "custom"           # 自定义
 
 
+# 上屏一律用中文，别把 grand / consolation 这种值直接怼到界面上
+CATEGORY_LABELS: Dict[PrizeCategory, str] = {
+    PrizeCategory.GRAND: "特等奖",
+    PrizeCategory.FIRST: "一等奖",
+    PrizeCategory.SECOND: "二等奖",
+    PrizeCategory.THIRD: "三等奖",
+    PrizeCategory.CONSOLATION: "纪念奖",
+    PrizeCategory.CUSTOM: "其他",
+}
+
+
+def category_label(value: object) -> str:
+    """把枚举、字符串都换成中文名；认不出来就原样返回。"""
+    if isinstance(value, PrizeCategory):
+        return CATEGORY_LABELS.get(value, value.value)
+    try:
+        return CATEGORY_LABELS[PrizeCategory(str(value))]
+    except (ValueError, KeyError):
+        return str(value)
+
+
 class LotteryMode(str, Enum):
     """抽奖模式。"""
     RANDOM = "random"           # 纯随机

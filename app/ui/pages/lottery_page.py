@@ -33,6 +33,7 @@ from app.core import (
     LotterySession,
     ParticipantStatus,
     Prize,
+    category_label,
 )
 from app.ui.stage_window import StageWindow
 
@@ -327,7 +328,7 @@ class LotteryPage(QWidget):
         # 下一奖项 = 第一个还有库存的奖品
         next_prize = next((p for p in session.prizes if p.is_available), None)
         if next_prize:
-            self._stat_next["value"].setText(next_prize.category)
+            self._stat_next["value"].setText(category_label(next_prize.category))
             self._stat_next["trend"].setText(f"剩 {next_prize.remaining_quantity} 名")
             self._launch_sub.setText(
                 f"下一奖项 · {next_prize.name} · 剩 {next_prize.remaining_quantity} 名"
@@ -407,7 +408,7 @@ class LotteryPage(QWidget):
             cl.setContentsMargins(16, 12, 16, 12)
             cl.setSpacing(4)
 
-            t = QLabel(p.category)
+            t = QLabel(category_label(p.category))
             t.setStyleSheet("font-size: 10px; letter-spacing: 2px; font-weight: 600;")
             cl.addWidget(t)
 

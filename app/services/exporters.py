@@ -9,7 +9,7 @@ from typing import List
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-from app.core.models import LotteryResult
+from app.core.models import LotteryResult, category_label
 
 
 def export_csv(results: List[LotteryResult], path: str | Path) -> Path:
@@ -30,7 +30,7 @@ def export_csv(results: List[LotteryResult], path: str | Path) -> Path:
                 r.participant.department or "",
                 r.participant.phone or "",
                 r.prize.name,
-                r.prize.category,
+                category_label(r.prize.category),
                 r.draw_mode,
                 "是" if r.is_voided else "否",
                 r.void_reason or "",
@@ -70,7 +70,7 @@ def export_excel(results: List[LotteryResult], path: str | Path) -> Path:
             r.participant.department or "",
             r.participant.phone or "",
             r.prize.name,
-            r.prize.category,
+            category_label(r.prize.category),
             r.draw_mode,
             "是" if r.is_voided else "",
             r.void_reason or "",
