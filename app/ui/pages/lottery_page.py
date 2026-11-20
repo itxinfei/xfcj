@@ -390,11 +390,13 @@ class LotteryPage(QWidget):
         self._render_prizes_grid(session.prizes, drawn)
 
     def _render_prizes_grid(self, prizes, drawn_total: int) -> None:
-        # 清空旧 grid
+        # 清空旧 grid（先摘父级，否则旧卡片会留在页面上直到事件循环回收）
         while self._prizes_grid.count():
             item = self._prizes_grid.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            w = item.widget()
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
         if not prizes:
             hint = QLabel("还没有奖项 · 去「奖品管理」新增或导入")
             hint.setObjectName("pageSub")

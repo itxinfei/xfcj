@@ -7,6 +7,8 @@ from .importers import (
     import_excel,
     import_txt,
     import_image_folder,
+    import_prizes,
+    parse_category,
     deduplicate,
     shuffle,
 )
@@ -22,7 +24,7 @@ __all__ = [
     "AudioManager", "get_audio_manager",
     "ImporterError",
     "import_any", "import_csv", "import_excel", "import_txt",
-    "import_image_folder",
+    "import_image_folder", "import_prizes", "parse_category",
     "deduplicate", "shuffle",
     "export_csv", "export_excel", "export_auto",
     "mask_phone", "mask_id_card", "mask_name", "mask_all",

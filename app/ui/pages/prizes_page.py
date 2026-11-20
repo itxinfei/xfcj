@@ -65,11 +65,13 @@ class PrizesPage(QWidget):
         outer.addWidget(self._total_lbl)
 
     def _refresh(self) -> None:
-        # 清空
+        # 清空（先摘父级，否则旧卡片和它的「编辑」「删除」按钮会继续留在页面上）
         while self._grid.count():
             item = self._grid.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            w = item.widget()
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
 
         session = AppContext.session
         if session is None:

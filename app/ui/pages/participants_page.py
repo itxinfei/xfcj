@@ -239,8 +239,8 @@ class ParticipantsPage(QWidget):
         self._refresh()
         QMessageBox.information(self, "新增", f"已新增 {added} 人")
 
-    def _on_edit(self, _index) -> None:
-        r = self._table.currentRow()
+    def _on_edit(self, index) -> None:
+        r = index.row() if index is not None and index.isValid() else self._table.currentRow()
         if r < 0:
             return
         session = AppContext.session

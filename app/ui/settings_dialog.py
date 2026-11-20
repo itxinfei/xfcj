@@ -253,9 +253,21 @@ class SettingsDialog(QDialog):
         lay.setContentsMargins(16, 0, 16, 0)
         lay.setSpacing(10)
 
-        preset = QPushButton("套用预设：年会大屏")
+        preset_box = QComboBox()
+        preset_box.setObjectName("settingsPreset")
+        preset_box.setFixedWidth(126)
+        for label, key in (
+            ("年会大屏", "annual"),
+            ("门店促销", "store"),
+            ("直播带货", "live"),
+            ("会议颁奖", "meet"),
+        ):
+            preset_box.addItem(label, key)
+        lay.addWidget(preset_box)
+
+        preset = QPushButton("套用预设")
         preset.setObjectName("settingsGhost")
-        preset.clicked.connect(lambda: self._apply_preset("annual"))
+        preset.clicked.connect(lambda: self._apply_preset(preset_box.currentData()))
         lay.addWidget(preset)
 
         lay.addStretch(1)

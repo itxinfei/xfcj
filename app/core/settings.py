@@ -306,7 +306,9 @@ class Settings(BaseModel):
     这里先合成一个文件，减少用户心智负担；将来要分开，按 model_fields 拆即可。
     """
 
-    model_config = ConfigDict(extra="forbid")
+    # 同一份 settings.json 里还有封面页的 cover 等外部键，
+    # 读到不认识的键就跳过，不能因此把整份设置打回默认。
+    model_config = ConfigDict(extra="ignore")
 
     version: int = 3
     updated_at: datetime = Field(default_factory=datetime.now)
@@ -396,4 +398,14 @@ class Settings(BaseModel):
 
     def save(self, repo) -> None:
         self.updated_at = datetime.now()
-        repo.save_settings(self.to_json_dict())
+        data = self.to_json_dict()
+        # 文件里可能还有 cover 之类不属于设置模型的键，原样留着，
+        # 否则设置页一保存，封面配置就被抹掉了。
+        try:
+            old = repo.load_settings() or {}
+        except Exception:
+            old = {}
+        for k, v in old.items():
+            if k not in data:
+                data[k] = v
+        repo.save_settings(data)

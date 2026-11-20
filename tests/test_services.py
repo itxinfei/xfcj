@@ -8,9 +8,12 @@ from pathlib import Path
 import pytest
 
 from app.core import Participant, Prize, LotteryResult
+from app.core.models import PrizeCategory
 from app.services import (
     ImporterError,
     import_csv,
+    import_prizes,
+    parse_category,
     import_txt,
     import_any,
     deduplicate,
@@ -84,6 +87,62 @@ class TestImport:
         with pytest.raises(ImporterError):
             import_any(fname)
         Path(fname).unlink()
+
+
+class TestPrizeImport:
+    """奖品导入：表头和参与者表不一样，别拿参与者的解析器硬套。"""
+
+    def _csv(self, rows: str) -> str:
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".csv", delete=False, encoding="utf-8-sig", newline=""
+        ) as f:
+            f.write(rows)
+            f.flush()
+            return f.name
+
+    def test_import_prizes_basic(self):
+        path = self._csv(
+            "奖品名称,数量,类别,价值\n"
+            "一等奖 华为,2,一等奖,6999\n"
+            "纪念奖 水杯,10,,\n"
+        )
+        prizes = import_prizes(path)
+        Path(path).unlink()
+
+        assert len(prizes) == 2
+        assert prizes[0].name == "一等奖 华为"
+        assert prizes[0].total_quantity == 2
+        assert prizes[0].remaining_quantity == 2
+        assert prizes[0].category == PrizeCategory.FIRST
+        assert prizes[0].value == 6999.0
+        # 类别留空回落到「其他」
+        assert prizes[1].category == PrizeCategory.CUSTOM
+        assert prizes[1].total_quantity == 10
+
+    def test_import_prizes_quantity_defaults_to_one(self):
+        path = self._csv("奖品名称\n神秘大奖\n")
+        prizes = import_prizes(path)
+        Path(path).unlink()
+
+        assert len(prizes) == 1
+        assert prizes[0].total_quantity == 1
+        assert prizes[0].remaining_quantity == 1
+
+    def test_import_prizes_rejects_participant_sheet(self):
+        """只有「姓名」列的表不是奖品表，必须返回空而不是硬编一个奖项。"""
+        path = self._csv("姓名,部门\n张三,技术部\n")
+        prizes = import_prizes(path)
+        Path(path).unlink()
+
+        assert prizes == []
+
+    def test_parse_category_accepts_label_and_enum(self):
+        assert parse_category("一等奖") == PrizeCategory.FIRST
+        assert parse_category("first") == PrizeCategory.FIRST
+        assert parse_category("Grand") == PrizeCategory.GRAND
+        assert parse_category("纪念奖") == PrizeCategory.CONSOLATION
+        assert parse_category("") == PrizeCategory.CUSTOM
+        assert parse_category("瞎写") == PrizeCategory.CUSTOM
 
 
 class TestDeduplication:

@@ -33,6 +33,7 @@ from app.services import (
     ImporterError,
     deduplicate,
     import_any,
+    import_prizes,
 )
 
 
@@ -264,20 +265,17 @@ class ImportPage(QWidget):
         if not path:
             return
         try:
-            items = import_any(path)
+            prizes = import_prizes(path)
         except Exception as e:
             QMessageBox.critical(self, "导入失败", str(e))
             return
-
-        # 转换为 Prize 列表
-        prizes: List[Prize] = []
-        for item in items:
-            prizes.append(Prize(
-                name=item.name,
-                total_quantity=1,
-                remaining_quantity=1,
-                description=item.employee_id,
-            ))
+        if not prizes:
+            QMessageBox.warning(
+                self, "导入失败",
+                "表里没读到奖品。至少要有「奖品名称」一列，"
+                "可选「数量」「类别」「价值」。",
+            )
+            return
 
         self._prize_preview_items = prizes
         self._prize_file_label.setText(Path(path).name)

@@ -16,7 +16,7 @@ from typing import List, Optional
 
 from openpyxl import load_workbook
 
-from app.core.models import Participant
+from app.core.models import LotteryMode, Prize, PrizeCategory, Participant
 
 
 # 手机号正则（11 位，1 开头）
@@ -228,6 +228,123 @@ def import_any(path: str | Path) -> List[Participant]:
     if p.is_dir():
         return import_image_folder(p)
     raise ImporterError(f"无法识别的格式: {path}")
+
+
+# ============================================================
+# 奖品导入
+# ============================================================
+
+PRIZE_ALIASES = {
+    "name": ("奖品名称", "奖项名称", "奖品", "奖项", "名称", "name"),
+    "quantity": ("数量", "份数", "个数", "名额", "quantity", "qty"),
+    "category": ("类别", "等级", "奖项等级", "category"),
+    "value": ("价值", "金额", "单价", "value"),
+    "description": ("描述", "说明", "备注", "description"),
+}
+
+# 中文奖项名 → 枚举，顺序敏感：先匹配长的
+_CATEGORY_WORDS = [
+    ("特等奖", PrizeCategory.GRAND),
+    ("一等奖", PrizeCategory.FIRST),
+    ("二等奖", PrizeCategory.SECOND),
+    ("三等奖", PrizeCategory.THIRD),
+    ("纪念奖", PrizeCategory.CONSOLATION),
+    ("参与奖", PrizeCategory.CONSOLATION),
+    ("安慰奖", PrizeCategory.CONSOLATION),
+]
+
+
+def parse_category(text: str) -> PrizeCategory:
+    """把「一等奖」「first」「GRAND」这类写法统一成枚举。"""
+    raw = (text or "").strip()
+    if not raw:
+        return PrizeCategory.CUSTOM
+    for word, cat in _CATEGORY_WORDS:
+        if word in raw:
+            return cat
+    low = raw.lower()
+    for cat in PrizeCategory:
+        if low == cat.value or low == cat.name.lower():
+            return cat
+    return PrizeCategory.CUSTOM
+
+
+def _prize_from_row(row: dict) -> Optional[Prize]:
+    def _get(key: str) -> str:
+        for alias in PRIZE_ALIASES[key]:
+            for k in (alias, alias.lower(), alias.upper()):
+                v = row.get(k)
+                if v is not None and str(v).strip():
+                    return str(v).strip()
+        return ""
+
+    name = _get("name")
+    if not name:
+        return None
+
+    try:
+        qty = int(float(_get("quantity") or 1))
+    except (TypeError, ValueError):
+        qty = 1
+    qty = max(1, qty)
+
+    value_raw = _get("value")
+    try:
+        value = float(value_raw) if value_raw else 0.0
+    except (TypeError, ValueError):
+        value = 0.0
+
+    return Prize(
+        name=name,
+        total_quantity=qty,
+        remaining_quantity=qty,
+        category=parse_category(_get("category")),
+        value=value,
+        description=_get("description"),
+    )
+
+
+def import_prizes(path: str | Path) -> List[Prize]:
+    """读奖品表（CSV / XLSX）。
+
+    必须有一列奖品名称，别名见 PRIZE_ALIASES；数量缺省为 1。
+    """
+    p = Path(path)
+    if not p.exists():
+        raise ImporterError(f"文件不存在: {path}")
+
+    suffix = p.suffix.lower()
+    rows: List[dict] = []
+
+    if suffix == ".csv":
+        with p.open("r", encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+    elif suffix in (".xlsx", ".xlsm"):
+        wb = load_workbook(p, read_only=True, data_only=True)
+        ws = wb.active
+        it = ws.iter_rows(values_only=True)
+        header = next(it, None)
+        if not header:
+            return []
+        names = [str(h or "").strip() for h in header]
+        for row in it:
+            if not row:
+                continue
+            rows.append({
+                names[i]: row[i]
+                for i in range(min(len(names), len(row)))
+            })
+    else:
+        raise ImporterError(f"奖品表只支持 CSV / Excel: {path}")
+
+    items: List[Prize] = []
+    for row in rows:
+        if not row:
+            continue
+        prize = _prize_from_row(row)
+        if prize is not None:
+            items.append(prize)
+    return items
 
 
 # ============================================================

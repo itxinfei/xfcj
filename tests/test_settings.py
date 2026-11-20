@@ -43,10 +43,46 @@ def test_defaults_are_the_designed_ones():
 
 
 def test_layout_is_not_a_setting():
-    """布局必须是常量，不能被设置覆盖。"""
+    """布局必须是常量，不能被设置覆盖。
+
+    根模型对未知键是 ignore（同一份 settings.json 里还住着封面页的 cover），
+    所以这里不看"抛不抛错"，看"传进来到底有没有生效"。
+    """
     assert not hasattr(Settings(), "layout")
-    with pytest.raises(ValidationError):
-        Settings(layout={"toolbar_h": 999})
+    s = Settings(layout={"toolbar_h": 999})
+    assert not hasattr(s, "layout")
+    assert LAYOUT.TOOLBAR_H == 52
+
+
+def test_extra_keys_do_not_wipe_settings():
+    """settings.json 里混进 cover 之类的键，不能把整份设置打回默认。
+
+    这是真发生过的：封面页保存过以后，大屏配色一读就回默认。
+    """
+    base = Settings()
+    base.stage.theme = "ink"
+    raw = base.to_json_dict()
+    raw["cover"] = {"event_name": "年会", "privacy_mode": True}
+
+    back = Settings.model_validate(raw)
+    assert back.stage.theme == "ink"
+    assert back.animation.roll_ms == 900
+
+
+def test_save_keeps_foreign_keys():
+    """设置页保存不能把别的页面写的键抹掉。"""
+    base = Settings()
+    base.stage.theme = "paper"
+    repo = FakeRepo(base.to_json_dict())
+    repo.data["cover"] = {"privacy_mode": True}
+
+    back = Settings.load(repo)
+    back.animation.tick_ms = 80
+    back.save(repo)
+
+    assert repo.data["cover"] == {"privacy_mode": True}
+    assert repo.data["stage"]["theme"] == "paper"
+    assert repo.data["animation"]["tick_ms"] == 80
 
 
 def test_org_switch_changes_terminology():

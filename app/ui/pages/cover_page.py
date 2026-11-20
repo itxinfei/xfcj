@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QSpinBox,
     QVBoxLayout,
@@ -37,6 +38,7 @@ class CoverPage(QWidget):
         self._cover_bg: str | None = None
         self._countdown_value = 3
         self._build_ui()
+        self._refresh()
 
     # ---------------- UI ----------------
 
@@ -233,6 +235,70 @@ class CoverPage(QWidget):
 
     # ---------------- Logic ----------------
 
+    def _refresh(self) -> None:
+        """进页重载：把当前会话和已保存的封面配置填回控件。
+
+        少了这一步，改完设置或换会话再切回来，看到的还是上一眼的旧值。
+        """
+        session = AppContext.session
+        cover = {}
+        try:
+            cover = (AppContext.json_repo.load_settings() or {}).get("cover") or {}
+        except Exception:  # noqa: BLE001
+            cover = {}
+
+        name = cover.get("event_name") or (session.name if session else "") or ""
+        sub = cover.get("subtitle")
+        if sub is None and session is not None:
+            sub = session.description or ""
+
+        self._event_name_edit.setText(name)
+        self._subtitle_edit.setText(sub or "")
+        self._countdown_spin.setValue(int(cover.get("countdown_seconds", 3) or 0))
+        self._show_logo_chk.setChecked(bool(cover.get("show_logo", True)))
+        self._privacy_chk.setChecked(bool(cover.get("privacy_mode", False)))
+
+        bg = cover.get("background_image")
+        self._cover_bg = bg if bg and Path(bg).exists() else None
+        self._bg_label.setText(Path(self._cover_bg).name if self._cover_bg else "未选择")
+
+        self._on_preview_changed()
+        self._on_countdown_changed(self._countdown_spin.value())
+        self._apply_bg_preview()
+
+    def _apply_bg_preview(self) -> None:
+        """有背景图就把预览框换成图，没有就退回素面。
+
+        之前只切了 objectName，样式表里根本没有这条规则，
+        所以选了图也看不出变化 —— 等于这个功能是空转的。
+        """
+        text_labels = (
+            self._preview_title,
+            self._preview_sub,
+            self._preview_countdown,
+        )
+        if not self._cover_bg:
+            self._preview_frame.setObjectName("previewFrame")
+            self._preview_frame.setStyleSheet("")
+            for lbl in text_labels:
+                lbl.setStyleSheet("")
+        else:
+            url = Path(self._cover_bg).as_posix()
+            self._preview_frame.setObjectName("previewFrameImage")
+            self._preview_frame.setStyleSheet(
+                "QFrame#previewFrameImage {"
+                " background-color: #6E1015;"
+                f' background-image: url("{url}");'
+                " background-repeat: no-repeat;"
+                " background-position: center;"
+                " border: 1px solid #E4E4E7;"
+                " border-radius: 6px; }"
+            )
+            for lbl in text_labels:
+                lbl.setStyleSheet("background: transparent; color: #FFFFFF;")
+        self._preview_frame.style().unpolish(self._preview_frame)
+        self._preview_frame.style().polish(self._preview_frame)
+
     def _on_preview_changed(self, _text: str = "") -> None:
         title = self._event_name_edit.text().strip() or "活动名称"
         sub = self._subtitle_edit.text().strip() or "副标题"
@@ -255,14 +321,12 @@ class CoverPage(QWidget):
         if path:
             self._cover_bg = path
             self._bg_label.setText(Path(path).name)
-            pix = QPixmap(path)
-            if not pix.isNull():
-                self._preview_frame.setObjectName("previewFrameImage")
+            self._apply_bg_preview()
 
     def _on_clear_bg(self) -> None:
         self._cover_bg = None
         self._bg_label.setText("未选择")
-        self._preview_frame.setObjectName("previewFrame")
+        self._apply_bg_preview()
 
     def _on_save(self) -> None:
         session = AppContext.session
@@ -282,3 +346,5 @@ class CoverPage(QWidget):
         }
         AppContext.json_repo.save_settings(settings)
         AppContext.save_session()
+        self._apply_bg_preview()
+        QMessageBox.information(self, "已保存", "封面配置已保存")

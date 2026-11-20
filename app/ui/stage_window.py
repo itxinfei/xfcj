@@ -446,6 +446,14 @@ class StageWindow(QWidget):
         if not self._engine or not self._candidate_names:
             self._status_lbl.setText("未配置抽奖参数")
             return
+        prize = next(
+            (p for p in (self._session.prizes if self._session else [])
+             if p.id == self._current_prize_id),
+            None,
+        )
+        if prize is not None and getattr(prize, "remaining_quantity", 1) <= 0:
+            self._status_lbl.setText(f"{prize.name} 已抽完，换一个奖项或先补库存")
+            return
         self._status_lbl.setText("抽奖中...")
         self._audio.play("start")
         self._countdown.start()
@@ -466,6 +474,8 @@ class StageWindow(QWidget):
         try:
             result = self._engine.draw_one(self._current_prize_id)
         except EngineError as e:
+            # 抽不出来就别停在「抽奖中」，把半截状态收回，让用户能重试
+            self._pending_results.clear()
             self._status_lbl.setText(f"抽奖失败：{e}")
             return
 
