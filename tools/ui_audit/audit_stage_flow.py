@@ -115,7 +115,32 @@ def main() -> int:
         opaque = w.testAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
         no_bg = w.testAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
         check(f"{label} 层整块铺底（不自留残影）", opaque and not no_bg,
-              f"opaque={opaque} noSystemBg={no_bg}")
+              f"opaque={opaque} noSysBg={no_bg}")
+
+    # --- 6. 真跑一轮（让定时器自然走完），看滚动被启动几次 ---
+    import time
+
+    win4 = build_win()
+    win4.show()
+    app.processEvents()
+    starts: list[int] = []
+    real_start = win4._scroll.start
+
+    def spy(*args, **kwargs):
+        starts.append(1)
+        return real_start(*args, **kwargs)
+
+    win4._scroll.start = spy
+    win4._run_effect(0)
+    deadline = time.time() + 12
+    while time.time() < deadline and win4._winner_reveal.isHidden():
+        app.processEvents()
+        time.sleep(0.01)
+    check("真跑一轮：2 名只滚动 2 次", len(starts) == 2, f"滚动启动 {len(starts)} 次")
+    check("真跑一轮：最终弹出揭晓面板", not win4._winner_reveal.isHidden())
+    check("真跑一轮：中奖者正好 2 人", len(win4._pending_results) == 2,
+          f"实际 {len(win4._pending_results)} 人")
+    win4.close()
 
     print("=" * 40)
     print(f"{PASS}/{ALL} 通过")
