@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>心飞抽奖 · 重构原型总览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Serif+Display&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0e14;
+    --bg-card: #15171f;
+    --line: rgba(255,255,255,0.08);
+    --line-soft: rgba(255,255,255,0.04);
+    --muted: #8a8f9c;
+    --text: #e6e8ee;
+    --gold: #ffd700;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', 'Noto Sans SC', sans-serif;
+    min-height: 100vh;
+    padding: 64px 40px;
+  }
+
+  .wrap { max-width: 1280px; margin: 0 auto; }
+
+  /* 顶部 */
+  .hero {
+    text-align: center;
+    margin-bottom: 80px;
+  }
+  .hero .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.4em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-weight: 400;
+    font-size: 72px;
+    line-height: 1;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, var(--gold) 0%, #fda085 50%, #d42424 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero .sub {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 760px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+  .hero .meta {
+    margin-top: 32px;
+    display: inline-flex;
+    gap: 12px;
+    padding: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 100px;
+  }
+  .hero .meta span {
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    border-radius: 100px;
+  }
+  .hero .meta span.on {
+    background: linear-gradient(135deg, #d42424, #8b0000);
+    color: var(--gold);
+  }
+
+  /* 原型网格 */
+  .protos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 28px;
+  }
+  .proto-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+  }
+  .proto-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  }
+
+  .proto-cover {
+    aspect-ratio: 16/10;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(212, 36, 36, 0.3), transparent 60%),
+      linear-gradient(135deg, #1a0205, #0a0204);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .proto-cover .mini {
+    text-align: center;
+    color: var(--gold);
+    transform: scale(0.6);
+  }
+
+  .proto-cover.c1 .mini .t {
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .proto-cover.c1 .mini .sub {
+    font-size: 12px;
+    opacity: 0.7;
+  }
+  .proto-cover.c1 .mini .grid-preview {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    width: 240px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .proto-cover.c1 .mini .grid-preview div {
+    aspect-ratio: 1;
+    background: rgba(255, 215, 0, 0.2);
+    border: 1px solid rgba(255, 215, 0, 0.4);
+    border-radius: 4px;
+  }
+  .proto-cover.c1 .mini .grid-preview div:nth-child(2),
+  .proto-cover.c1 .mini .grid-preview div:nth-child(5) {
+    background: var(--gold);
+    box-shadow: 0 0 12px var(--gold);
+  }
+
+  .proto-cover.c2 .mini {
+    width: 90%;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid rgba(255,215,0,0.2);
+  }
+  .proto-cover.c2 .mini .row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .proto-cover.c2 .mini .row > div {
+    flex: 1;
+    height: 12px;
+    background: rgba(255,215,0,0.15);
+    border-radius: 4px;
+  }
+  .proto-cover.c2 .mini .row > div:first-child { flex: 0.6; background: var(--gold); }
+  .proto-cover.c2 .mini .row:last-child > div { height: 8px; }
+
+  .proto-cover.c3 .mini .stage {
+    background: linear-gradient(135deg, #1a0205, #2a0808);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 32px 48px;
+    box-shadow: 0 0 24px rgba(255, 215, 0, 0.4);
+  }
+  .proto-cover.c3 .mini .name {
+    font-size: 56px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--gold), #ff8c00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+  .proto-cover.c3 .mini .sub {
+    font-size: 12px;
+    color: var(--gold);
+    margin-top: 4px;
+    letter-spacing: 0.3em;
+  }
+
+  .proto-cover.c4 .mini {
+    width: 80%;
+  }
+  .proto-cover.c4 .mini .logo {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff5d6, var(--gold), #8b6914);
+    margin: 0 auto 16px;
+    box-shadow: 0 0 32px rgba(255, 215, 0, 0.6);
+  }
+  .proto-cover.c4 .mini .t {
+    font-size: 32px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--gold), #ff8c00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .proto-cover.c4 .mini .timer {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    font-family: monospace;
+  }
+  .proto-cover.c4 .mini .timer span {
+    background: rgba(255,215,0,0.1);
+    border: 1px solid rgba(255,215,0,0.3);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 18px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  /* 装饰 */
+  .proto-cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255, 215, 0, 0.1), transparent 30%),
+      radial-gradient(circle at 80% 80%, rgba(212, 36, 36, 0.1), transparent 30%);
+    pointer-events: none;
+  }
+
+  /* 文字 */
+  .proto-body {
+    padding: 24px 28px 28px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .proto-body .num {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .proto-body h3 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .proto-body p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    flex: 1;
+  }
+  .proto-body .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .proto-body .tags span {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 100px;
+    background: rgba(255,215,0,0.08);
+    color: var(--gold);
+    border: 1px solid rgba(255,215,0,0.18);
+  }
+  .proto-body .arrow {
+    margin-top: 20px;
+    font-size: 12px;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0.7;
+  }
+
+  /* 决策框 */
+  .decision {
+    margin-top: 64px;
+    padding: 36px 40px;
+    background: linear-gradient(135deg, rgba(212,36,36,0.08), rgba(255,215,0,0.06));
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 24px;
+  }
+  .decision h3 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: var(--gold);
+  }
+  .decision ul {
+    list-style: none;
+    padding: 0;
+  }
+  .decision li {
+    padding: 12px 0;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.7;
+    border-bottom: 1px dashed var(--line);
+  }
+  .decision li:last-child { border-bottom: none; }
+  .decision li b { color: var(--gold); }
+
+  /* 响应 */
+  @media (max-width: 900px) {
+    .protos { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 48px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">LUCKY DRAW · 2.0 REFACTOR</div>
+    <h1>心飞抽奖重构原型</h1>
+    <div class="sub">
+      从零开始的重构，目标是公司年会大屏仪式感。<br>
+      技术栈：PySide6 · 多主题切换 · 4 种动效 · JSON + SQLite 混合存储 · 单机 F11 全屏
+    </div>
+    <div class="meta">
+      <span class="on">PySide6</span>
+      <span class="on">3 Themes</span>
+      <span class="on">4 Effects</span>
+      <span>JSON + SQLite</span>
+      <span>Single Window</span>
+    </div>
+  </div>
+
+  <div class="protos">
+
+    <a href="01-themes-overview.html" class="proto-card">
+      <div class="proto-cover c1">
+        <div class="mini">
+          <div class="t">红金 · 深蓝 · 深紫</div>
+          <div class="sub">THEMES OVERVIEW</div>
+          <div class="grid-preview">
+            <div></div><div></div><div></div>
+            <div></div><div></div><div></div>
+            <div></div><div></div><div></div>
+          </div>
+        </div>
+      </div>
+      <div class="proto-body">
+        <div class="num">PROTOTYPE 01</div>
+        <h3>三主题视觉对比</h3>
+        <p>红金喜庆 / 深蓝科技 / 深紫奢华 三套调性并列预览，每套都展示主控台与全屏大屏一角，并标注配色规范。默认推荐红金喜庆。</p>
+        <div class="tags">
+          <span>配色规范</span>
+          <span>主题切换</span>
+          <span>适用场合</span>
+        </div>
+        <div class="arrow">查看 →</div>
+      </div>
+    </a>
+
+    <a href="02-control-panel.html" class="proto-card">
+      <div class="proto-cover c2">
+        <div class="mini">
+          <div class="row"><div></div><div></div><div></div><div></div></div>
+          <div class="row"><div></div><div></div></div>
+          <div class="row"><div></div><div></div><div></div><div></div></div>
+          <div class="row"><div></div></div>
+        </div>
+      </div>
+      <div class="proto-body">
+        <div class="num">PROTOTYPE 02</div>
+        <h3>主控台界面</h3>
+        <p>小屏操作界面：左侧菜单 + 右侧内容。展示抽奖参数、动效选择、奖品卡、统计数字、主题切换器等核心控件。所有交互一目了然。</p>
+        <div class="tags">
+          <span>左侧菜单</span>
+          <span>奖项配置</span>
+          <span>动效选择</span>
+          <span>统计卡片</span>
+        </div>
+        <div class="arrow">查看 →</div>
+      </div>
+    </a>
+
+    <a href="03-stage-screen.html" class="proto-card">
+      <div class="proto-cover c3">
+        <div class="mini">
+          <div class="stage">
+            <div class="name">李 思 琪</div>
+            <div class="sub">一等奖 · iPad Air M3</div>
+          </div>
+        </div>
+      </div>
+      <div class="proto-body">
+        <div class="num">PROTOTYPE 03</div>
+        <h3>全屏投影大屏</h3>
+        <p>大字号滚动 / 九宫格翻牌 / 老虎机 三种动效现场切换。每个动效都搭配奖项 HUD、底部状态、背景粒子。仪式感最强的核心场景。</p>
+        <div class="tags">
+          <span>大字号滚动</span>
+          <span>九宫格翻牌</span>
+          <span>老虎机</span>
+          <span>粒子背景</span>
+        </div>
+        <div class="arrow">查看 →</div>
+      </div>
+    </a>
+
+    <a href="04-opening-cover.html" class="proto-card">
+      <div class="proto-cover c4">
+        <div class="mini">
+          <div class="logo"></div>
+          <div class="t">2026 年度盛典</div>
+          <div class="timer">
+            <span>00</span>
+            <span>05</span>
+            <span>32</span>
+          </div>
+        </div>
+      </div>
+      <div class="proto-body">
+        <div class="num">PROTOTYPE 04</div>
+        <h3>开场封面 + 倒计时</h3>
+        <p>Logo + 活动名 + 时间地点 + 倒计时。背景粒子上升 + 周期性烟花爆发。观众进场后的第一视觉。倒计时数字弹跳闪烁，临界变红。</p>
+        <div class="tags">
+          <span>Logo 浮空</span>
+          <span>倒计时 3-2-1</span>
+          <span>粒子上升</span>
+          <span>烟花爆发</span>
+        </div>
+        <div class="arrow">查看 →</div>
+      </div>
+    </a>
+
+  </div>
+
+  <div class="decision">
+    <h3>下一步</h3>
+    <ul>
+      <li><b>①</b> 看完 4 张原型，确认主题、动效、布局方向</li>
+      <li><b>②</b> 选定默认主题（推荐红金喜庆）与默认动效（推荐大字号滚动 + 老虎机）</li>
+      <li><b>③</b> 我按 PySide6 重构项目：<b>core</b>（Pydantic + 事件总线 + JSON+SQLite 仓库）+ <b>ui</b>（主控台 + 全屏大屏 + 主题 QSS）+ <b>services</b>（导入 / 隐私屏蔽 / 音效）</li>
+      <li><b>④</b> 渐进实现：第一周做出主题切换 + 主控台基本盘 → 第二周接入全屏大屏 + 动效 → 第三周导入导出 + 历史统计 → 第四周打包调试</li>
+    </ul>
+  </div>
+
+</div>
+
+</body>
+</html>

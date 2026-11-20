@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>主控台原型 · 心飞抽奖重构</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Serif+Display&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* 红金喜庆 */
+    --bg: #0e0808;
+    --bg-elev: #1a1010;
+    --bg-card: #221414;
+    --line: rgba(255, 215, 0, 0.12);
+    --line-soft: rgba(255, 215, 0, 0.06);
+    --text: #f6e8d4;
+    --text-soft: #c9b89a;
+    --muted: #8a7d6a;
+    --primary: #d42424;
+    --primary-soft: rgba(212, 36, 36, 0.15);
+    --gold: #ffd700;
+    --gold-soft: rgba(255, 215, 0, 0.15);
+    --ok: #4ade80;
+    --warn: #fbbf24;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', 'Noto Sans SC', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* 模拟窗口 */
+  .window {
+    display: grid;
+    grid-template-rows: 56px 1fr 36px;
+    height: 100vh;
+    max-width: 1600px;
+    margin: 0 auto;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  /* ====== 顶栏 ====== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    background: linear-gradient(180deg, var(--bg-elev) 0%, var(--bg) 100%);
+    border-bottom: 1px solid var(--line);
+    gap: 24px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .brand-mark {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--primary), #8b0000);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold);
+    font-size: 16px;
+    box-shadow: 0 0 16px rgba(212, 36, 36, 0.4);
+  }
+  .brand .divider { width: 1px; height: 22px; background: var(--line); }
+  .brand .event { font-weight: 500; color: var(--text-soft); font-size: 13px; }
+
+  .topbar .spacer { flex: 1; }
+
+  .topbar .status-chip {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 100px;
+    background: rgba(74, 222, 128, 0.12);
+    color: var(--ok);
+    border: 1px solid rgba(74, 222, 128, 0.2);
+  }
+  .status-chip .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 8px var(--ok);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .topbar .icon-btn {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text-soft);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .topbar .icon-btn:hover { background: var(--line-soft); color: var(--gold); border-color: var(--gold); }
+
+  .theme-switch {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-card);
+  }
+  .theme-switch button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .theme-switch button.active {
+    background: linear-gradient(135deg, var(--primary), #8b0000);
+    color: var(--gold);
+  }
+  .theme-switch button:hover:not(.active) { color: var(--text); }
+
+  /* ====== 主体：左菜单 + 右内容 ====== */
+  .main {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    overflow: hidden;
+  }
+
+  /* 左侧菜单 */
+  .sidebar {
+    background: var(--bg-elev);
+    border-right: 1px solid var(--line);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sidebar .group-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 0 12px;
+    margin: 16px 0 8px;
+  }
+  .sidebar .group-label:first-child { margin-top: 0; }
+
+  .menu-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-soft);
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+    border: 1px solid transparent;
+  }
+  .menu-item:hover { background: var(--line-soft); color: var(--text); }
+  .menu-item.active {
+    background: linear-gradient(90deg, var(--primary-soft) 0%, transparent 100%);
+    color: var(--gold);
+    border-color: var(--gold-soft);
+  }
+  .menu-item.active::before {
+    content: '';
+    width: 3px; height: 18px;
+    background: var(--gold);
+    border-radius: 2px;
+    margin-right: -2px;
+  }
+  .menu-item .ico { width: 16px; height: 16px; flex-shrink: 0; }
+  .menu-item .badge {
+    margin-left: auto;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 100px;
+    background: var(--gold-soft);
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  /* 内容区 */
+  .content {
+    overflow-y: auto;
+    padding: 28px 32px;
+  }
+
+  /* 通用 */
+  .page-head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 24px;
+  }
+  .page-head h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .page-head .sub { color: var(--muted); font-size: 13px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .btn:hover { border-color: var(--gold); color: var(--gold); }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--primary), #8b0000);
+    color: var(--gold);
+    border-color: var(--primary);
+    box-shadow: 0 4px 16px rgba(212, 36, 36, 0.3);
+  }
+  .btn.primary:hover {
+    box-shadow: 0 6px 24px rgba(212, 36, 36, 0.5);
+    transform: translateY(-1px);
+  }
+  .btn.ghost { background: transparent; }
+  .btn-row { display: flex; gap: 10px; }
+
+  /* 卡片网格 */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat {
+    padding: 18px 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--primary), var(--gold));
+    opacity: 0.6;
+  }
+  .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 8px; }
+  .stat .val { font-size: 32px; font-weight: 700; font-family: 'Outfit'; }
+  .stat .val .unit { font-size: 14px; color: var(--muted); margin-left: 4px; font-weight: 400; }
+  .stat .trend { font-size: 12px; color: var(--ok); margin-top: 6px; }
+
+  /* 设置面板 */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+  }
+  .panel h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel h3::before {
+    content: '';
+    width: 3px; height: 14px;
+    background: var(--gold);
+    border-radius: 2px;
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px 24px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+  .field .control {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 13px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .field .control .arrow { color: var(--muted); }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 60px;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .field-row:last-child { border-bottom: none; }
+  .field-row .lbl { font-size: 13px; color: var(--text-soft); }
+  .field-row .val {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .field-row .hint {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* 滑块 */
+  .slider {
+    height: 4px;
+    background: var(--line);
+    border-radius: 100px;
+    position: relative;
+  }
+  .slider::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: 65%;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold);
+  }
+
+  /* 奖品卡片网格 */
+  .prize-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .prize-card {
+    padding: 16px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .prize-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .prize-card .tier {
+    font-size: 10px;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 6px;
+  }
+  .prize-card .name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .prize-card .qty { font-size: 12px; color: var(--muted); }
+  .prize-card .progress {
+    margin-top: 12px;
+    height: 4px;
+    background: var(--line);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  .prize-card .progress span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--gold));
+  }
+
+  /* 主按钮 */
+  .big-action {
+    margin: 24px 0;
+    padding: 20px;
+    background: linear-gradient(135deg, rgba(212, 36, 36, 0.1), rgba(255, 215, 0, 0.08));
+    border: 1px solid var(--gold-soft);
+    border-radius: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .big-action .left h2 {
+    font-size: 22px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--gold), #fff5d6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+  .big-action .left .sub { color: var(--text-soft); font-size: 13px; }
+  .big-action .right { display: flex; gap: 12px; }
+
+  .btn-launch {
+    padding: 14px 28px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, var(--primary), #8b0000);
+    color: var(--gold);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 4px 24px rgba(212, 36, 36, 0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+    transition: all 0.2s;
+  }
+  .btn-launch:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(212, 36, 36, 0.5);
+  }
+
+  /* ====== 底栏 ====== */
+  .statusbar {
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    background: var(--bg-elev);
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--muted);
+    gap: 20px;
+  }
+  .statusbar .spacer { flex: 1; }
+  .statusbar .item { display: flex; align-items: center; gap: 6px; }
+  .statusbar .item b { color: var(--text-soft); font-weight: 600; }
+
+  /* 动效预览缩略图 */
+  .effect-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .effect-card {
+    padding: 14px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .effect-card:hover { border-color: var(--gold); }
+  .effect-card.active {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, rgba(212,36,36,0.1), rgba(255,215,0,0.05));
+  }
+  .effect-card .ico-wrap {
+    width: 48px; height: 48px;
+    margin: 0 auto 10px;
+    border-radius: 10px;
+    background: var(--bg-card);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold);
+  }
+  .effect-card .label { font-size: 12px; font-weight: 600; }
+  .effect-card .preview {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* 列表 */
+  .check-list { display: flex; flex-direction: column; gap: 10px; }
+  .check-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .check-row .check {
+    width: 16px; height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid var(--line);
+    flex-shrink: 0;
+  }
+  .check-row .check.on { background: var(--gold); border-color: var(--gold); }
+  .check-row .label { flex: 1; }
+  .check-row .desc { color: var(--muted); font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="window">
+
+  <!-- 顶栏 -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">福</div>
+      <span>幸运抽奖</span>
+      <span class="divider"></span>
+      <span class="event">XX 公司 2026 年度盛典</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="status-chip">
+      <span class="dot"></span>
+      <span>已加载 · 1,248 人</span>
+    </div>
+    <div class="theme-switch">
+      <button class="active">红金</button>
+      <button>深蓝</button>
+      <button>深紫</button>
+    </div>
+    <button class="icon-btn" title="设置">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+
+  <!-- 主体 -->
+  <div class="main">
+
+    <!-- 左侧菜单 -->
+    <div class="sidebar">
+      <div class="group-label">活动</div>
+      <div class="menu-item active">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>抽奖中心</span>
+      </div>
+      <div class="menu-item">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>活动封面</span>
+      </div>
+      <div class="menu-item">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        <span>现场控制</span>
+      </div>
+
+      <div class="group-label">数据</div>
+      <div class="menu-item">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>参与者</span>
+        <span class="badge">1,248</span>
+      </div>
+      <div class="menu-item">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+        <span>奖品管理</span>
+        <span class="badge">8</span>
+      </div>
+      <div class="menu-item">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>历史记录</span>
+      </div>
+
+      <div class="group-label">工具</div>
+      <div class="menu-item">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>导入名单</span>
+      </div>
+      <div class="menu-item">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>导出结果</span>
+      </div>
+      <div class="menu-item">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>统计分析</span>
+      </div>
+    </div>
+
+    <!-- 右侧内容 -->
+    <div class="content">
+
+      <div class="page-head">
+        <div>
+          <h1>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--gold)"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            抽奖中心
+          </h1>
+          <div class="sub">配置本轮抽奖参数，然后启动全屏大屏</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn ghost">预览</button>
+          <button class="btn">保存配置</button>
+        </div>
+      </div>
+
+      <!-- 统计卡 -->
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="label">参与者</div>
+          <div class="val">1,248<span class="unit">人</span></div>
+          <div class="trend">+ 12 / 小时</div>
+        </div>
+        <div class="stat">
+          <div class="label">奖品</div>
+          <div class="val">8<span class="unit">个</span></div>
+          <div class="trend">剩余 142 份</div>
+        </div>
+        <div class="stat">
+          <div class="label">已抽出</div>
+          <div class="val">38<span class="unit">人</span></div>
+          <div class="trend">3.05%</div>
+        </div>
+        <div class="stat">
+          <div class="label">下一奖项</div>
+          <div class="val" style="font-size: 18px; padding-top: 8px;">二等奖</div>
+          <div class="trend">5 名待抽</div>
+        </div>
+      </div>
+
+      <!-- 启动按钮 -->
+      <div class="big-action">
+        <div class="left">
+          <h2>准备就绪</h2>
+          <div class="sub">下一奖项 · 二等奖 · Bose QC45 耳机 · 共 5 名 · 已抽 0 / 5</div>
+        </div>
+        <div class="right">
+          <button class="btn">预览名单</button>
+          <button class="btn-launch">▶ 启动全屏大屏</button>
+        </div>
+      </div>
+
+      <!-- 抽奖参数 -->
+      <div class="panel">
+        <h3>本轮参数</h3>
+        <div class="field-grid">
+          <div class="field">
+            <label>选择奖项</label>
+            <div class="control">
+              <span>二等奖 · Bose QC45 耳机</span>
+              <span class="arrow">▾</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>本轮中奖人数</label>
+            <div class="control">
+              <span>5 名</span>
+              <span class="arrow">▾</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>抽奖模式</label>
+            <div class="control">
+              <span>随机（可权重）</span>
+              <span class="arrow">▾</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>是否可重复中奖</label>
+            <div class="control">
+              <span>不允许</span>
+              <span class="arrow">▾</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 动效选择 -->
+      <div class="panel">
+        <h3>大屏动效</h3>
+        <div class="effect-grid">
+          <div class="effect-card active">
+            <div class="ico-wrap">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M12 7v5l3 3"/></svg>
+            </div>
+            <div class="label">大字号滚动</div>
+            <div class="preview">3-2-1 倒数减速定格</div>
+          </div>
+          <div class="effect-card">
+            <div class="ico-wrap">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            </div>
+            <div class="label">九宫格翻牌</div>
+            <div class="preview">头像阵列齐翻</div>
+          </div>
+          <div class="effect-card">
+            <div class="ico-wrap">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><line x1="7" y1="10" x2="7" y2="14"/><line x1="12" y1="10" x2="12" y2="14"/><line x1="17" y1="10" x2="17" y2="14"/></svg>
+            </div>
+            <div class="label">老虎机</div>
+            <div class="preview">3 列滚轮对齐</div>
+          </div>
+          <div class="effect-card">
+            <div class="ico-wrap">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l2 2 4-4"/></svg>
+            </div>
+            <div class="label">揭晓出场</div>
+            <div class="preview">剪影 + 粒子动画</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 奖品卡 -->
+      <div class="panel">
+        <h3>本场奖项 · 8 个</h3>
+        <div class="prize-grid">
+          <div class="prize-card">
+            <div class="tier">特等奖</div>
+            <div class="name">iPhone 15 Pro Max</div>
+            <div class="qty">1 名 · 已抽 0</div>
+            <div class="progress"><span style="width: 0%"></span></div>
+          </div>
+          <div class="prize-card" style="border-color: var(--gold); background: linear-gradient(135deg, rgba(212,36,36,0.1), rgba(255,215,0,0.05));">
+            <div class="tier">一等奖 · 当前</div>
+            <div class="name">iPad Air M3</div>
+            <div class="qty">2 名 · 已抽 0</div>
+            <div class="progress"><span style="width: 0%"></span></div>
+          </div>
+          <div class="prize-card">
+            <div class="tier">二等奖</div>
+            <div class="name">Bose QC45 耳机</div>
+            <div class="qty">5 名 · 已抽 0</div>
+            <div class="progress"><span style="width: 0%"></span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 底栏 -->
+  <div class="statusbar">
+    <div class="item">v 2.0.0 · 重构预览版</div>
+    <div class="item"><b>SQLite</b> · 数据正常</div>
+    <div class="item"><b>JSON</b> · 配置已加载</div>
+    <div class="spacer"></div>
+    <div class="item">下次自动备份 · <b>15 分钟后</b></div>
+    <div class="item"><b>F11</b> 全屏 · <b>空格</b> 抽奖 · <b>F1</b> 帮助</div>
+  </div>
+
+</div>
+
+</body>
+</html>

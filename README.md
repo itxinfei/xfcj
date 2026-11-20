@@ -60,6 +60,18 @@
 - **全屏适配** —— F11 全屏、ESC 退出，全屏下字号自动放大
 - **纯键盘操作** —— 快捷键齐全，不用鼠标也能推完一整轮
 
+### 4、界面
+
+三张主操作页，配两套配色：
+
+| 抽奖主界面 | 参与者管理 | 奖品配置 |
+| --- | --- | --- |
+| ![抽奖主界面](_screenshots/01_main_lottery.png) | ![参与者管理](_screenshots/02_main_participants.png) | ![奖品配置](_screenshots/03_main_prizes.png) |
+
+| 蓝金配色 | 紫金配色 |
+| --- | --- |
+| ![蓝金配色](_screenshots/04_blue_lottery.png) | ![紫金配色](_screenshots/05_purple_lottery.png) |
+
 ## 三、关于"公平"
 
 写清楚，免得现场被人问住。
@@ -101,9 +113,11 @@ pyinstaller LuckyDraw.spec
 choujiang/
 ├── main.py              # 全部逻辑，1100+ 行，一个类管到底
 ├── LuckyDraw.spec       # PyInstaller 打包配置
+├── layout_guide.md      # 布局、主题与快捷键说明
 ├── README.md
 ├── CHANGELOG.md
-└── docs/                # 设计说明与素材
+├── _screenshots/        # 界面截图，README 引用
+└── prototypes/          # 改版前的 HTML 原型稿
 ```
 
 没拆模块是有意的。这种工具的价值在于"拷过去就能跑"，拆成十个文件反而增加部署成本。

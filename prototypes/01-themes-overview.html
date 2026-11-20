@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>三主题预览 · 心飞抽奖重构</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Serif+Display&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-page: #0d0e14;
+    --bg-card: #15171f;
+    --line-soft: rgba(255,255,255,0.06);
+    --line: rgba(255,255,255,0.10);
+    --muted: #8a8f9c;
+    --text: #e6e8ee;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg-page);
+    color: var(--text);
+    font-family: 'Outfit', 'Noto Sans SC', sans-serif;
+    min-height: 100vh;
+    padding: 56px 40px 80px;
+  }
+
+  .wrap { max-width: 1440px; margin: 0 auto; }
+
+  /* 顶部介绍 */
+  .intro {
+    text-align: center;
+    margin-bottom: 64px;
+  }
+  .intro .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .intro h1 {
+    font-family: 'DM Serif Display', 'Noto Serif SC', serif;
+    font-weight: 400;
+    font-size: 56px;
+    line-height: 1.1;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .intro .sub {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 720px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* 主题对比网格 */
+  .themes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+  }
+
+  .theme-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line-soft);
+    border-radius: 24px;
+    overflow: hidden;
+    transition: transform 0.4s ease;
+  }
+  .theme-card:hover { transform: translateY(-4px); }
+
+  .theme-head {
+    padding: 32px 28px 24px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .theme-head .tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 100px;
+    margin-bottom: 14px;
+  }
+  .theme-head h2 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .theme-head .desc {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 42px;
+  }
+  .theme-head .occ {
+    display: flex;
+    gap: 6px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .theme-head .occ span {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+  }
+
+  /* 主控台一角 */
+  .mini-control {
+    padding: 22px;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .mini-control .label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .ctrl-bar {
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ctrl-bar .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .ctrl-bar .logo .dot {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    color: white;
+    font-weight: 800;
+  }
+  .ctrl-bar .actions { display: flex; gap: 6px; }
+  .ctrl-bar .actions span {
+    font-size: 11px;
+    padding: 5px 11px;
+    border-radius: 6px;
+    border: 1px solid currentColor;
+    opacity: 0.7;
+  }
+  .ctrl-bar .actions span.primary {
+    background: currentColor;
+  }
+  .ctrl-bar .actions span.primary b {
+    color: white;
+    mix-blend-mode: difference;
+  }
+
+  /* 全屏投影一角 */
+  .mini-stage {
+    padding: 22px;
+    background: rgba(0,0,0,0.25);
+  }
+  .mini-stage .label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .stage-preview {
+    aspect-ratio: 16/9;
+    border-radius: 12px;
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+  .stage-preview .title {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  .stage-preview .name {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    margin: 4px 0;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }
+  .stage-preview .prize {
+    font-size: 13px;
+    padding: 4px 14px;
+    border-radius: 100px;
+    margin-top: 8px;
+    font-weight: 500;
+  }
+  .stage-preview .confetti {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* 配色变量表 */
+  .palette {
+    padding: 22px;
+  }
+  .palette .label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .swatches { display: grid; gap: 10px; }
+  .swatch {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 12px;
+  }
+  .swatch .chip {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+    flex-shrink: 0;
+  }
+  .swatch .name { color: var(--muted); flex: 1; }
+  .swatch .hex { font-family: 'JetBrains Mono', monospace; opacity: 0.8; }
+
+  /* === 红金喜庆 === */
+  .theme-red .tag { background: rgba(212, 36, 36, 0.15); color: #ff6b6b; }
+  .theme-red .headline { color: #ff6b6b; }
+  .theme-red .ctrl-bar { background: linear-gradient(135deg, #fff8f0 0%, #fff0e5 100%); color: #2c1810; }
+  .theme-red .ctrl-bar .logo .dot { background: #d42424; }
+  .theme-red .ctrl-bar .actions span { color: #8b1a1a; }
+  .theme-red .ctrl-bar .actions span.primary { background: #d42424; color: white; border-color: #d42424; }
+  .theme-red .ctrl-bar .actions span.primary b { mix-blend-mode: normal; color: white; }
+  .theme-red .stage-preview {
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255, 215, 0, 0.3) 0%, transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(212, 36, 36, 0.4) 0%, transparent 40%),
+      linear-gradient(135deg, #8b0000 0%, #d42424 100%);
+    color: #ffd700;
+  }
+  .theme-red .stage-preview .name { color: #fff5d6; }
+  .theme-red .stage-preview .prize { background: rgba(255, 215, 0, 0.2); color: #ffd700; border: 1px solid #ffd700; }
+
+  /* === 深蓝科技 === */
+  .theme-blue .tag { background: rgba(6, 182, 212, 0.15); color: #06b6d4; }
+  .theme-blue .ctrl-bar { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #e2e8f0; }
+  .theme-blue .ctrl-bar .logo .dot { background: linear-gradient(135deg, #06b6d4, #0ea5e9); }
+  .theme-blue .ctrl-bar .actions span { color: #06b6d4; }
+  .theme-blue .ctrl-bar .actions span.primary { background: #06b6d4; color: #0f172a; border-color: #06b6d4; }
+  .theme-blue .ctrl-bar .actions span.primary b { mix-blend-mode: normal; color: #0f172a; }
+  .theme-blue .stage-preview {
+    background:
+      radial-gradient(circle at 30% 30%, rgba(6, 182, 212, 0.4) 0%, transparent 50%),
+      radial-gradient(circle at 70% 70%, rgba(14, 165, 233, 0.3) 0%, transparent 50%),
+      linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #67e8f9;
+  }
+  .theme-blue .stage-preview .name { color: #ffffff; text-shadow: 0 0 30px rgba(6, 182, 212, 0.6); }
+  .theme-blue .stage-preview .prize { background: rgba(6, 182, 212, 0.15); color: #67e8f9; border: 1px solid #06b6d4; }
+
+  /* === 深紫奢华 === */
+  .theme-purple .tag { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
+  .theme-purple .ctrl-bar { background: linear-gradient(135deg, #1a0b2e 0%, #2d1654 100%); color: #f5e6d3; }
+  .theme-purple .ctrl-bar .logo .dot { background: linear-gradient(135deg, #c89b3c, #f5e6d3); }
+  .theme-purple .ctrl-bar .actions span { color: #c89b3c; }
+  .theme-purple .ctrl-bar .actions span.primary { background: linear-gradient(135deg, #c89b3c, #f5e6d3); color: #1a0b2e; border-color: #c89b3c; }
+  .theme-purple .ctrl-bar .actions span.primary b { mix-blend-mode: normal; color: #1a0b2e; }
+  .theme-purple .stage-preview {
+    background:
+      radial-gradient(circle at 50% 20%, rgba(200, 155, 60, 0.25) 0%, transparent 60%),
+      linear-gradient(180deg, #0d0221 0%, #1a0b2e 50%, #2d1654 100%);
+    color: #f5e6d3;
+  }
+  .theme-purple .stage-preview .name {
+    background: linear-gradient(135deg, #f5e6d3 0%, #c89b3c 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .theme-purple .stage-preview .prize { background: rgba(200, 155, 60, 0.2); color: #f5e6d3; border: 1px solid #c89b3c; }
+
+  /* 决策区 */
+  .recommend {
+    margin-top: 56px;
+    padding: 32px;
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.06) 0%, rgba(212, 36, 36, 0.06) 100%);
+    border: 1px solid rgba(255, 215, 0, 0.18);
+    border-radius: 20px;
+  }
+  .recommend h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #ffd700;
+  }
+  .recommend p {
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 14px;
+    opacity: 0.85;
+  }
+  .recommend p b { color: #ffd700; }
+
+  /* 动效示例 */
+  .mini-stage .stage-preview .name { animation: pulse 2.5s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  /* 响应 */
+  @media (max-width: 1024px) {
+    .themes { grid-template-columns: 1fr; }
+    .intro h1 { font-size: 36px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="intro">
+    <div class="eyebrow">PROTOTYPE · 01</div>
+    <h1>三主题预览</h1>
+    <div class="sub">重构后的心飞抽奖提供三套仪式感主题。每套主题都完整覆盖主控台界面与全屏投影大屏，活动现场可一键切换。</div>
+  </div>
+
+  <div class="themes">
+
+    <!-- 红金喜庆 -->
+    <div class="theme-card theme-red">
+      <div class="theme-head">
+        <div class="tag">FESTIVE · 春节/年终</div>
+        <h2>红金喜庆</h2>
+        <div class="desc">温暖红 + 金箔金，礼盒烟花风格。春节晚会、年度盛典首选。</div>
+        <div class="occ"><span>春节晚会</span><span>年终庆典</span><span>婚庆喜宴</span></div>
+      </div>
+
+      <div class="mini-control">
+        <div class="label">主控台预览</div>
+        <div class="ctrl-bar">
+          <div class="logo"><div class="dot">福</div>幸运抽奖</div>
+          <div class="actions">
+            <span>导入</span>
+            <span class="primary"><b>开始</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mini-stage">
+        <div class="label">全屏投影预览</div>
+        <div class="stage-preview">
+          <div class="title">XX 公司年会</div>
+          <div class="name">张三</div>
+          <div class="prize">🏆 特等奖 · iPhone 15 Pro</div>
+          <svg class="confetti" viewBox="0 0 200 110">
+            <circle cx="20" cy="20" r="2" fill="#ffd700"/>
+            <circle cx="180" cy="30" r="2" fill="#ff6b6b"/>
+            <circle cx="40" cy="80" r="2" fill="#ffd700"/>
+            <circle cx="170" cy="90" r="2" fill="#ff6b6b"/>
+            <circle cx="100" cy="15" r="2" fill="#ffd700"/>
+            <circle cx="120" cy="95" r="2" fill="#ff6b6b"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="palette">
+        <div class="label">配色规范</div>
+        <div class="swatches">
+          <div class="swatch"><div class="chip" style="background:#d42424"></div><div class="name">主色 / Primary</div><div class="hex">#D42424</div></div>
+          <div class="swatch"><div class="chip" style="background:#ffd700"></div><div class="name">强调 / Accent</div><div class="hex">#FFD700</div></div>
+          <div class="swatch"><div class="chip" style="background:#fff5d6"></div><div class="name">文字 / On-Primary</div><div class="hex">#FFF5D6</div></div>
+          <div class="swatch"><div class="chip" style="background:#1a0606"></div><div class="name">投影背景 / Stage</div><div class="hex">#1A0606</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 深蓝科技 -->
+    <div class="theme-card theme-blue">
+      <div class="theme-head">
+        <div class="tag">CYBER · 科技/互联网</div>
+        <h2>深蓝科技</h2>
+        <div class="desc">深空蓝 + 霓虹青，数据流光效果。互联网公司、技术大会首选。</div>
+        <div class="occ"><span>科技公司</span><span>产品发布会</span><span>技术大会</span></div>
+      </div>
+
+      <div class="mini-control">
+        <div class="label">主控台预览</div>
+        <div class="ctrl-bar">
+          <div class="logo"><div class="dot">⚡</div>Lucky Draw</div>
+          <div class="actions">
+            <span>Import</span>
+            <span class="primary"><b>START</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mini-stage">
+        <div class="label">全屏投影预览</div>
+        <div class="stage-preview">
+          <div class="title">TECH SUMMIT 2026</div>
+          <div class="name">LILY ZHANG</div>
+          <div class="prize">◆ GRAND PRIZE · MacBook Pro M4</div>
+          <svg class="confetti" viewBox="0 0 200 110">
+            <circle cx="20" cy="20" r="2" fill="#06b6d4"/>
+            <circle cx="180" cy="30" r="2" fill="#67e8f9"/>
+            <circle cx="40" cy="80" r="2" fill="#0ea5e9"/>
+            <circle cx="170" cy="90" r="2" fill="#06b6d4"/>
+            <circle cx="100" cy="15" r="2" fill="#67e8f9"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="palette">
+        <div class="label">配色规范</div>
+        <div class="swatches">
+          <div class="swatch"><div class="chip" style="background:#06b6d4"></div><div class="name">主色 / Primary</div><div class="hex">#06B6D4</div></div>
+          <div class="swatch"><div class="chip" style="background:#0f172a"></div><div class="name">背景 / Bg</div><div class="hex">#0F172A</div></div>
+          <div class="swatch"><div class="chip" style="background:#ffffff"></div><div class="name">文字 / On-Bg</div><div class="hex">#FFFFFF</div></div>
+          <div class="swatch"><div class="chip" style="background:#67e8f9"></div><div class="name">霓虹 / Glow</div><div class="hex">#67E8F9</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 深紫奢华 -->
+    <div class="theme-card theme-purple">
+      <div class="theme-head">
+        <div class="tag">LUXE · 高端/颁奖</div>
+        <h2>深紫奢华</h2>
+        <div class="desc">暗夜紫 + 流光金，柔光奢黑质感。高端颁奖礼、品牌发布会首选。</div>
+        <div class="occ"><span>颁奖典礼</span><span>品牌盛典</span><span>VIP晚宴</span></div>
+      </div>
+
+      <div class="mini-control">
+        <div class="label">主控台预览</div>
+        <div class="ctrl-bar">
+          <div class="logo"><div class="dot">✦</div>Loterie</div>
+          <div class="actions">
+            <span>Importer</span>
+            <span class="primary"><b>TIRER</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mini-stage">
+        <div class="label">全屏投影预览</div>
+        <div class="stage-preview">
+          <div class="title">GALA NIGHT 2026</div>
+          <div class="name">Sophie Wang</div>
+          <div class="prize">✦ Grand Prix · Caviar Phone</div>
+          <svg class="confetti" viewBox="0 0 200 110">
+            <circle cx="20" cy="20" r="2" fill="#c89b3c"/>
+            <circle cx="180" cy="30" r="2" fill="#f5e6d3"/>
+            <circle cx="40" cy="80" r="2" fill="#c89b3c"/>
+            <circle cx="170" cy="90" r="2" fill="#f5e6d3"/>
+            <circle cx="100" cy="15" r="2" fill="#c89b3c"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="palette">
+        <div class="label">配色规范</div>
+        <div class="swatches">
+          <div class="swatch"><div class="chip" style="background:#1a0b2e"></div><div class="name">背景 / Bg</div><div class="hex">#1A0B2E</div></div>
+          <div class="swatch"><div class="chip" style="background:#c89b3c"></div><div class="name">金箔 / Gold</div><div class="hex">#C89B3C</div></div>
+          <div class="swatch"><div class="chip" style="background:#f5e6d3"></div><div class="name">柔光 / Glow</div><div class="hex">#F5E6D3</div></div>
+          <div class="swatch"><div class="chip" style="background:#7c3aed"></div><div class="name">紫罗兰 / Accent</div><div class="hex">#7C3AED</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="recommend">
+    <h3>推荐默认主题：红金喜庆</h3>
+    <p>绝大多数公司年会首选红金喜庆，仪式感最强、辨识度最高。<b>深蓝科技</b> 适合互联网公司主题，<b>深紫奢华</b> 适合高端品牌。三个主题实现后用户可在设置中自由切换，每个主题独立管理动效曲线、字体、配色、背景图。</p>
+  </div>
+
+</div>
+</body>
+</html>
