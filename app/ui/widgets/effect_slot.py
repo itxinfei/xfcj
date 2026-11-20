@@ -12,6 +12,8 @@ from PySide6.QtCore import QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import QWidget
 
+from app.ui.stage_skin import StageSkin, resolve
+
 
 class SlotEffect(QWidget):
     """老虎机：3 列同时滚动，逐列减速定格。"""
@@ -26,12 +28,24 @@ class SlotEffect(QWidget):
         self._col_final: List[float] = [0.0, 0.0, 0.0]  # 最终定格位置
         self._col_running = [True, True, True]
         self._col_speed = [10.0, 10.0, 10.0]  # px per tick
+        self._skin: StageSkin = resolve("deep")
+        self._font_scale: float = 1.0
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._on_tick)
         self._total_frames = 200
         self._frame = 0
         self._col_stops = [60, 110, 160]  # 各列停止的帧号（错峰）
+
+    def set_skin(
+        self,
+        skin: StageSkin,
+        font_scale: float = 1.0,
+        align: str = "center",
+    ) -> None:
+        self._skin = skin
+        self._font_scale = max(0.6, min(2.0, font_scale))
+        self.update()
 
     def start(self, candidates: List[str], winners: List[str]) -> None:
         ps = list(candidates)
@@ -100,6 +114,7 @@ class SlotEffect(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        skin = self._skin
 
         w, h = self.width(), self.height()
         cell_h = 100
@@ -113,14 +128,14 @@ class SlotEffect(QWidget):
             cx = start_x + i * (cell_w + 20)
             cy = (h - cell_h) / 2
 
-            # 卷轴背景
-            p.setBrush(QColor("#0a0204"))
-            p.setPen(QColor("#ffd700"))
+            # 卷轴外壳
+            p.setBrush(QColor(skin.panel))
+            p.setPen(QColor(skin.line))
             p.drawRoundedRect(int(cx), int(cy - 20), int(cell_w), int(cell_h + 40), 16, 16)
 
             # 中线窗口
-            p.setBrush(QColor("#2a0808"))
-            p.setPen(QColor("#d42424"))
+            p.setBrush(QColor(skin.bg))
+            p.setPen(QColor(skin.accent))
             win_y = cy - 8
             p.drawRoundedRect(int(cx + 4), int(win_y), int(cell_w - 8), int(cell_h + 16), 8, 8)
 
@@ -128,7 +143,7 @@ class SlotEffect(QWidget):
             offset = self._col_offsets[i] if self._col_running[i] else self._col_final[i]
             n_items = len(self._candidates)
             visible_start = int(offset // cell_h)
-            font = QFont("Microsoft YaHei UI", 32)
+            font = QFont("Microsoft YaHei UI", max(10, int(32 * self._font_scale)))
             font.setBold(True)
             p.setFont(font)
 
@@ -143,8 +158,7 @@ class SlotEffect(QWidget):
                 opacity = max(0.3, 1.0 - dist / (cell_h * 1.5))
                 p.setOpacity(opacity)
 
-                color = QColor("#ffd700")
-                p.setPen(color)
+                p.setPen(QColor(skin.accent))
                 name = self._candidates[j]
                 p.drawText(int(cx), int(y), int(cell_w), int(cell_h),
                            Qt.AlignmentFlag.AlignCenter, name)

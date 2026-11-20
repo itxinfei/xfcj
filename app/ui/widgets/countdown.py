@@ -17,6 +17,8 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import QWidget
 
+from app.ui.stage_skin import StageSkin, resolve
+
 
 class CountdownWidget(QWidget):
     """全屏倒计时，显示 3-2-1-0。"""
@@ -31,12 +33,20 @@ class CountdownWidget(QWidget):
         self._current = seconds
         self._opacity = 0.0
         self._scale = 0.5
+        self._skin: StageSkin = resolve("deep")
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
         self._anim_timer = QTimer(self)
         self._anim_timer.timeout.connect(self._update_anim)
         self._anim_timer.start(16)  # 60fps
+
+    def set_skin(self, skin: StageSkin) -> None:
+        self._skin = skin
+        self.update()
+
+    def set_seconds(self, seconds: int) -> None:
+        self._seconds = max(0, int(seconds))
 
     def start(self) -> None:
         self._current = self._seconds
@@ -75,8 +85,7 @@ class CountdownWidget(QWidget):
         p.setOpacity(self._opacity)
 
         text = "GO!" if self._current == 0 else str(self._current)
-        # 颜色：最后一秒为红
-        color = QColor("#ff6b6b") if self._current <= 1 else QColor("#ffd700")
+        color = QColor(self._skin.accent)
 
         # 居中绘制
         w, h = self.width(), self.height()

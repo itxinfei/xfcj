@@ -24,6 +24,7 @@ SCRIPTS = [
     ("设置全字段往返", "audit_settings_all.py"),
     ("设置复合控件 / 预设", "audit_settings_extras.py"),
     ("剩余功能 / 边界", "audit_remaining.py"),
+    ("大屏皮肤 / 时钟", "audit_stage_skin.py"),
 ]
 
 SUMMARY = re.compile(r"(\d+)/(\d+)\s*通过")

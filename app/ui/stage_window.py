@@ -29,6 +29,7 @@ from app.core import LotteryEngine, LotterySession, Prize, Participant
 from app.context import AppContext
 from app.core.engine import EngineError
 from app.ui.theme_manager import ThemeManager
+from app.ui.stage_skin import StageSkin, resolve
 from app.services.privacy import mask_name
 from app.services.audio import get_audio_manager
 from app.ui.widgets import (
@@ -66,8 +67,14 @@ class StageWindow(QWidget):
         self._roll_speed: int = 2  # 0=慢 1=中 2=快
         self._audio = get_audio_manager()
 
+        self._skin = resolve("deep")
+        self._btn_list: list[QPushButton] = []
+        self._clock: Optional[QLabel] = None
+        self._clock_timer: Optional[QTimer] = None
+
         self._build_ui()
         self._bind_keys()
+        self.apply_skin()
 
     # ---------------- UI ----------------
 
@@ -112,6 +119,16 @@ class StageWindow(QWidget):
         self._winner_reveal.hide()
         self._winner_reveal.finished.connect(self._on_reveal_done)
 
+        # 数字时钟（设置里能开关、选四角、选 24 小时制和要不要秒）
+        self._clock = QLabel("", self)
+        self._clock.setObjectName("stageClock")
+        self._clock.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self._clock.hide()
+        self._clock_timer = QTimer(self)
+        self._clock_timer.setInterval(1000)
+        self._clock_timer.timeout.connect(self._tick_clock)
+        self._clock_timer.start()
+
     def _build_hud_top(self) -> QWidget:
         w = QWidget()
         w.setObjectName("hud")
@@ -140,6 +157,7 @@ class StageWindow(QWidget):
         logo.setFixedSize(48, 48)
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         bl.addWidget(logo)
+        self._brand_logo = logo
 
         text = QWidget()
         tl = QVBoxLayout(text)
@@ -152,7 +170,9 @@ class StageWindow(QWidget):
         self._event_sub.setStyleSheet("font-size: 11px; color: #D8CBC6; letter-spacing: 2px;")
         tl.addWidget(self._event_sub)
         bl.addWidget(text)
+        self._event_text_block = text
 
+        self._brand_wrap = brand_wrap
         layout.addWidget(brand_wrap)
         layout.addStretch(1)
 
@@ -188,6 +208,7 @@ class StageWindow(QWidget):
         lbl = QLabel("当前奖项")
         lbl.setStyleSheet("font-size: 11px; color: #C9B9B4; letter-spacing: 2px;")
         lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self._prize_caption = lbl
         self._prize_name_lbl = QLabel("—")
         self._prize_name_lbl.setStyleSheet("font-size: 20px; font-weight: 700; color: #FFFFFF;")
         self._prize_name_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
@@ -203,6 +224,7 @@ class StageWindow(QWidget):
         pl.addWidget(self._prize_qty_lbl)
         rl.addWidget(prize_info)
         layout.addWidget(right)
+        self._prize_block = right
 
         return w
 
@@ -226,12 +248,14 @@ class StageWindow(QWidget):
         nav_l = QHBoxLayout(nav_wrap)
         nav_l.setContentsMargins(0, 0, 0, 0)
         nav_l.setSpacing(4)
-        nav_l.addWidget(QLabel("轮次:"))
+        self._round_caption = QLabel("轮次:")
+        nav_l.addWidget(self._round_caption)
 
         self._btn_prev_prize = QPushButton("◀ 上一轮")
         self._btn_prev_prize.setStyleSheet(self._nav_btn_style())
         self._btn_prev_prize.clicked.connect(self._go_prev_prize)
         nav_l.addWidget(self._btn_prev_prize)
+        self._btn_list.append(self._btn_prev_prize)
 
         self._round_label = QLabel("— / —")
         self._round_label.setStyleSheet("color: rgba(255,215,0,0.8); font-size: 12px; font-weight: 600; min-width: 50px;")
@@ -242,8 +266,10 @@ class StageWindow(QWidget):
         self._btn_next_prize.setStyleSheet(self._nav_btn_style())
         self._btn_next_prize.clicked.connect(self._go_next_prize)
         nav_l.addWidget(self._btn_next_prize)
+        self._btn_list.append(self._btn_next_prize)
 
         layout.addWidget(nav_wrap)
+        self._nav_wrap = nav_wrap
 
         layout.addSpacing(16)
 
@@ -252,7 +278,8 @@ class StageWindow(QWidget):
         sl = QHBoxLayout(speed_wrap)
         sl.setContentsMargins(0, 0, 0, 0)
         sl.setSpacing(4)
-        sl.addWidget(QLabel("速度:"))
+        self._speed_caption = QLabel("速度:")
+        sl.addWidget(self._speed_caption)
         self._speed_btns = []
         for i, label in enumerate(["慢", "中", "快"]):
             btn = QPushButton(label)
@@ -261,12 +288,15 @@ class StageWindow(QWidget):
             btn.clicked.connect(lambda _c=False, idx=i: self._set_speed(idx))
             sl.addWidget(btn)
             self._speed_btns.append(btn)
+            self._btn_list.append(btn)
         self._speed_btns[self._roll_speed].setChecked(True)
         layout.addWidget(speed_wrap)
+        self._speed_wrap = speed_wrap
 
         layout.addSpacing(16)
 
         # ---- 动效切换 ----
+        self._effect_btns: list[QPushButton] = []
         for label, widget in (
             ("大字号滚动", self._scroll),
             ("九宫格", self._grid),
@@ -277,6 +307,8 @@ class StageWindow(QWidget):
             btn.setCheckable(True)
             btn.clicked.connect(lambda _c=False, w=widget: self._switch_effect(w))
             layout.addWidget(btn)
+            self._effect_btns.append(btn)
+            self._btn_list.append(btn)
 
         # ---- 音效开关 ----
         self._btn_mute = QPushButton("静音")
@@ -284,6 +316,7 @@ class StageWindow(QWidget):
         self._btn_mute.setCheckable(True)
         self._btn_mute.clicked.connect(self._toggle_mute)
         layout.addWidget(self._btn_mute)
+        self._btn_list.append(self._btn_mute)
 
         # 退出按钮
         btn_quit = QPushButton("退出全屏 (Esc)")
@@ -301,71 +334,226 @@ class StageWindow(QWidget):
         """)
         btn_quit.clicked.connect(self.exit_fullscreen)
         layout.addWidget(btn_quit)
+        self._btn_quit = btn_quit
+        self._btn_list.append(btn_quit)
 
         return w
 
     @staticmethod
-    def _effect_btn_style() -> str:
-        return """
-            QPushButton {
+    def _effect_btn_style(skin: StageSkin | None = None) -> str:
+        s = skin or resolve("deep")
+        return f"""
+            QPushButton {{
                 background: transparent;
-                border: 1px solid #B04A50;
-                color: #E6DBD6;
+                border: 1px solid {s.line};
+                color: {s.muted};
                 border-radius: 8px;
                 padding: 6px 14px;
                 font-size: 12px;
-            }
-            QPushButton:hover {
-                border-color: #FFFFFF;
-                color: #FFFFFF;
-            }
-            QPushButton:checked {
-                background: #7A1A20;
-                border-color: #FFFFFF;
-                color: #FFFFFF;
-            }
+            }}
+            QPushButton:hover {{
+                border-color: {s.fg};
+                color: {s.fg};
+            }}
+            QPushButton:checked {{
+                background: {s.panel};
+                border-color: {s.accent};
+                color: {s.fg};
+            }}
         """
 
     @staticmethod
-    def _nav_btn_style() -> str:
-        return """
-            QPushButton {
-                background: #7A1A20;
-                border: 1px solid rgba(255,255,255,0.15);
-                color: #D8CBC6;
+    def _nav_btn_style(skin: StageSkin | None = None) -> str:
+        s = skin or resolve("deep")
+        return f"""
+            QPushButton {{
+                background: {s.panel};
+                border: 1px solid {s.line};
+                color: {s.muted};
                 border-radius: 6px;
                 padding: 4px 10px;
                 font-size: 11px;
-            }
-            QPushButton:hover {
-                border-color: #E6DBD6;
-                color: #FFFFFF;
-            }
-            QPushButton:checked {
-                background: #7A1A20;
-                border-color: #FFFFFF;
-                color: #FFFFFF;
-            }
+            }}
+            QPushButton:hover {{
+                border-color: {s.fg};
+                color: {s.fg};
+            }}
+            QPushButton:checked {{
+                background: {s.panel};
+                border-color: {s.accent};
+                color: {s.fg};
+            }}
         """
 
     def _switch_effect(self, widget: QWidget) -> None:
         self._effects_stack.setCurrentWidget(widget)
-        # 更新按钮 checked
-        for i in range(self._hud_bottom.layout().count()):
-            item = self._hud_bottom.layout().itemAt(i)
-            if item.widget() and isinstance(item.widget(), QPushButton):
-                btn = item.widget()
-                if btn.text() in ("大字号滚动", "九宫格", "老虎机"):
-                    btn.setChecked(False)
-        # 找当前 widget 对应的按钮
-        for btn in self._hud_bottom.findChildren(QPushButton):
-            txt = btn.text()
-            if (widget is self._scroll and txt == "大字号滚动") or \
-               (widget is self._grid and txt == "九宫格") or \
-               (widget is self._slot and txt == "老虎机"):
-                btn.setChecked(True)
+        order = (self._scroll, self._grid, self._slot)
+        for i, btn in enumerate(self._effect_btns):
+            btn.setChecked(widget is order[i])
 
-    # ---------------- 配置 ----------------
+    # ---------------- 皮肤 / 显隐 / 时钟 ----------------
+
+    def apply_skin(self) -> None:
+        """按设置重刷大屏的配色、字号、显隐。
+
+        设置页里改完点保存，主窗口会调这里；不调的话，
+        用户改了「舞台配色」也看不到任何变化 —— 之前就是这样。
+        """
+        stage = self._stage_settings()
+        skin = resolve(
+            getattr(stage, "theme", "deep"),
+            getattr(stage, "bg_override", None),
+            getattr(stage, "fg_override", None),
+        )
+        self._skin = skin
+        font_scale = float(getattr(stage, "font_scale", 1.0) or 1.0)
+        align = getattr(stage, "align", "center")
+
+        # 整屏底色
+        self.setStyleSheet(f"QWidget#stage {{ background: {skin.bg}; }}")
+
+        # 品牌块：logo 反色，活动名用主文字色
+        self._brand_logo.setStyleSheet(
+            "QLabel {"
+            f" background: {skin.fg}; color: {skin.bg};"
+            " border-radius: 10px; font-size: 22px; font-weight: 800; }"
+        )
+        self._event_title.setStyleSheet(
+            f"font-size: 20px; font-weight: 700; color: {skin.fg};"
+        )
+        self._event_sub.setStyleSheet(
+            f"font-size: 11px; color: {skin.muted}; letter-spacing: 2px;"
+        )
+
+        # 右上奖项块
+        self._prize_caption.setStyleSheet(
+            f"font-size: 11px; color: {skin.muted}; letter-spacing: 2px;"
+        )
+        self._prize_name_lbl.setStyleSheet(
+            f"font-size: 20px; font-weight: 700; color: {skin.fg};"
+        )
+        self._prize_qty_lbl.setStyleSheet(f"font-size: 13px; color: {skin.muted};")
+        self._prize_image.setStyleSheet(
+            "QLabel {"
+            f" background: {skin.panel}; border: 1px solid {skin.line};"
+            f" border-radius: 8px; font-size: 11px; color: {skin.muted}; }}"
+        )
+
+        # 底栏
+        self._status_lbl.setStyleSheet(f"color: {skin.muted}; font-size: 12px;")
+        self._round_caption.setStyleSheet(f"color: {skin.muted}; font-size: 12px;")
+        self._speed_caption.setStyleSheet(f"color: {skin.muted}; font-size: 12px;")
+        self._round_label.setStyleSheet(
+            f"color: {skin.accent}; font-size: 12px; font-weight: 600; min-width: 50px;"
+        )
+        nav_style = self._nav_btn_style(skin)
+        effect_style = self._effect_btn_style(skin)
+        for btn in self._btn_list:
+            btn.setStyleSheet(effect_style if btn in self._effect_btns else nav_style)
+        self._btn_quit.setStyleSheet(
+            "QPushButton {"
+            f" background: {skin.panel}; border: 1px solid {skin.accent};"
+            f" color: {skin.accent}; border-radius: 8px; padding: 6px 14px;"
+            " font-size: 12px; font-weight: 700; }"
+            "QPushButton:hover {"
+            f" background: {skin.accent}; color: {skin.bg}; }}"
+        )
+
+        # 动效层
+        for eff in (self._scroll, self._grid, self._slot):
+            eff.set_skin(skin, font_scale, align)
+        self._countdown.set_skin(skin)
+        self._winner_reveal.set_skin(skin)
+
+        anim = self._animation_settings()
+        self._particles.set_skin(skin, enabled=bool(getattr(anim, "particles", True)))
+
+        # 倒计时秒数存在封面配置里（裸 dict 的 cover 段，不在 Settings 模型里）
+        try:
+            cover = (AppContext.json_repo.load_settings() or {}).get("cover") or {}
+            secs = int(cover.get("countdown_seconds", 3) or 0)
+        except Exception:  # noqa: BLE001
+            secs = 3
+        self._countdown.set_seconds(secs)
+
+        self._apply_visibility(stage)
+        self._refresh_clock()
+        self.update()
+
+    def _stage_settings(self):
+        settings = getattr(AppContext, "settings", None)
+        if settings is None:
+            return None
+        return getattr(settings, "stage", None)
+
+    def _animation_settings(self):
+        settings = getattr(AppContext, "settings", None)
+        return getattr(settings, "animation", None) if settings else None
+
+    def _apply_visibility(self, stage) -> None:
+        """按设置显隐各块。结构不动，只决定哪块不显示。"""
+        if stage is None:
+            return
+        self._event_text_block.setVisible(bool(getattr(stage, "show_event", True)))
+        self._prize_block.setVisible(bool(getattr(stage, "show_prize", True)))
+        self._nav_wrap.setVisible(bool(getattr(stage, "show_round", True)))
+        self._prize_qty_lbl.setVisible(bool(getattr(stage, "show_stats", True)))
+        self._status_lbl.setVisible(bool(getattr(stage, "show_hint", True)))
+
+    def _refresh_clock(self) -> None:
+        stage = self._stage_settings()
+        if self._clock is None:
+            return
+        if stage is None or not getattr(stage, "clock_show", True):
+            self._clock.hide()
+            return
+        self._clock.setStyleSheet(
+            f"color: {self._skin.muted}; font-size: 22px; letter-spacing: 1px;"
+            "background: transparent;"
+        )
+        self._clock.show()
+        self._tick_clock()
+        self._place_clock()
+
+    def _tick_clock(self) -> None:
+        from datetime import datetime
+
+        if self._clock is None:
+            return
+        stage = self._stage_settings()
+        use_24h = bool(getattr(stage, "clock_24h", True))
+        with_seconds = bool(getattr(stage, "clock_seconds", True))
+        fmt = "%H:%M:%S" if use_24h else "%I:%M:%S %p"
+        if not with_seconds:
+            fmt = fmt.replace(":%S", "")
+        self._clock.setText(datetime.now().strftime(fmt))
+
+    def _place_clock(self) -> None:
+        """四角定位，但避开顶/底 HUD 的内容区，不叠到奖项名和状态栏上。
+
+        不看 widget 是否可见 —— 窗口还没 show 时 isVisible() 就是 False，
+        用可见性当门槛会让首次定位算不出来，时钟就钉在左上角压住活动名。
+        """
+        if self._clock is None:
+            return
+        stage = self._stage_settings()
+        if stage is not None and not getattr(stage, "clock_show", True):
+            return
+        pos = getattr(stage, "clock_pos", "tr")
+        w, h = self.width(), self.height()
+        cw, ch = 200, 40
+        margin = 40
+        x = margin if pos.endswith("l") else w - cw - margin
+        # 顶部 HUD 高 90，底部高 70，时钟落在两者之内侧
+        y = 96 if pos[0] == "t" else h - 78 - ch
+        self._clock.setGeometry(int(x), int(y), cw, ch)
+        self._clock.setAlignment(
+            Qt.AlignmentFlag.AlignRight if pos.endswith("r") else Qt.AlignmentFlag.AlignLeft
+        )
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._place_clock()
 
     def set_event(self, title: str, subtitle: str = "") -> None:
         self._event_title.setText(title)
@@ -599,6 +787,7 @@ class StageWindow(QWidget):
         self._countdown.setGeometry(0, 0, self.width(), self.height())
         self._particles.setGeometry(0, 0, self.width(), self.height())
         self._winner_reveal.setGeometry(0, 0, self.width(), self.height())
+        self._place_clock()
         # 奖项名重新按新宽度截断
         raw = getattr(self, "_prize_name_raw", "")
         if raw:

@@ -13,6 +13,8 @@ from PySide6.QtCore import QRect, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
+from app.ui.stage_skin import StageSkin, resolve
+
 
 @dataclass
 class Particle:
@@ -53,6 +55,8 @@ class ParticleField(QWidget):
         self._particles: List[Particle] = []
         self._bursts: List[Burst] = []
         self._t = 0.0
+        self._skin: StageSkin = resolve("deep")
+        self._enabled: bool = True
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._step)
@@ -65,8 +69,22 @@ class ParticleField(QWidget):
         self._spawn_burst_timer.timeout.connect(self._spawn_burst)
         self._spawn_burst_timer.start(2200)
 
+    def set_skin(self, skin: StageSkin, enabled: bool = True) -> None:
+        """换配色；enabled=False 时清空粒子并停掉，省电也省得白底上飘白点。"""
+        self._skin = skin
+        self._enabled = enabled
+        if not enabled:
+            self._particles.clear()
+            self._bursts.clear()
+        self._timer.setInterval(33 if enabled else 1000)
+        self.update()
+
+    def _dot_color(self) -> QColor:
+        # 深底用主文字色（白点），浅底用点缀色并压低透明度，不然像脏点
+        return QColor(self._skin.fg if self._skin.on_dark else self._skin.accent)
+
     def _spawn(self) -> None:
-        if not self.isVisible():
+        if not self._enabled or not self.isVisible():
             return
         w, h = self.width(), self.height()
         x = random.uniform(0, w)
@@ -77,11 +95,11 @@ class ParticleField(QWidget):
             vx=random.uniform(-10, 10),
             life=1.0,
             size=random.uniform(2, 5),
-            color=QColor("#FFFFFF"),
+            color=self._dot_color(),
         ))
 
     def _spawn_burst(self) -> None:
-        if not self.isVisible():
+        if not self._enabled or not self.isVisible():
             return
         w, h = self.width(), self.height()
         cx = random.uniform(w * 0.1, w * 0.9)
@@ -133,7 +151,7 @@ class ParticleField(QWidget):
         for burst in self._bursts:
             fade = 1.0 - burst.t / burst.duration
             for s in burst.sparks:
-                color = QColor("#FFFFFF")
+                color = self._dot_color()
                 color.setAlphaF(max(0, fade))
                 p.setBrush(color)
                 p.setPen(Qt.PenStyle.NoPen)

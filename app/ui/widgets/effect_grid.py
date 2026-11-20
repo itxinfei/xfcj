@@ -19,6 +19,8 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import QWidget
 
+from app.ui.stage_skin import StageSkin, resolve
+
 
 class GridEffect(QWidget):
     """3x3 九宫格翻牌。"""
@@ -31,6 +33,8 @@ class GridEffect(QWidget):
         self._winners: List[str] = []  # 可能多个
         self._tick = 0
         self._total_ticks = 9 * 2  # 每个 cell 翻两次（占位 + 中奖/未中奖）
+        self._skin: StageSkin = resolve("deep")
+        self._font_scale: float = 1.0
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._on_tick)
@@ -38,6 +42,16 @@ class GridEffect(QWidget):
         # 翻牌状态：每个 cell (name, state)
         # state: 'hidden' | 'flipped' | 'winner'
         self._cells: List[Tuple[str, str]] = []
+
+    def set_skin(
+        self,
+        skin: StageSkin,
+        font_scale: float = 1.0,
+        align: str = "center",
+    ) -> None:
+        self._skin = skin
+        self._font_scale = max(0.6, min(2.0, font_scale))
+        self.update()
 
     def start(self, candidates: List[str], winners: List[str]) -> None:
         """candidates: 9+ 个候选；winners: 1~9 个中奖者（一般 ≤ 9）。"""
@@ -96,6 +110,7 @@ class GridEffect(QWidget):
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        skin = self._skin
 
         w, h = self.width(), self.height()
         gap = 16
@@ -108,35 +123,42 @@ class GridEffect(QWidget):
             y = gap + row * (cell_h + gap)
 
             if state == "hidden":
-                # 暗灰底 + 问号
-                p.setBrush(QColor("#1a0205"))
-                p.setPen(QColor("#5a3030"))
+                # 未翻：面板底 + 描边 + 问号
+                p.setBrush(QColor(skin.panel))
+                p.setPen(QColor(skin.line))
                 p.drawRoundedRect(int(x), int(y), int(cell_w), int(cell_h), 16, 16)
-                font = QFont("Microsoft YaHei UI", int(min(cell_w, cell_h) * 0.4))
+                font = QFont(
+                    "Microsoft YaHei UI",
+                    max(10, int(min(cell_w, cell_h) * 0.4 * self._font_scale)),
+                )
                 font.setBold(True)
                 p.setFont(font)
-                p.setPen(QColor("#5a3030"))
-                p.drawText(int(x), int(y), int(cell_w), int(cell_h), Qt.AlignmentFlag.AlignCenter, "?")
+                p.setPen(QColor(skin.muted))
+                p.drawText(int(x), int(y), int(cell_w), int(cell_h),
+                           Qt.AlignmentFlag.AlignCenter, "?")
             else:
-                # 翻开态
+                # 翻开：中奖格用点缀色铺满，其余用面板色
                 if state == "winner":
-                    # 金色高亮
-                    grad_color = QColor("#ffd700")
-                    border_color = QColor("#fff5d6")
-                    text_color = QColor("#8b0000")
+                    fill = QColor(skin.accent)
+                    border = QColor(skin.accent)
+                    text = QColor(skin.bg)
                 else:
-                    grad_color = QColor("#2a0808")
-                    border_color = QColor("#5a3030")
-                    text_color = QColor("#fff5d6")
+                    fill = QColor(skin.panel)
+                    border = QColor(skin.line)
+                    text = QColor(skin.fg)
 
-                p.setBrush(grad_color)
-                p.setPen(border_color)
+                p.setBrush(fill)
+                p.setPen(border)
                 p.drawRoundedRect(int(x), int(y), int(cell_w), int(cell_h), 16, 16)
 
-                font = QFont("Microsoft YaHei UI", int(min(cell_w, cell_h) * 0.35))
+                font = QFont(
+                    "Microsoft YaHei UI",
+                    max(10, int(min(cell_w, cell_h) * 0.35 * self._font_scale)),
+                )
                 font.setBold(True)
                 p.setFont(font)
-                p.setPen(text_color)
-                # 截首或姓名
+                p.setPen(text)
+                # 格子放不下全名，取首字
                 display = name[0] if len(name) > 0 else "·"
-                p.drawText(int(x), int(y), int(cell_w), int(cell_h), Qt.AlignmentFlag.AlignCenter, display)
+                p.drawText(int(x), int(y), int(cell_w), int(cell_h),
+                           Qt.AlignmentFlag.AlignCenter, display)

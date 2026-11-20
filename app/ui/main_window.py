@@ -349,6 +349,12 @@ class MainWindow(QMainWindow):
         except Exception:
             return "年度盛典"
 
+    def _event_sub(self) -> str:
+        try:
+            return self._settings().wording.event_subtitle or ""
+        except Exception:
+            return ""
+
     def _count_text(self) -> str:
         try:
             from app.context import AppContext
@@ -376,5 +382,23 @@ class MainWindow(QMainWindow):
         dlg = SettingsDialog(self._settings(), getattr(AppContext, "json_repo", None), self)
         dlg.changed.connect(self._refresh_top)
         dlg.saved.connect(self._refresh_top)
+        dlg.saved.connect(self._reapply_stage_skin)
         dlg.exec()
         self._refresh_top()
+        self._reapply_stage_skin()
+
+    def _reapply_stage_skin(self) -> None:
+        """设置保存后，把新配色/字号/显隐刷到已经开着的那个大屏上。
+
+        大屏是独立窗口，不接这一下就得关掉重开才看到变化。
+        """
+        from PySide6.QtWidgets import QApplication
+        from .stage_window import StageWindow
+
+        for w in QApplication.topLevelWidgets():
+            if isinstance(w, StageWindow):
+                try:
+                    w.apply_skin()
+                    w.set_event(self._event_name(), self._event_sub())
+                except Exception:
+                    logging.exception("刷新大屏皮肤失败")

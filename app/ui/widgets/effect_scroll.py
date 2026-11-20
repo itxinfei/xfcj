@@ -9,8 +9,10 @@ import random
 from typing import List, Optional
 
 from PySide6.QtCore import QRect, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor, QFont, QLinearGradient, QPainter
+from PySide6.QtGui import QBrush, QColor, QFont, QPainterPath, QPen, QPainter
 from PySide6.QtWidgets import QWidget
+
+from app.ui.stage_skin import StageSkin, resolve
 
 
 class ScrollEffect(QWidget):
@@ -26,9 +28,28 @@ class ScrollEffect(QWidget):
         self._scale: float = 1.0
         self._tick: int = 0
         self._total_ticks: int = 50
+        self._skin: StageSkin = resolve("deep")
+        self._font_scale: float = 1.0
+        self._align = Qt.AlignmentFlag.AlignCenter
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._on_tick)
+
+    def set_skin(
+        self,
+        skin: StageSkin,
+        font_scale: float = 1.0,
+        align: str = "center",
+    ) -> None:
+        """换配色与字号。大屏上的姓名字号就是靠 font_scale 调的。"""
+        self._skin = skin
+        self._font_scale = max(0.6, min(2.0, font_scale))
+        self._align = (
+            Qt.AlignmentFlag.AlignLeft
+            if align == "left"
+            else Qt.AlignmentFlag.AlignCenter
+        )
+        self.update()
 
     def set_interval(self, ms: int) -> None:
         """设置基础滚动间隔（越小越快）。"""
@@ -94,33 +115,33 @@ class ScrollEffect(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
 
+        skin = self._skin
         w, h = self.width(), self.height()
-        font_size = int(min(w, h) * 0.22)
+        font_size = max(12, int(min(w, h) * 0.22 * self._font_scale))
         font = QFont("Microsoft YaHei UI", font_size)
         font.setBold(True)
         p.setFont(font)
 
-        # 金色渐变填充
-        grad = QLinearGradient(0, 0, w, h)
-        grad.setColorAt(0.0, QColor("#fff5d6"))
-        grad.setColorAt(0.5, QColor("#ffd700"))
-        grad.setColorAt(1.0, QColor("#ff8c00"))
-        p.setPen(QColor("#fff5d6"))
-
-        # 中心
+        # 中心（就位后再按对齐方式摆）
         cx, cy = w / 2, h / 2
         p.translate(cx, cy)
         p.scale(self._scale, self._scale)
         p.translate(-cx, -cy)
 
-        # 文字描边（用 QPainterPath 加粗轮廓）
-        from PySide6.QtGui import QPainterPath, QPen
+        metrics = p.fontMetrics()
+        text_w = metrics.horizontalAdvance(self._display_text)
+        if self._align == Qt.AlignmentFlag.AlignLeft:
+            # 左边留一屏边距，长名字也不会贴边
+            x = max(40, int(w * 0.08))
+        else:
+            x = (w - text_w) / 2
+        baseline = cy + font_size * 0.35
+
+        # 描边用面板色，纯色填充用点缀色 —— 不做渐变，投影上更干净
         path = QPainterPath()
-        path.addText(cx - font_size * 0.45, cy + font_size * 0.35, font, self._display_text)
-        pen = QPen(QColor("#d42424"))
-        pen.setWidth(8)
+        path.addText(x, baseline, font, self._display_text)
+        pen = QPen(QColor(skin.panel))
+        pen.setWidth(max(4, int(font_size * 0.06)))
         p.strokePath(path, pen)
 
-        p.fillPath(path, QBrush(grad))
-        p.setPen(QColor("#fff"))
-        p.drawText(QRect(0, 0, w, h), Qt.AlignmentFlag.AlignCenter, self._display_text)
+        p.fillPath(path, QBrush(QColor(skin.accent)))
