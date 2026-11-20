@@ -1,0 +1,290 @@
+"""导入名单页面。
+
+支持 Excel / CSV / txt / 图片文件夹导入参与者，
+以及奖品数据的导入。提供列映射预览。
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import List
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QComboBox,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QTabWidget,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from app.context import AppContext
+from app.core import Participant, Prize
+from app.services import (
+    ImporterError,
+    deduplicate,
+    import_any,
+)
+
+
+class ImportPage(QWidget):
+    """导入名单页。"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._preview_items: List[Participant] = []
+        self._build_ui()
+
+    def _build_ui(self) -> None:
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setSpacing(16)
+
+        head = QHBoxLayout()
+        title = QLabel("📥 导入名单")
+        title.setObjectName("pageTitle")
+        head.addWidget(title)
+        head.addStretch(1)
+        btn_export_tpl = QPushButton("下载示例")
+        btn_export_tpl.clicked.connect(self._on_export_template)
+        head.addWidget(btn_export_tpl)
+        outer.addLayout(head)
+
+        tabs = QTabWidget()
+        tabs.addTab(self._build_participants_tab(), "导入参与者")
+        tabs.addTab(self._build_prizes_tab(), "导入奖品")
+        outer.addWidget(tabs, 1)
+
+    def _build_participants_tab(self) -> QWidget:
+        wrap = QWidget()
+        layout = QVBoxLayout(wrap)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(14)
+
+        # 导入说明
+        hint = QLabel("支持格式：CSV / Excel (.xlsx) / TXT（每行一个姓名）/ 图片文件夹。"
+                       "文件至少包含「姓名」列。")
+        hint.setObjectName("pageSub")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+
+        # 文件导入行
+        row = QHBoxLayout()
+        self._file_label = QLabel("未选择文件")
+        self._file_label.setStyleSheet("color: rgba(255,255,255,0.4);")
+        row.addWidget(self._file_label, 1)
+
+        btn_browse = QPushButton("选择文件…")
+        btn_browse.clicked.connect(self._on_browse)
+        row.addWidget(btn_browse)
+        layout.addLayout(row)
+
+        # 预览表格
+        self._preview_table = QTableWidget(0, 5)
+        self._preview_table.setHorizontalHeaderLabels(
+            ["姓名", "工号", "部门", "手机号", "权重"]
+        )
+        self._preview_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
+        self._preview_table.verticalHeader().setVisible(False)
+        self._preview_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        layout.addWidget(self._preview_table, 1)
+
+        # 底部动作
+        foot = QHBoxLayout()
+        self._dedupe_chk = QPushButton("去重后导入")
+        self._dedupe_chk.setCheckable(True)
+        self._dedupe_chk.setChecked(True)
+        foot.addWidget(self._dedupe_chk)
+        foot.addStretch(1)
+
+        self._preview_count = QLabel("")
+        self._preview_count.setObjectName("pageSub")
+        foot.addWidget(self._preview_count)
+
+        btn_import = QPushButton("导入到系统")
+        btn_import.setObjectName("btnPrimary")
+        btn_import.clicked.connect(self._on_import)
+        foot.addWidget(btn_import)
+        layout.addLayout(foot)
+
+        return wrap
+
+    def _build_prizes_tab(self) -> QWidget:
+        wrap = QWidget()
+        layout = QVBoxLayout(wrap)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(14)
+
+        hint = QLabel(
+            "奖品导入支持 CSV / Excel。\n"
+            "必须包含「奖品名称」列；可选「数量」「类别」「价值」。\n"
+            "示例文件可作为模板参考。"
+        )
+        hint.setObjectName("pageSub")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+
+        row = QHBoxLayout()
+        self._prize_file_label = QLabel("未选择文件")
+        self._prize_file_label.setStyleSheet("color: rgba(255,255,255,0.4);")
+        row.addWidget(self._prize_file_label, 1)
+
+        btn_browse = QPushButton("选择文件…")
+        btn_browse.clicked.connect(self._on_browse_prize)
+        row.addWidget(btn_browse)
+        layout.addLayout(row)
+
+        self._prize_preview_table = QTableWidget(0, 4)
+        self._prize_preview_table.setHorizontalHeaderLabels(
+            ["奖品名称", "数量", "类别", "价值"]
+        )
+        self._prize_preview_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
+        self._prize_preview_table.verticalHeader().setVisible(False)
+        self._prize_preview_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        layout.addWidget(self._prize_preview_table, 1)
+
+        foot = QHBoxLayout()
+        foot.addStretch(1)
+        self._prize_preview_count = QLabel("")
+        self._prize_preview_count.setObjectName("pageSub")
+        foot.addWidget(self._prize_preview_count)
+
+        btn_import = QPushButton("导入奖品")
+        btn_import.setObjectName("btnPrimary")
+        btn_import.clicked.connect(self._on_import_prizes)
+        foot.addWidget(btn_import)
+        layout.addLayout(foot)
+
+        return wrap
+
+    # ---------------- Participants ----------------
+
+    def _on_browse(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "选择参与者文件",
+            str(Path("data").resolve()),
+            "CSV / Excel / TXT (*.csv *.xlsx *.txt);;所有 (*)",
+        )
+        if not path:
+            return
+        try:
+            items = import_any(path)
+        except Exception as e:
+            QMessageBox.critical(self, "导入失败", str(e))
+            return
+
+        self._preview_items = items
+        self._file_label.setText(Path(path).name)
+        self._file_label.setStyleSheet("color: rgba(255,255,255,0.8);")
+        self._render_preview(items)
+
+    def _render_preview(self, items: List[Participant]) -> None:
+        table = self._preview_table
+        table.setRowCount(min(len(items), 50))
+        for r, p in enumerate(items[:50]):
+            table.setItem(r, 0, QTableWidgetItem(p.name))
+            table.setItem(r, 1, QTableWidgetItem(p.employee_id or ""))
+            table.setItem(r, 2, QTableWidgetItem(p.department or ""))
+            table.setItem(r, 3, QTableWidgetItem(p.mask_phone() or ""))
+            table.setItem(r, 4, QTableWidgetItem(f"{p.weight:g}"))
+
+        if len(items) > 50:
+            self._preview_count.setText(f"共 {len(items)} 条 · 仅预览前 50 条")
+        else:
+            self._preview_count.setText(f"共 {len(items)} 条")
+
+    def _on_import(self) -> None:
+        if not self._preview_items:
+            QMessageBox.information(self, "提示", "请先选择文件")
+            return
+        items = self._preview_items
+        if self._dedupe_chk.isChecked():
+            items = deduplicate(items)
+        session = AppContext.session
+        before = len(session.participants)
+        session.participants.extend(items)
+        AppContext.save_session()
+        after = len(session.participants)
+        QMessageBox.information(
+            self, "导入完成",
+            f"新增 {after - before} 人（去重后 {len(items)} 条）\n"
+            f"当前总数 {after} 人"
+        )
+
+    def _on_import_prizes(self) -> None:
+        if not hasattr(self, '_prize_preview_items') or not self._prize_preview_items:
+            QMessageBox.information(self, "提示", "请先选择奖品文件")
+            return
+        items = self._prize_preview_items
+        session = AppContext.session
+        before = len(session.prizes)
+        session.prizes.extend(items)
+        AppContext.save_session()
+        QMessageBox.information(
+            self, "导入完成",
+            f"新增 {len(session.prizes) - before} 个奖项\n当前总数 {len(session.prizes)} 个"
+        )
+
+    def _on_browse_prize(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "选择奖品文件",
+            str(Path("data").resolve()),
+            "CSV / Excel (*.csv *.xlsx);;所有 (*)",
+        )
+        if not path:
+            return
+        try:
+            items = import_any(path)
+        except Exception as e:
+            QMessageBox.critical(self, "导入失败", str(e))
+            return
+
+        # 转换为 Prize 列表
+        prizes: List[Prize] = []
+        for item in items:
+            prizes.append(Prize(
+                name=item.name,
+                total_quantity=1,
+                remaining_quantity=1,
+                description=item.employee_id,
+            ))
+
+        self._prize_preview_items = prizes
+        self._prize_file_label.setText(Path(path).name)
+        self._prize_file_label.setStyleSheet("color: rgba(255,255,255,0.8);")
+
+        table = self._prize_preview_table
+        table.setRowCount(min(len(prizes), 50))
+        for r, p in enumerate(prizes[:50]):
+            table.setItem(r, 0, QTableWidgetItem(p.name))
+            table.setItem(r, 1, QTableWidgetItem(str(p.total_quantity)))
+            table.setItem(r, 2, QTableWidgetItem(p.category))
+            table.setItem(r, 3, QTableWidgetItem(str(p.value) if p.value else ""))
+        self._prize_preview_count.setText(f"共 {len(prizes)} 条")
+
+    def _on_export_template(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(
+            self, "保存示例模板",
+            str(Path("data/template_participants.csv").resolve()),
+            "CSV (*.csv)",
+        )
+        if not path:
+            return
+        import csv
+        with open(path, "w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["姓名", "工号", "部门", "手机号", "权重"])
+            writer.writerow(["张三", "P001", "技术部", "13800138000", "1.0"])
+            writer.writerow(["李四", "P002", "市场部", "", "1.0"])
+        QMessageBox.information(self, "提示", f"模板已保存到 {path}")

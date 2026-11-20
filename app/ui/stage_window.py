@@ -1,0 +1,590 @@
+"""全屏投影大屏窗口。
+
+集成：
+- 粒子背景
+- 顶/底 HUD
+- 3 种动效切换 + 速度控制
+- 倒计时 + 音效
+- 奖品图片显示
+- 多轮次快速导航
+- 快捷键：空格 抽奖 / Esc 退出全屏 / ← → 切换奖项
+"""
+from __future__ import annotations
+
+from typing import List, Optional
+
+from PySide6.QtCore import Qt, QTimer, Signal, QRect, QPropertyAnimation, QPoint, QEasingCurve, QSize
+from PySide6.QtGui import QFont, QKeyEvent, QPixmap
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+    QGraphicsDropShadowEffect,
+)
+
+from app.core import LotteryEngine, LotterySession, Prize, Participant
+from app.core.engine import EngineError
+from app.ui.theme_manager import ThemeManager
+from app.services.privacy import mask_name
+from app.services.audio import get_audio_manager
+from app.ui.widgets import (
+    CountdownWidget,
+    GridEffect,
+    ParticleField,
+    ScrollEffect,
+    SlotEffect,
+    WinnerReveal,
+)
+
+
+class StageWindow(QWidget):
+    """全屏投影大屏。"""
+
+    draw_finished = Signal(list)  # 抽奖完成，发出 LotteryResult 列表
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("stage")
+        self.setWindowTitle("抽奖大屏")
+        # 允许全屏
+        self.setWindowFlags(
+            Qt.WindowType.Window
+            | Qt.WindowType.FramelessWindowHint
+        )
+
+        self._privacy_mode: bool = False
+        self._session: Optional[LotterySession] = None
+        self._engine: Optional[LotteryEngine] = None
+        self._candidate_names: List[str] = []
+        self._candidate_names_masked: List[str] = []
+        self._current_prize_id: Optional[str] = None
+        self._pending_results: list = []  # type: ignore
+        self._roll_speed: int = 2  # 0=慢 1=中 2=快
+        self._audio = get_audio_manager()
+
+        self._build_ui()
+        self._bind_keys()
+
+    # ---------------- UI ----------------
+
+    def _build_ui(self) -> None:
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        # 粒子背景
+        self._particles = ParticleField(self)
+        outer.addWidget(self._particles)
+
+        # HUD 顶栏
+        self._hud_top = self._build_hud_top()
+        self._hud_top.setParent(self)
+        self._hud_top.raise_()
+
+        # 中央效果区
+        self._effects_stack = QStackedWidget(self)
+        self._effects_stack.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents
+        )
+        self._scroll = ScrollEffect()
+        self._grid = GridEffect()
+        self._slot = SlotEffect()
+        for eff in (self._scroll, self._grid, self._slot):
+            self._effects_stack.addWidget(eff)
+        self._effects_stack.setCurrentWidget(self._scroll)
+
+        # HUD 底栏
+        self._hud_bottom = self._build_hud_bottom()
+        self._hud_bottom.setParent(self)
+        self._hud_bottom.raise_()
+
+        # 倒计时叠加层
+        self._countdown = CountdownWidget(self, seconds=3)
+        self._countdown.finished.connect(self._on_countdown_done)
+        self._countdown.hide()
+
+        # 中奖庆祝叠加层
+        self._winner_reveal = WinnerReveal(self)
+        self._winner_reveal.hide()
+        self._winner_reveal.finished.connect(self._on_reveal_done)
+
+    def _build_hud_top(self) -> QWidget:
+        w = QWidget()
+        w.setObjectName("hud")
+        w.setFixedHeight(90)
+        layout = QHBoxLayout(w)
+        layout.setContentsMargins(40, 16, 40, 16)
+        layout.setSpacing(20)
+
+        # 品牌
+        theme = ThemeManager.current()
+        brand_wrap = QWidget()
+        bl = QHBoxLayout(brand_wrap)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(12)
+
+        logo = QLabel("福")
+        logo.setStyleSheet(f"""
+            QLabel {{
+                background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
+                    stop:0 {theme.accent}, stop:1 rgba(0,0,0,0.5));
+                color: #ffd700;
+                border-radius: 10px;
+                font-size: 22px;
+                font-weight: 800;
+            }}
+        """)
+        logo.setFixedSize(48, 48)
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        bl.addWidget(logo)
+
+        text = QWidget()
+        tl = QVBoxLayout(text)
+        tl.setContentsMargins(0, 0, 0, 0)
+        tl.setSpacing(2)
+        self._event_title = QLabel("XX 公司 2026 年度盛典")
+        self._event_title.setStyleSheet("font-size: 20px; font-weight: 700; color: #ffd700;")
+        tl.addWidget(self._event_title)
+        self._event_sub = QLabel(theme.scene_label)
+        self._event_sub.setStyleSheet("font-size: 11px; color: rgba(255,255,255,0.6); letter-spacing: 2px;")
+        tl.addWidget(self._event_sub)
+        bl.addWidget(text)
+
+        layout.addWidget(brand_wrap)
+        layout.addStretch(1)
+
+        # 当前奖项 + 图片
+        right = QWidget()
+        right.setMinimumWidth(260)
+        rl = QHBoxLayout(right)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.setSpacing(12)
+
+        # 奖品图片
+        self._prize_image = QLabel()
+        self._prize_image.setFixedSize(56, 56)
+        self._prize_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._prize_image.setStyleSheet("""
+            QLabel {
+                background: rgba(255,255,255,0.08);
+                border: 1px solid rgba(255,215,0,0.25);
+                border-radius: 8px;
+            }
+        """)
+        self._prize_image.setScaledContents(True)
+        rl.addWidget(self._prize_image)
+
+        prize_info = QWidget()
+        pl = QVBoxLayout(prize_info)
+        pl.setContentsMargins(0, 0, 0, 0)
+        pl.setSpacing(2)
+        pl.setAlignment(Qt.AlignmentFlag.AlignRight)
+        lbl = QLabel("当前奖项")
+        lbl.setStyleSheet("font-size: 11px; color: rgba(255,255,255,0.5); letter-spacing: 2px;")
+        lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self._prize_name_lbl = QLabel("—")
+        self._prize_name_lbl.setStyleSheet("font-size: 28px; font-weight: 700; color: #ffd700;")
+        self._prize_name_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self._prize_qty_lbl = QLabel("")
+        self._prize_qty_lbl.setStyleSheet("font-size: 13px; color: rgba(255,255,255,0.6);")
+        self._prize_qty_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
+
+        pl.addWidget(lbl)
+        pl.addWidget(self._prize_name_lbl)
+        pl.addWidget(self._prize_qty_lbl)
+        rl.addWidget(prize_info)
+        layout.addWidget(right)
+
+        return w
+
+    def _build_hud_bottom(self) -> QWidget:
+        w = QWidget()
+        w.setObjectName("hud")
+        w.setFixedHeight(70)
+        layout = QHBoxLayout(w)
+        layout.setContentsMargins(40, 0, 40, 16)
+        layout.setSpacing(10)
+
+        # 状态
+        self._status_lbl = QLabel("按 [空格] 开始抽奖 · [Esc] 退出 · [← →] 切换奖项")
+        self._status_lbl.setStyleSheet("color: rgba(255,255,255,0.6); font-size: 12px;")
+        layout.addWidget(self._status_lbl)
+
+        layout.addStretch(1)
+
+        # ---- 轮次导航 ----
+        nav_wrap = QWidget()
+        nav_l = QHBoxLayout(nav_wrap)
+        nav_l.setContentsMargins(0, 0, 0, 0)
+        nav_l.setSpacing(4)
+        nav_l.addWidget(QLabel("轮次:"))
+
+        self._btn_prev_prize = QPushButton("◀ 上一轮")
+        self._btn_prev_prize.setStyleSheet(self._nav_btn_style())
+        self._btn_prev_prize.clicked.connect(self._go_prev_prize)
+        nav_l.addWidget(self._btn_prev_prize)
+
+        self._round_label = QLabel("— / —")
+        self._round_label.setStyleSheet("color: rgba(255,215,0,0.8); font-size: 12px; font-weight: 600; min-width: 50px;")
+        self._round_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        nav_l.addWidget(self._round_label)
+
+        self._btn_next_prize = QPushButton("下一轮 ▶")
+        self._btn_next_prize.setStyleSheet(self._nav_btn_style())
+        self._btn_next_prize.clicked.connect(self._go_next_prize)
+        nav_l.addWidget(self._btn_next_prize)
+
+        layout.addWidget(nav_wrap)
+
+        layout.addSpacing(16)
+
+        # ---- 速度控制 ----
+        speed_wrap = QWidget()
+        sl = QHBoxLayout(speed_wrap)
+        sl.setContentsMargins(0, 0, 0, 0)
+        sl.setSpacing(4)
+        sl.addWidget(QLabel("速度:"))
+        self._speed_btns = []
+        for i, label in enumerate(["慢", "中", "快"]):
+            btn = QPushButton(label)
+            btn.setCheckable(True)
+            btn.setStyleSheet(self._nav_btn_style())
+            btn.clicked.connect(lambda _c=False, idx=i: self._set_speed(idx))
+            sl.addWidget(btn)
+            self._speed_btns.append(btn)
+        self._speed_btns[self._roll_speed].setChecked(True)
+        layout.addWidget(speed_wrap)
+
+        layout.addSpacing(16)
+
+        # ---- 动效切换 ----
+        for label, widget in (
+            ("大字号滚动", self._scroll),
+            ("九宫格", self._grid),
+            ("老虎机", self._slot),
+        ):
+            btn = QPushButton(label)
+            btn.setStyleSheet(self._effect_btn_style())
+            btn.setCheckable(True)
+            btn.clicked.connect(lambda _c=False, w=widget: self._switch_effect(w))
+            layout.addWidget(btn)
+
+        # ---- 音效开关 ----
+        self._btn_mute = QPushButton("🔊")
+        self._btn_mute.setStyleSheet(self._nav_btn_style())
+        self._btn_mute.setCheckable(True)
+        self._btn_mute.clicked.connect(self._toggle_mute)
+        layout.addWidget(self._btn_mute)
+
+        # 退出按钮
+        btn_quit = QPushButton("退出全屏 (Esc)")
+        btn_quit.setStyleSheet("""
+            QPushButton {
+                background: rgba(212, 36, 36, 0.3);
+                border: 1px solid #d42424;
+                color: #ffd700;
+                border-radius: 8px;
+                padding: 6px 14px;
+                font-size: 12px;
+                font-weight: 700;
+            }
+            QPushButton:hover { background: rgba(212,36,36,0.5); }
+        """)
+        btn_quit.clicked.connect(self.exit_fullscreen)
+        layout.addWidget(btn_quit)
+
+        return w
+
+    @staticmethod
+    def _effect_btn_style() -> str:
+        return """
+            QPushButton {
+                background: transparent;
+                border: 1px solid rgba(255,215,0,0.3);
+                color: rgba(255,255,255,0.7);
+                border-radius: 8px;
+                padding: 6px 14px;
+                font-size: 12px;
+            }
+            QPushButton:hover {
+                border-color: #ffd700;
+                color: #ffd700;
+            }
+            QPushButton:checked {
+                background: rgba(255,215,0,0.15);
+                border-color: #ffd700;
+                color: #ffd700;
+            }
+        """
+
+    @staticmethod
+    def _nav_btn_style() -> str:
+        return """
+            QPushButton {
+                background: rgba(255,255,255,0.06);
+                border: 1px solid rgba(255,255,255,0.15);
+                color: rgba(255,255,255,0.6);
+                border-radius: 6px;
+                padding: 4px 10px;
+                font-size: 11px;
+            }
+            QPushButton:hover {
+                border-color: rgba(255,215,0,0.5);
+                color: #ffd700;
+            }
+            QPushButton:checked {
+                background: rgba(255,215,0,0.12);
+                border-color: #ffd700;
+                color: #ffd700;
+            }
+        """
+
+    def _switch_effect(self, widget: QWidget) -> None:
+        self._effects_stack.setCurrentWidget(widget)
+        # 更新按钮 checked
+        for i in range(self._hud_bottom.layout().count()):
+            item = self._hud_bottom.layout().itemAt(i)
+            if item.widget() and isinstance(item.widget(), QPushButton):
+                btn = item.widget()
+                if btn.text() in ("大字号滚动", "九宫格", "老虎机"):
+                    btn.setChecked(False)
+        # 找当前 widget 对应的按钮
+        for btn in self._hud_bottom.findChildren(QPushButton):
+            txt = btn.text()
+            if (widget is self._scroll and txt == "大字号滚动") or \
+               (widget is self._grid and txt == "九宫格") or \
+               (widget is self._slot and txt == "老虎机"):
+                btn.setChecked(True)
+
+    # ---------------- 配置 ----------------
+
+    def set_event(self, title: str, subtitle: str = "") -> None:
+        self._event_title.setText(title)
+        self._event_sub.setText(subtitle or ThemeManager.current().scene_label)
+
+    def set_session(
+        self,
+        session: LotterySession,
+        prize: Prize,
+        winners_count: int = 1,
+        privacy_mode: bool = False,
+        department: str | None = None,
+    ) -> None:
+        """配置本轮抽奖。"""
+        self._session = session
+        self._engine = LotteryEngine(session)
+        self._privacy_mode = privacy_mode
+        self._department_filter = department
+        self._current_prize_id = prize.id
+        self._winners_count = winners_count
+        # 按部门筛选活跃参与者
+        eligible = session.eligible_participants()
+        if department:
+            eligible = [p for p in eligible if p.department == department]
+        raw_names = [p.name for p in eligible]
+        self._candidate_names = raw_names
+        self._candidate_names_masked = [mask_name(n) for n in raw_names]
+        dept_label = f" [{department}]" if department else ""
+        self._prize_name_lbl.setText(f"{prize.name}{dept_label}")
+        self._prize_qty_lbl.setText(f"共 {winners_count} 名 · 已抽 0 / {winners_count}")
+        # 奖品图片
+        self._show_prize_image(prize)
+        # 轮次导航
+        self._update_round_label()
+
+    def _show_prize_image(self, prize: Prize) -> None:
+        """显示奖品图片（如有）。"""
+        if prize.image_path:
+            from pathlib import Path
+            img_path = Path(prize.image_path)
+            if not img_path.is_absolute():
+                img_path = Path.cwd() / img_path
+            if img_path.exists():
+                pix = QPixmap(str(img_path))
+                self._prize_image.setPixmap(pix.scaled(56, 56, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+                return
+        self._prize_image.setPixmap(QPixmap())
+        self._prize_image.setText("🎁")
+
+    def _update_round_label(self) -> None:
+        """更新轮次显示。"""
+        session = self._session
+        if not session or not session.prizes:
+            self._round_label.setText("— / —")
+            return
+        available = [p for p in session.prizes if p.total_quantity > 0]
+        try:
+            idx = next(i for i, p in enumerate(available) if p.id == self._current_prize_id)
+            self._round_label.setText(f"{idx + 1} / {len(available)}")
+            self._round_index = idx
+        except (StopIteration, AttributeError):
+            self._round_label.setText(f"? / {len(available)}")
+            self._round_index = 0
+        self._available_prizes = available
+
+    # ---------------- 抽奖流程 ----------------
+
+    def start_draw(self) -> None:
+        """开始本轮抽奖。"""
+        if not self._engine or not self._candidate_names:
+            self._status_lbl.setText("⚠️ 未配置抽奖参数")
+            return
+        self._status_lbl.setText("抽奖中...")
+        self._audio.play("start")
+        self._countdown.start()
+        self._countdown.raise_()
+
+    def _on_countdown_done(self) -> None:
+        self._run_effect(0)
+
+    def _run_effect(self, idx: int) -> None:
+        """执行第 idx 个中奖者的动效。"""
+        if idx >= self._winners_count or not self._engine:
+            self._finish_round()
+            return
+
+        # 滚动音效
+        self._audio.play("rolling")
+
+        try:
+            result = self._engine.draw_one(self._current_prize_id)
+        except EngineError as e:
+            self._status_lbl.setText(f"❌ {e}")
+            return
+
+        self._pending_results.append(result)
+
+        # 选择动效使用的名字列表（根据隐私模式切换）
+        display_names = self._candidate_names_masked if self._privacy_mode else self._candidate_names
+        winner_idx = next(
+            (i for i, n in enumerate(self._candidate_names) if n == result.participant.name),
+            0,
+        )
+        winner_name = display_names[winner_idx]
+
+        # 根据速度调整动效持续时间
+        speed_intervals = {0: 150, 1: 80, 2: 40}  # 慢/中/快 tick 间隔
+        interval = speed_intervals.get(self._roll_speed, 80)
+
+        # 选动效对应的 start 方法
+        current = self._effects_stack.currentWidget()
+        if current is self._scroll:
+            self._scroll.set_interval(interval)
+            self._scroll.start(display_names, winner_name)
+            self._scroll.finished.connect(
+                lambda i=idx: self._run_effect(i + 1)
+            )
+        elif current is self._grid:
+            winners_so_far_masked = [display_names[
+                next((i for i, n in enumerate(self._candidate_names) if n == r.participant.name), 0)
+            ] for r in self._pending_results]
+            self._grid.set_interval(interval)
+            self._grid.start(display_names, winners_so_far_masked)
+            self._grid.finished.connect(
+                lambda i=idx: self._run_effect(i + 1)
+            )
+        elif current is self._slot:
+            winners_so_far_masked = [display_names[
+                next((i for i, n in enumerate(self._candidate_names) if n == r.participant.name), 0)
+            ] for r in self._pending_results]
+            self._slot.set_interval(interval)
+            self._slot.start(display_names, winners_so_far_masked)
+            self._slot.finished.connect(
+                lambda i=idx: self._run_effect(i + 1)
+            )
+
+        self._prize_qty_lbl.setText(
+            f"共 {self._winners_count} 名 · 已抽 {len(self._pending_results)} / {self._winners_count}"
+        )
+
+    def _finish_round(self) -> None:
+        self._audio.play("winner")
+        self._audio.play("applause")
+        display_names = self._candidate_names_masked if self._privacy_mode else self._candidate_names
+        winner_names = [display_names[
+            next((i for i, n in enumerate(self._candidate_names) if n == r.participant.name), 0)
+        ] for r in self._pending_results]
+        self._status_lbl.setText(f"✅ 本轮完成 · 中奖 {len(self._pending_results)} 人")
+        # 显示中奖庆祝动画
+        self._winner_reveal.show_winners(winner_names)
+
+    def _on_reveal_done(self) -> None:
+        results = self._pending_results
+        self._pending_results = []
+        self.draw_finished.emit(results)
+
+    # ---------------- 全屏控制 ----------------
+
+    def enter_fullscreen(self) -> None:
+        self.showFullScreen()
+
+    def exit_fullscreen(self) -> None:
+        self.showNormal()
+        self.close()
+
+    # ---------------- 速度控制 ----------------
+
+    def _set_speed(self, idx: int) -> None:
+        self._roll_speed = idx
+        for i, btn in enumerate(self._speed_btns):
+            btn.setChecked(i == idx)
+
+    def _toggle_mute(self, checked: bool) -> None:
+        self._audio.muted = checked
+        self._btn_mute.setText("🔇" if checked else "🔊")
+
+    # ---------------- 轮次导航 ----------------
+
+    def _go_prev_prize(self) -> None:
+        if not hasattr(self, '_available_prizes') or not self._available_prizes:
+            return
+        if self._round_index <= 0:
+            return
+        prev = self._available_prizes[self._round_index - 1]
+        prize = next((p for p in self._session.prizes if p.id == prev.id), None)
+        if prize and prize.is_available:
+            dept = getattr(self, '_department_filter', None)
+            self.set_session(self._session, prize, self._winners_count, self._privacy_mode, department=dept)
+            self._status_lbl.setText(f"已切换至 {prize.name}")
+
+    def _go_next_prize(self) -> None:
+        if not hasattr(self, '_available_prizes') or not self._available_prizes:
+            return
+        if self._round_index >= len(self._available_prizes) - 1:
+            return
+        nxt = self._available_prizes[self._round_index + 1]
+        prize = next((p for p in self._session.prizes if p.id == nxt.id), None)
+        if prize and prize.is_available:
+            dept = getattr(self, '_department_filter', None)
+            self.set_session(self._session, prize, self._winners_count, self._privacy_mode, department=dept)
+            self._status_lbl.setText(f"已切换至 {prize.name}")
+
+    # ---------------- 尺寸 & 快捷键 ----------------
+
+    def resizeEvent(self, event) -> None:
+        # HUD 跟随
+        self._hud_top.setGeometry(0, 0, self.width(), 90)
+        self._hud_bottom.setGeometry(0, self.height() - 70, self.width(), 70)
+        self._effects_stack.setGeometry(0, 90, self.width(), self.height() - 160)
+        self._countdown.setGeometry(0, 0, self.width(), self.height())
+        self._particles.setGeometry(0, 0, self.width(), self.height())
+        self._winner_reveal.setGeometry(0, 0, self.width(), self.height())
+        super().resizeEvent(event)
+
+    # ---------------- 快捷键 ----------------
+
+    def _bind_keys(self) -> None:
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() == Qt.Key.Key_Escape:
+            self.exit_fullscreen()
+        elif event.key() == Qt.Key.Key_Space:
+            self.start_draw()
+        elif event.key() == Qt.Key.Key_Left:
+            self._go_prev_prize()
+        elif event.key() == Qt.Key.Key_Right:
+            self._go_next_prize()

@@ -1,0 +1,260 @@
+"""奖品管理页面。
+
+接通 AppContext，支持新增 / 编辑 / 删除 / 重置。
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from app.context import AppContext
+from app.core import Prize, PrizeCategory
+
+
+class PrizesPage(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        self._build_ui()
+        self._refresh()
+
+    def _build_ui(self) -> None:
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setSpacing(16)
+
+        head = QHBoxLayout()
+        title = QLabel("🎁 奖品管理")
+        title.setObjectName("pageTitle")
+        head.addWidget(title)
+        head.addStretch(1)
+        for name, slot in [
+            ("导入", self._on_import),
+            ("导出", self._on_export),
+            ("重置库存", self._on_reset),
+        ]:
+            btn = QPushButton(name)
+            btn.clicked.connect(slot)
+            head.addWidget(btn)
+        btn_new = QPushButton("新增奖项")
+        btn_new.setObjectName("btnPrimary")
+        btn_new.clicked.connect(self._on_add)
+        head.addWidget(btn_new)
+        outer.addLayout(head)
+
+        self._grid_wrap = QFrame()
+        self._grid = QGridLayout(self._grid_wrap)
+        self._grid.setSpacing(14)
+        outer.addWidget(self._grid_wrap, 1)
+
+        self._total_lbl = QLabel("—")
+        self._total_lbl.setObjectName("pageSub")
+        outer.addWidget(self._total_lbl)
+
+    def _refresh(self) -> None:
+        # 清空
+        while self._grid.count():
+            item = self._grid.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        session = AppContext.session
+        if session is None:
+            self._total_lbl.setText("未加载会话")
+            return
+        prizes = session.prizes
+        for i, p in enumerate(prizes):
+            self._grid.addWidget(self._prize_card(p), i // 3, i % 3)
+
+        total = sum(p.total_quantity for p in prizes)
+        drawn = total - sum(p.remaining_quantity for p in prizes)
+        self._total_lbl.setText(
+            f"合计 · {len(prizes)} 个奖项 · {total} 份 · 已抽 {drawn} 份"
+        )
+
+    def _prize_card(self, prize: Prize) -> QFrame:
+        card = QFrame()
+        card.setObjectName("statCard")
+        card.setMinimumHeight(150)
+        cl = QVBoxLayout(card)
+        cl.setContentsMargins(18, 16, 18, 16)
+        cl.setSpacing(6)
+
+        top = QHBoxLayout()
+        top.setSpacing(0)
+        cat_lbl = QLabel(prize.category)
+        cat_lbl.setStyleSheet("font-size: 10px; letter-spacing: 2px; font-weight: 600;")
+        top.addWidget(cat_lbl)
+        top.addStretch(1)
+        cl.addLayout(top)
+
+        name = QLabel(prize.name)
+        name.setObjectName("statValue")
+        name.setStyleSheet("font-size: 18px;")
+        cl.addWidget(name)
+
+        if prize.description:
+            desc = QLabel(prize.description)
+            desc.setObjectName("pageSub")
+            desc.setWordWrap(True)
+            cl.addWidget(desc)
+
+        q = QLabel(f"剩 {prize.remaining_quantity} / {prize.total_quantity}")
+        q.setObjectName("pageSub")
+        cl.addWidget(q)
+
+        cl.addStretch(1)
+
+        progress = QProgressBar()
+        progress.setObjectName("prizeProgress")
+        progress.setRange(0, 100)
+        pct = ((prize.total_quantity - prize.remaining_quantity) / prize.total_quantity * 100) \
+            if prize.total_quantity > 0 else 0
+        progress.setValue(int(pct))
+        progress.setTextVisible(False)
+        progress.setFixedHeight(4)
+        cl.addWidget(progress)
+
+        # 按钮行
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(6)
+        b_edit = QPushButton("编辑")
+        b_edit.clicked.connect(lambda _c=False, p=prize: self._on_edit(p))
+        b_del = QPushButton("删除")
+        b_del.clicked.connect(lambda _c=False, p=prize: self._on_delete(p))
+        btn_row.addStretch(1)
+        btn_row.addWidget(b_edit)
+        btn_row.addWidget(b_del)
+        cl.addLayout(btn_row)
+
+        return card
+
+    # ---------------- 交互 ----------------
+
+    def _on_add(self) -> None:
+        name, ok = QInputDialog.getText(self, "新增奖项", "奖项名称：")
+        if not ok or not name.strip():
+            return
+        qty, ok = QInputDialog.getInt(self, "新增奖项", "数量：", min=1, value=1)
+        if not ok:
+            return
+        prize = Prize(
+            name=name.strip(),
+            total_quantity=qty,
+            remaining_quantity=qty,
+        )
+        session = AppContext.session
+        session.prizes.append(prize)
+        AppContext.save_session()
+        self._refresh()
+
+    def _on_edit(self, prize: Prize) -> None:
+        new_name, ok = QInputDialog.getText(self, "编辑奖项", "名称：", text=prize.name)
+        if not ok or not new_name.strip():
+            return
+        new_qty, ok = QInputDialog.getInt(
+            self, "编辑奖项", f"总数量（原 {prize.total_quantity}）：",
+            min=1, value=prize.total_quantity,
+        )
+        if not ok:
+            return
+        consumed = prize.total_quantity - prize.remaining_quantity
+        prize.name = new_name.strip()
+        prize.total_quantity = new_qty
+        prize.remaining_quantity = max(0, new_qty - consumed)
+        AppContext.save_session()
+        self._refresh()
+
+    def _on_delete(self, prize: Prize) -> None:
+        ans = QMessageBox.question(
+            self, "删除奖项",
+            f"确认删除奖项「{prize.name}」？",
+        )
+        if ans == QMessageBox.StandardButton.Yes:
+            session = AppContext.session
+            session.prizes = [p for p in session.prizes if p.id != prize.id]
+            AppContext.save_session()
+            self._refresh()
+
+    def _on_reset(self) -> None:
+        ans = QMessageBox.question(
+            self, "重置库存",
+            "确认重置所有奖品的库存到初始状态？",
+        )
+        if ans != QMessageBox.StandardButton.Yes:
+            return
+        session = AppContext.session
+        for p in session.prizes:
+            p.reset()
+        # 也清空本会话的所有抽奖结果
+        session.results.clear()
+        # 恢复参与者状态
+        for p in session.participants:
+            p.status = "active"
+        AppContext.save_session()
+        self._refresh()
+
+    def _on_import(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "导入奖品",
+            str(Path("data").resolve()),
+            "CSV / Excel (*.csv *.xlsx);;所有 (*)",
+        )
+        if not path:
+            return
+        try:
+            from app.services import import_any
+            # 奖品 import 需要区分，但用 import_any 也能拿到名字
+            items = import_any(path)
+            session = AppContext.session
+            added = 0
+            for p in items:
+                # 把导入的每个人名映射为一个普通奖项（1 份）
+                session.prizes.append(Prize(
+                    name=p.name,
+                    total_quantity=1,
+                    remaining_quantity=1,
+                ))
+                added += 1
+            AppContext.save_session()
+            self._refresh()
+            QMessageBox.information(self, "导入", f"新增 {added} 个奖项（每人 1 份）")
+        except Exception as e:
+            QMessageBox.critical(self, "导入失败", str(e))
+
+    def _on_export(self) -> None:
+        session = AppContext.session
+        if not session.prizes:
+            QMessageBox.information(self, "提示", "无奖项可导出")
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self, "导出奖品",
+            str(Path("data/prizes_export.csv").resolve()),
+            "CSV (*.csv)",
+        )
+        if not path:
+            return
+        try:
+            import csv
+            with open(path, "w", encoding="utf-8-sig", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(["奖项名称", "类别", "总数量", "剩余", "价值"])
+                for p in session.prizes:
+                    w.writerow([p.name, p.category, p.total_quantity,
+                                p.remaining_quantity, p.value or ""])
+            QMessageBox.information(self, "导出", f"已保存到 {path}")
+        except Exception as e:
+            QMessageBox.critical(self, "导出失败", str(e))

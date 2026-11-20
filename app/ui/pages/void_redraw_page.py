@@ -1,0 +1,178 @@
+"""作废 / 补抽管理页面。
+
+展示当前活动的所有中奖记录，支持：
+- 作废某条记录（恢复库存 + 参与者状态）
+- 补抽：作废 + 自动再抽一名
+"""
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from app.context import AppContext
+from app.core import LotteryEngine
+from app.core.engine import EngineError
+
+
+class VoidRedrawPage(QWidget):
+    """作废 / 补抽管理。"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._build_ui()
+        self._refresh()
+
+    def _build_ui(self) -> None:
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setSpacing(16)
+
+        head = QHBoxLayout()
+        title = QLabel("🔄 作废与补抽")
+        title.setObjectName("pageTitle")
+        head.addWidget(title)
+        head.addStretch(1)
+        btn_refresh = QPushButton("刷新")
+        btn_refresh.clicked.connect(self._refresh)
+        head.addWidget(btn_refresh)
+        outer.addLayout(head)
+
+        hint = QLabel(
+            "「作废」将恢复奖品库存与参与者抽奖资格；"
+            "「补抽」先作废该记录，然后用同一奖项再抽一名。"
+        )
+        hint.setObjectName("pageSub")
+        hint.setWordWrap(True)
+        outer.addWidget(hint)
+
+        # 操作行
+        action_row = QHBoxLayout()
+        action_row.addWidget(QLabel("原因（可选）："))
+        self._reason_edit = QLineEdit()
+        self._reason_edit.setPlaceholderText("例：填写错误 / 重复中奖 / 主动弃权")
+        action_row.addWidget(self._reason_edit, 1)
+        outer.addLayout(action_row)
+
+        # 表格
+        self._table = QTableWidget(0, 7)
+        self._table.setHorizontalHeaderLabels(
+            ["#", "时间", "中奖者", "奖品", "状态", "作废", "补抽"]
+        )
+        self._table.horizontalHeader().setSectionResizeMode(
+            1, QHeaderView.ResizeMode.Stretch
+        )
+        self._table.horizontalHeader().setSectionResizeMode(
+            2, QHeaderView.ResizeMode.Stretch
+        )
+        self._table.horizontalHeader().setSectionResizeMode(
+            3, QHeaderView.ResizeMode.Stretch
+        )
+        self._table.horizontalHeader().setSectionResizeMode(
+            0, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self._table.horizontalHeader().setSectionResizeMode(
+            4, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self._table.verticalHeader().setVisible(False)
+        self._table.setSelectionBehavior(self._table.SelectionBehavior.SelectRows)
+        self._table.setEditTriggers(self._table.EditTrigger.NoEditTriggers)
+        outer.addWidget(self._table, 1)
+
+        self._foot = QLabel("—")
+        self._foot.setObjectName("pageSub")
+        outer.addWidget(self._foot)
+
+    # ---------------- Logic ----------------
+
+    def _refresh(self) -> None:
+        session = AppContext.session
+        if session is None:
+            self._table.setRowCount(0)
+            self._foot.setText("未加载会话")
+            return
+
+        results = list(session.results)
+        table = self._table
+        table.setRowCount(len(results))
+
+        for i, r in enumerate(results):
+            table.setItem(i, 0, QTableWidgetItem(str(i + 1)))
+            dt_str = r.draw_time.strftime("%Y-%m-%d %H:%M:%S")
+            table.setItem(i, 1, QTableWidgetItem(dt_str))
+            table.setItem(i, 2, QTableWidgetItem(r.participant.name))
+            table.setItem(i, 3, QTableWidgetItem(r.prize.name))
+
+            status = f"已作废 ({r.void_reason})" if r.is_voided else "有效"
+            table.setItem(i, 4, QTableWidgetItem(status))
+
+            # 作废按钮
+            btn_void = QPushButton("作废")
+            btn_void.setEnabled(not r.is_voided)
+            btn_void.clicked.connect(lambda _c=False, rid=r.id: self._on_void(rid))
+            table.setCellWidget(i, 5, btn_void)
+
+            # 补抽按钮
+            btn_redraw = QPushButton("🔄 补抽")
+            btn_redraw.setEnabled(not r.is_voided)
+            btn_redraw.clicked.connect(lambda _c=False, rid=r.id: self._on_redraw(rid))
+            table.setCellWidget(i, 6, btn_redraw)
+
+        valid = sum(1 for r in results if not r.is_voided)
+        voided = sum(1 for r in results if r.is_voided)
+        self._foot.setText(f"共 {len(results)} 条记录 · 有效 {valid} · 已作废 {voided}")
+
+    def _on_void(self, result_id: str) -> None:
+        reason = self._reason_edit.text().strip()
+        if not reason:
+            reason = "手动作废"
+        try:
+            engine = LotteryEngine(AppContext.session)
+            engine.void_result(result_id, reason)
+            AppContext.save_session()
+            self._refresh()
+            QMessageBox.information(self, "作废完成", "已作废该记录，库存和参与者状态已恢复")
+        except EngineError as e:
+            QMessageBox.critical(self, "作废失败", str(e))
+
+    def _on_redraw(self, result_id: str) -> None:
+        reason = self._reason_edit.text().strip()
+        if not reason:
+            reason = "补抽"
+        session = AppContext.session
+        original = next((r for r in session.results if r.id == result_id), None)
+        if original is None:
+            return
+
+        prize_name = original.prize.name
+
+        ans = QMessageBox.question(
+            self, "确认补抽",
+            f"将作废「{original.participant.name} 获得 {prize_name}」的记录，"
+            f"然后用「{prize_name}」再抽一名。\n确认继续？"
+        )
+        if ans != QMessageBox.StandardButton.Yes:
+            return
+
+        try:
+            engine = LotteryEngine(session)
+            new_result = engine.redraw(result_id, reason)
+            AppContext.save_session()
+            self._refresh()
+            QMessageBox.information(
+                self, "补抽完成",
+                f"作废原记录，新中奖者：{new_result.participant.name}"
+            )
+        except EngineError as e:
+            QMessageBox.critical(self, "补抽失败", str(e))

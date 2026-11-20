@@ -1,10 +1,17 @@
-# 🎯 心飞抽奖 - 依赖说明
-# 本系统使用Python标准库，无需额外安装依赖包
+# 心飞抽奖 运行依赖
+# 安装：pip install -r requirements.txt
 
-# 系统要求：
-# - Python 3.6+
-# - tkinter (Python标准GUI库)
-# - 无需其他外部依赖
+# 界面
+PySide6>=6.11
 
-# 运行说明：
-# python main.py
+# 数据模型与校验
+pydantic>=2.13
+
+# Excel 名单与结果导入导出
+openpyxl>=3.1
+
+# 音效（可选，未安装时自动禁用，不影响抽奖主流程）
+pygame>=2.6
+
+# 开发与测试，打包分发时可忽略
+pytest>=9.1

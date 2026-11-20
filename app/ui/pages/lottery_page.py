@@ -1,0 +1,499 @@
+"""抽奖中心页面。
+
+接通：
+- AppContext（参与者 / 奖品 / session）
+- StageWindow（全屏大屏）
+- LotteryEngine（抽奖算法）
+"""
+from __future__ import annotations
+
+from typing import Optional
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
+
+from app.context import AppContext
+from app.core import (
+    LotteryEngine,
+    LotteryMode,
+    LotterySession,
+    ParticipantStatus,
+    Prize,
+)
+from app.ui.stage_window import StageWindow
+
+
+class LotteryPage(QWidget):
+    """抽奖中心。"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._stage: Optional[StageWindow] = None
+        self._build_ui()
+        self._refresh()
+
+    # ---------------- UI 构建 ----------------
+
+    def _build_ui(self) -> None:
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setSpacing(20)
+
+        outer.addLayout(self._build_header())
+        outer.addLayout(self._build_stats())
+        outer.addWidget(self._build_launch_box())
+
+        # 参数 / 动效 / 奖项
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        body = QWidget()
+        body_layout = QVBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(16)
+        body_layout.addWidget(self._build_params_panel())
+        body_layout.addWidget(self._build_effects_panel())
+        body_layout.addWidget(self._build_prizes_panel())
+        body_layout.addStretch(1)
+        scroll.setWidget(body)
+        outer.addWidget(scroll, 1)
+
+    def _build_header(self) -> QHBoxLayout:
+        h = QHBoxLayout()
+        title = QLabel("🎯 抽奖中心")
+        title.setObjectName("pageTitle")
+        sub = QLabel("配置本轮抽奖参数，然后启动全屏大屏")
+        sub.setObjectName("pageSub")
+
+        title_wrap = QVBoxLayout()
+        title_wrap.setSpacing(4)
+        title_wrap.addWidget(title)
+        title_wrap.addWidget(sub)
+        h.addLayout(title_wrap)
+        h.addStretch(1)
+
+        btn_refresh = QPushButton("刷新数据")
+        btn_refresh.clicked.connect(self._refresh)
+        h.addWidget(btn_refresh)
+
+        btn_save = QPushButton("保存配置")
+        btn_save.setObjectName("btnPrimary")
+        btn_save.clicked.connect(self._on_save)
+        h.addWidget(btn_save)
+        return h
+
+    def _build_stats(self) -> QGridLayout:
+        self._stat_total = self._stat_card("参与者")
+        self._stat_prizes = self._stat_card("奖品")
+        self._stat_drawn = self._stat_card("已抽出")
+        self._stat_next = self._stat_card("下一奖项")
+
+        grid = QGridLayout()
+        grid.setSpacing(14)
+        for i, c in enumerate(
+            [self._stat_total, self._stat_prizes, self._stat_drawn, self._stat_next]
+        ):
+            grid.addWidget(c["frame"], 0, i)
+        return grid
+
+    def _stat_card(self, label: str) -> dict:
+        frame = QFrame()
+        frame.setObjectName("statCard")
+        frame.setMinimumHeight(108)
+        frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        cl = QVBoxLayout(frame)
+        cl.setContentsMargins(18, 16, 18, 16)
+        cl.setSpacing(4)
+
+        lbl = QLabel(label)
+        lbl.setObjectName("statLabel")
+        cl.addWidget(lbl)
+
+        val = QLabel("—")
+        val.setObjectName("statValue")
+        cl.addWidget(val)
+
+        trend = QLabel("")
+        trend.setObjectName("statTrend")
+        cl.addWidget(trend)
+
+        return {"frame": frame, "value": val, "trend": trend}
+
+    def _build_launch_box(self) -> QFrame:
+        box = QFrame()
+        box.setObjectName("panel")
+        box.setMinimumHeight(96)
+        h = QHBoxLayout(box)
+        h.setContentsMargins(24, 18, 24, 18)
+
+        left = QVBoxLayout()
+        left.setSpacing(4)
+        title = QLabel("准备就绪")
+        title.setStyleSheet("font-size: 22px; font-weight: 700;")
+        left.addWidget(title)
+        self._launch_sub = QLabel("加载中...")
+        self._launch_sub.setObjectName("pageSub")
+        left.addWidget(self._launch_sub)
+        h.addLayout(left)
+        h.addStretch(1)
+
+        btn_list = QPushButton("预览名单")
+        btn_list.clicked.connect(self._preview_names)
+        h.addWidget(btn_list)
+        btn_launch = QPushButton("▶ 启动全屏大屏")
+        btn_launch.setObjectName("btnLaunch")
+        btn_launch.clicked.connect(self._launch_stage)
+        h.addWidget(btn_launch)
+        return box
+
+    def _build_params_panel(self) -> QFrame:
+        panel, layout = self._panel("本轮参数")
+
+        # 奖项下拉
+        self._prize_combo = QComboBox()
+        self._prize_combo.currentIndexChanged.connect(self._on_prize_changed)
+
+        # 中奖人数
+        self._winners_spin = QSpinBox()
+        self._winners_spin.setRange(1, 50)
+        self._winners_spin.setValue(1)
+        self._winners_spin.valueChanged.connect(self._on_prize_changed)
+
+        # 抽奖模式
+        self._mode_combo = QComboBox()
+        for label, val in [
+            ("随机", LotteryMode.RANDOM),
+            ("权重", LotteryMode.WEIGHTED),
+            ("顺序", LotteryMode.SEQUENTIAL),
+        ]:
+            self._mode_combo.addItem(label, val)
+        self._mode_combo.currentIndexChanged.connect(self._on_mode_changed)
+
+        # 是否可重复中奖
+        self._repeat_chk = QCheckBox("允许重复中奖")
+        self._repeat_chk.toggled.connect(self._on_repeat_changed)
+
+        # 部门筛选
+        self._dept_combo = QComboBox()
+        self._dept_combo.addItem("全部部门", None)
+
+        grid = QGridLayout()
+        grid.setSpacing(20)
+        grid.addLayout(self._labeled("选择奖项", self._prize_combo), 0, 0)
+        grid.addLayout(self._labeled("本轮中奖人数", self._winners_spin), 0, 1)
+        grid.addLayout(self._labeled("抽奖模式", self._mode_combo), 1, 0)
+        grid.addLayout(self._labeled("是否可重复中奖", self._repeat_chk), 1, 1)
+        grid.addLayout(self._labeled("部门筛选", self._dept_combo), 2, 0)
+        layout.addLayout(grid)
+        return panel
+
+    def _build_effects_panel(self) -> QFrame:
+        panel, layout = self._panel("大屏动效")
+
+        effects = [
+            ("大字号滚动", "3-2-1 倒数减速定格", "scroll"),
+            ("九宫格翻牌", "头像阵列齐翻", "grid"),
+            ("老虎机", "3 列滚轮对齐", "slot"),
+        ]
+        self._effect_btns = []
+        h = QHBoxLayout()
+        h.setSpacing(12)
+        for name, hint, key in effects:
+            card = QFrame()
+            card.setObjectName("statCard")
+            card.setMinimumHeight(108)
+            card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(14, 12, 14, 12)
+            cl.setSpacing(2)
+            n = QLabel(name)
+            n.setObjectName("statValue")
+            n.setStyleSheet("font-size: 16px;")
+            cl.addWidget(n)
+            p = QLabel(hint)
+            p.setObjectName("pageSub")
+            cl.addWidget(p)
+            # 鼠标点击切换效果
+            card.mousePressEvent = lambda e, k=key, c=card: self._select_effect(k, c)
+            self._effect_btns.append((key, card))
+            h.addWidget(card)
+        layout.addLayout(h)
+        self._current_effect = "scroll"
+        self._select_effect("scroll", self._effect_btns[0][1])
+        return panel
+
+    def _build_prizes_panel(self) -> QFrame:
+        panel, layout = self._panel("本场奖项")
+
+        self._prizes_grid = QGridLayout()
+        self._prizes_grid.setSpacing(12)
+        layout.addLayout(self._prizes_grid)
+        return panel
+
+    # ---------------- helpers ----------------
+
+    def _panel(self, title: str):
+        panel = QFrame()
+        panel.setObjectName("panel")
+        outer = QVBoxLayout(panel)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        head = QFrame()
+        head.setObjectName("panel")
+        hl = QHBoxLayout(head)
+        hl.setContentsMargins(24, 18, 24, 4)
+        t = QLabel(title)
+        t.setObjectName("panelTitle")
+        hl.addWidget(t)
+        hl.addStretch(1)
+        outer.addWidget(head)
+
+        body = QFrame()
+        body.setObjectName("panel")
+        bl = QVBoxLayout(body)
+        bl.setContentsMargins(24, 4, 24, 24)
+        bl.setSpacing(14)
+        outer.addWidget(body)
+
+        return panel, bl
+
+    def _labeled(self, label: str, control: QWidget) -> QVBoxLayout:
+        wrap = QVBoxLayout()
+        wrap.setSpacing(6)
+        lbl = QLabel(label)
+        lbl.setStyleSheet(
+            "font-size: 10px; letter-spacing: 2px; "
+            "color: rgba(255,255,255,0.5); font-weight: 600;"
+        )
+        wrap.addWidget(lbl)
+        wrap.addWidget(control)
+        return wrap
+
+    def _select_effect(self, key: str, card: QFrame) -> None:
+        self._current_effect = key
+        for k, c in self._effect_btns:
+            if k == key:
+                c.setStyleSheet("border-color: #ffd700; background: rgba(212, 36, 36, 0.1);")
+            else:
+                c.setStyleSheet("")
+
+    # ---------------- 数据刷新 ----------------
+
+    def _refresh(self) -> None:
+        try:
+            AppContext.init()
+            session = AppContext.load_default_session()
+        except Exception as e:
+            QMessageBox.warning(self, "加载失败", str(e))
+            return
+
+        # 统计
+        stats = session.statistics()
+        self._stat_total["value"].setText(f"{stats['total_participants']}")
+        self._stat_total["trend"].setText(f"活跃 {stats['eligible_participants']}")
+
+        prize_count = len(session.prizes)
+        remaining = sum(p.remaining_quantity for p in session.prizes)
+        self._stat_prizes["value"].setText(f"{prize_count}")
+        self._stat_prizes["trend"].setText(f"剩 {remaining} 份")
+
+        drawn = stats["drawn_count"]
+        self._stat_drawn["value"].setText(f"{drawn}")
+        self._stat_drawn["trend"].setText(
+            f"{stats['completion_rate'] * 100:.1f}%" if prize_count > 0 else "—"
+        )
+
+        # 下一奖项 = 第一个还有库存的奖品
+        next_prize = next((p for p in session.prizes if p.is_available), None)
+        if next_prize:
+            self._stat_next["value"].setText(next_prize.category)
+            self._stat_next["trend"].setText(f"剩 {next_prize.remaining_quantity} 名")
+            self._launch_sub.setText(
+                f"下一奖项 · {next_prize.name} · 剩 {next_prize.remaining_quantity} 名"
+            )
+        else:
+            self._stat_next["value"].setText("—")
+            self._stat_next["trend"].setText("全部抽完")
+            self._launch_sub.setText("所有奖品已抽完")
+
+        # 奖品下拉
+        prev_id = self._prize_combo.currentData() if self._prize_combo.count() else None
+        self._prize_combo.blockSignals(True)
+        self._prize_combo.clear()
+        for p in session.prizes:
+            label = f"{p.name} · 剩 {p.remaining_quantity}"
+            self._prize_combo.addItem(label, p.id)
+        # 恢复选中
+        if prev_id:
+            for i in range(self._prize_combo.count()):
+                if self._prize_combo.itemData(i) == prev_id:
+                    self._prize_combo.setCurrentIndex(i)
+                    break
+        else:
+            # 默认选第一个 available
+            for i, p in enumerate(session.prizes):
+                if p.is_available:
+                    self._prize_combo.setCurrentIndex(i)
+                    break
+        self._prize_combo.blockSignals(False)
+
+        # 模式
+        try:
+            idx = [m for m in LotteryMode].index(LotteryMode(session.mode))
+            self._mode_combo.blockSignals(True)
+            self._mode_combo.setCurrentIndex(idx)
+            self._mode_combo.blockSignals(False)
+        except ValueError:
+            pass
+
+        self._repeat_chk.blockSignals(True)
+        self._repeat_chk.setChecked(session.allow_repeat_winners)
+        self._repeat_chk.blockSignals(False)
+
+        # 部门列表
+        depts = sorted(set(
+            p.department for p in session.participants
+            if p.department and p.department.strip()
+        ))
+        self._dept_combo.blockSignals(True)
+        self._dept_combo.clear()
+        self._dept_combo.addItem("全部部门", None)
+        for d in depts:
+            self._dept_combo.addItem(d, d)
+        self._dept_combo.blockSignals(False)
+
+        # 奖项网格
+        self._render_prizes_grid(session.prizes, drawn)
+
+    def _render_prizes_grid(self, prizes, drawn_total: int) -> None:
+        # 清空旧 grid
+        while self._prizes_grid.count():
+            item = self._prizes_grid.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        for i, p in enumerate(prizes):
+            card = QFrame()
+            card.setObjectName("statCard")
+            card.setMinimumHeight(110)
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(16, 12, 16, 12)
+            cl.setSpacing(4)
+
+            t = QLabel(p.category)
+            t.setStyleSheet("font-size: 10px; letter-spacing: 2px; font-weight: 600;")
+            cl.addWidget(t)
+
+            n = QLabel(p.name)
+            n.setObjectName("statValue")
+            n.setStyleSheet("font-size: 16px;")
+            cl.addWidget(n)
+
+            pct = ((p.total_quantity - p.remaining_quantity) / p.total_quantity * 100) \
+                if p.total_quantity > 0 else 0
+            q = QLabel(f"剩 {p.remaining_quantity} / {p.total_quantity} · {pct:.0f}%")
+            q.setObjectName("pageSub")
+            cl.addWidget(q)
+
+            self._prizes_grid.addWidget(card, i // 3, i % 3)
+
+    # ---------------- 交互 ----------------
+
+    def _on_prize_changed(self, _idx: int = None) -> None:
+        # 同步到 session
+        session = AppContext.session
+        if session is None:
+            return
+        prize_id = self._prize_combo.currentData()
+        if prize_id:
+            for p in session.prizes:
+                if p.id == prize_id:
+                    self._winners_spin.setMaximum(p.remaining_quantity)
+                    break
+
+    def _on_mode_changed(self, _idx: int) -> None:
+        session = AppContext.session
+        if session is None:
+            return
+        session.mode = self._mode_combo.currentData().value
+
+    def _on_repeat_changed(self, checked: bool) -> None:
+        session = AppContext.session
+        if session is None:
+            return
+        session.allow_repeat_winners = checked
+
+    def _on_save(self) -> None:
+        try:
+            AppContext.save_session()
+            QMessageBox.information(self, "保存", "配置已保存到 data/")
+        except Exception as e:
+            QMessageBox.critical(self, "保存失败", str(e))
+
+    def _preview_names(self) -> None:
+        session = AppContext.session
+        if not session:
+            return
+        names = "\n".join(p.name for p in session.eligible_participants()[:50])
+        QMessageBox.information(
+            self, "预览名单（前 50 名）",
+            f"共 {len(session.eligible_participants())} 名活跃参与者\n\n{names}..."
+        )
+
+    def _launch_stage(self) -> None:
+        session = AppContext.session
+        if session is None:
+            QMessageBox.warning(self, "提示", "未加载数据，请先刷新")
+            return
+        prize_id = self._prize_combo.currentData()
+        if not prize_id:
+            QMessageBox.warning(self, "提示", "请先添加奖品")
+            return
+        prize = next((p for p in session.prizes if p.id == prize_id), None)
+        if prize is None or not prize.is_available:
+            QMessageBox.warning(self, "提示", "所选奖品已抽完，请选择其他奖项")
+            return
+        if not session.eligible_participants():
+            QMessageBox.warning(self, "提示", "没有可参与抽奖的活跃人员")
+            return
+
+        if self._stage is None:
+            self._stage = StageWindow()
+        # 读取隐私模式设置
+        settings = AppContext.json_repo.load_settings()
+        cover_cfg = settings.get("cover", {})
+        privacy_mode = cover_cfg.get("privacy_mode", False)
+        # 部门筛选
+        dept = self._dept_combo.currentData()
+        # 同步参数
+        winners = self._winners_spin.value()
+        self._stage.set_event("XX 公司 2026 年度盛典")
+        self._stage.set_session(session, prize, winners, privacy_mode=privacy_mode, department=dept)
+        self._stage.draw_finished.connect(self._on_stage_finished)
+
+        # 全屏
+        self._stage.enter_fullscreen()
+        self._stage.start_draw()
+
+    def _on_stage_finished(self, results: list) -> None:
+        """大屏抽奖结束回调。"""
+        # 自动保存
+        try:
+            AppContext.save_session()
+        except Exception:
+            pass
+        self._refresh()

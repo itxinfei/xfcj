@@ -1,0 +1,93 @@
+"""3-2-1 倒计时 widget。
+
+全屏覆盖显示数字 + 缩放动画。
+完成后发射 finished() 信号。
+"""
+from __future__ import annotations
+
+from PySide6.QtCore import (
+    QPoint,
+    QPropertyAnimation,
+    QRect,
+    QEasingCurve,
+    Qt,
+    QTimer,
+    Signal,
+)
+from PySide6.QtGui import QColor, QFont, QPainter
+from PySide6.QtWidgets import QWidget
+
+
+class CountdownWidget(QWidget):
+    """全屏倒计时，显示 3-2-1-0。"""
+
+    finished = Signal()
+
+    def __init__(self, parent: QWidget | None = None, seconds: int = 3) -> None:
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        self._seconds = seconds
+        self._current = seconds
+        self._opacity = 0.0
+        self._scale = 0.5
+
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self._anim_timer = QTimer(self)
+        self._anim_timer.timeout.connect(self._update_anim)
+        self._anim_timer.start(16)  # 60fps
+
+    def start(self) -> None:
+        self._current = self._seconds
+        self._opacity = 1.0
+        self._scale = 0.5
+        self._timer.start(1000)
+        self.show()
+        self.raise_()
+
+    def stop(self) -> None:
+        self._timer.stop()
+        self.hide()
+
+    def _tick(self) -> None:
+        self._current -= 1
+        if self._current < 0:
+            self._timer.stop()
+            self.finished.emit()
+            self.hide()
+            return
+        # 重置动画：弹大再缩回
+        self._scale = 2.0
+        self._opacity = 1.0
+
+    def _update_anim(self) -> None:
+        # 平滑动画
+        self._scale = max(0.9, self._scale - 0.05)
+        self._opacity = min(1.0, self._opacity + 0.05)
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        if self._current < 0:
+            return
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setOpacity(self._opacity)
+
+        text = "GO!" if self._current == 0 else str(self._current)
+        # 颜色：最后一秒为红
+        color = QColor("#ff6b6b") if self._current <= 1 else QColor("#ffd700")
+
+        # 居中绘制
+        w, h = self.width(), self.height()
+        font = QFont("Microsoft YaHei UI", int(min(w, h) * 0.4))
+        font.setBold(True)
+        p.setFont(font)
+        p.setPen(color)
+
+        # 缩放
+        p.translate(w / 2, h / 2)
+        p.scale(self._scale, self._scale)
+        p.translate(-w / 2, -h / 2)
+
+        p.drawText(QRect(0, 0, w, h), Qt.AlignmentFlag.AlignCenter, text)
