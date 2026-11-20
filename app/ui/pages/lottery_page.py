@@ -442,7 +442,10 @@ class LotteryPage(QWidget):
         session = AppContext.session
         if session is None:
             return
-        session.mode = self._mode_combo.currentData().value
+        # 下拉里存的是 LotteryMode，但 PySide 取回来会被拆成 str，
+        # 直接 .value 会在「随机」以外的选项上报 AttributeError。
+        data = self._mode_combo.currentData()
+        session.mode = getattr(data, "value", data)
 
     def _on_repeat_changed(self, checked: bool) -> None:
         session = AppContext.session
@@ -451,9 +454,23 @@ class LotteryPage(QWidget):
         session.allow_repeat_winners = checked
 
     def _on_save(self) -> None:
+        """保存本轮配置。
+
+        名单和奖项写进会话库；「本轮中奖人数」「抽奖模式」「允许重复中奖」
+        同时回写到设置，否则关掉程序再打开，页面上刚调好的参数就没了。
+        """
         try:
             AppContext.save_session()
-            QMessageBox.information(self, "保存", "配置已保存到 data/")
+            settings = getattr(AppContext, "settings", None)
+            if settings is not None:
+                settings.draw.batch_count = int(self._winners_spin.value())
+                mode_data = self._mode_combo.currentData()
+                if mode_data is not None:
+                    settings.draw.mode = getattr(mode_data, "value", str(mode_data))
+                repo = getattr(AppContext, "json_repo", None)
+                if repo is not None:
+                    settings.save(repo)
+            QMessageBox.information(self, "保存", "配置已保存")
         except Exception as e:
             QMessageBox.critical(self, "保存失败", str(e))
 

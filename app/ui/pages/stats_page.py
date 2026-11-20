@@ -134,8 +134,10 @@ class StatsPage(QWidget):
         # 清除旧 summary
         while self._summary_layout.count():
             item = self._summary_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            w = item.widget()
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
 
         cards = [
             ("参与者总数", str(stats["total_participants"]), f"活跃 {stats['eligible_participants']}"),
@@ -184,8 +186,12 @@ class StatsPage(QWidget):
         # 奖项进度 — 进度条
         while self._prize_inner.count():
             item = self._prize_inner.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            w = item.widget()
+            if w is not None:
+                # 先摘父级再 deleteLater：否则旧占位会跟着新内容一起被找到，
+                # 刷新后短时间内能看到「暂无奖项数据」和真实条目并排。
+                w.setParent(None)
+                w.deleteLater()
 
         for prize in session.prizes:
             name_lbl = QLabel(prize.name)

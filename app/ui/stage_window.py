@@ -432,7 +432,7 @@ class StageWindow(QWidget):
     def start_draw(self) -> None:
         """开始本轮抽奖。"""
         if not self._engine or not self._candidate_names:
-            self._status_lbl.setText("⚠️ 未配置抽奖参数")
+            self._status_lbl.setText("未配置抽奖参数")
             return
         self._status_lbl.setText("抽奖中...")
         self._audio.play("start")
@@ -454,7 +454,7 @@ class StageWindow(QWidget):
         try:
             result = self._engine.draw_one(self._current_prize_id)
         except EngineError as e:
-            self._status_lbl.setText(f"❌ {e}")
+            self._status_lbl.setText(f"抽奖失败：{e}")
             return
 
         self._pending_results.append(result)
@@ -512,7 +512,7 @@ class StageWindow(QWidget):
         winner_names = [display_names[
             next((i for i, n in enumerate(self._candidate_names) if n == r.participant.name), 0)
         ] for r in self._pending_results]
-        self._status_lbl.setText(f"✅ 本轮完成 · 中奖 {len(self._pending_results)} 人")
+        self._status_lbl.setText(f"本轮完成 · 中奖 {len(self._pending_results)} 人")
         # 显示中奖庆祝动画
         self._winner_reveal.show_winners(winner_names)
 
@@ -539,7 +539,7 @@ class StageWindow(QWidget):
 
     def _toggle_mute(self, checked: bool) -> None:
         self._audio.muted = checked
-        self._btn_mute.setText("🔇" if checked else "🔊")
+        self._btn_mute.setText("静音" if checked else "声音")
 
     # ---------------- 轮次导航 ----------------
 

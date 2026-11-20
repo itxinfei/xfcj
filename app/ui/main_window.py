@@ -1,6 +1,7 @@
 """主窗口：顶栏 + 侧栏 + 内容区 + 状态栏。"""
 from __future__ import annotations
 
+import logging
 from typing import Dict, Optional
 
 from PySide6.QtCore import Qt, Signal
@@ -304,8 +305,18 @@ class MainWindow(QMainWindow):
                 btn.setChecked(True)
                 break
         # 切换页面
-        self._stack.setCurrentWidget(self._pages[page_id])
+        page = self._pages[page_id]
+        self._stack.setCurrentWidget(page)
         self.setWindowTitle(f"{PAGE_LABELS.get(page_id, '')} · 心飞抽奖")
+
+        # 进页即刷新：别的页面改了数据（导入名单、作废重抽、重置库存）后，
+        # 切回来必须看到最新内容，而不是切过去前那一眼的旧表格。
+        refresher = getattr(page, "_refresh", None)
+        if callable(refresher):
+            try:
+                refresher()
+            except Exception:
+                logging.exception("刷新页面 %s 失败", page_id)
 
     def _on_theme_click(self, theme_id: str) -> None:
         from PySide6.QtWidgets import QApplication

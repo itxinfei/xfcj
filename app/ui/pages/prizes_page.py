@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.context import AppContext
-from app.core import Prize, PrizeCategory
+from app.core import ParticipantStatus, Prize, PrizeCategory
 
 
 class PrizesPage(QWidget):
@@ -209,7 +209,7 @@ class PrizesPage(QWidget):
         session.results.clear()
         # 恢复参与者状态
         for p in session.participants:
-            p.status = "active"
+            p.status = ParticipantStatus.ACTIVE
         AppContext.save_session()
         self._refresh()
 
