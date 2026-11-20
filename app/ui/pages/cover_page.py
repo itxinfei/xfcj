@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont, QPixmap
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -30,6 +30,71 @@ from app.ui.theme_manager import ThemeManager
 
 IMG_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".svg"}
 IMG_FILTER = "图片 (*.png *.jpg *.jpeg *.bmp *.webp *.svg);;所有 (*)"
+
+
+class PreviewFrame(QFrame):
+    """封面预览框。
+
+    背景图按框的尺寸重新栅格化再铺满。交给 QSS 的 background-image 只会
+    按图片自身像素画，SVG 或大图都只露中间一块还发糊，预览就跟大屏对不上。
+    """
+
+    RADIUS = 8
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._source = ""
+        self._pix: QPixmap | None = None
+        self.setObjectName("previewFrame")
+
+    def set_background(self, path: str) -> None:
+        path = path or ""
+        if path == self._source:
+            return
+        self._source = path
+        self._pix = None
+        self.update()
+
+    def background(self) -> str:
+        return self._source
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        # 尺寸变了图得重栅格化，不然放大就糊
+        self._pix = None
+        super().resizeEvent(event)
+
+    def _pixmap(self) -> QPixmap | None:
+        if self._pix is None and self._source:
+            from app.ui.vector import render_background
+
+            self._pix = render_background(
+                self._source, self.width(), self.height(), self.devicePixelRatioF()
+            )
+            if self._pix.isNull():
+                # 记成空图，免得每帧重读一遍坏文件
+                self._pix = QPixmap()
+        return self._pix
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        t = ThemeManager.tokens()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        box = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        path = QPainterPath()
+        path.addRoundedRect(box, self.RADIUS, self.RADIUS)
+        p.setClipPath(path)
+        p.fillPath(path, QColor(t["preview_b"]))
+        pix = self._pixmap()
+        if pix is not None and not pix.isNull():
+            p.drawPixmap(self.rect(), pix)
+            veil = QColor(t["preview_b"])
+            veil.setAlpha(56)
+            p.fillRect(self.rect(), veil)
+        p.setClipping(False)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QColor(t["line_strong"]))
+        p.drawPath(path)
+        p.end()
 
 
 class CoverPage(QWidget):
@@ -180,8 +245,7 @@ class CoverPage(QWidget):
         layout.addWidget(header)
 
         # ── 预览容器 ──
-        self._preview_frame = QFrame()
-        self._preview_frame.setObjectName("previewFrame")
+        self._preview_frame = PreviewFrame()
         self._preview_frame.setMinimumHeight(340)
         pl = QVBoxLayout(self._preview_frame)
         pl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -269,39 +333,19 @@ class CoverPage(QWidget):
         self._apply_bg_preview()
 
     def _apply_bg_preview(self) -> None:
-        """有背景图就把预览框换成图，没有就退回素面。
-
-        之前只切了 objectName，样式表里根本没有这条规则，
-        所以选了图也看不出变化 —— 等于这个功能是空转的。
-        """
+        """有背景图就铺进预览框，文字压白；没图回素面。"""
         text_labels = (
             self._preview_title,
             self._preview_sub,
             self._preview_countdown,
         )
-        if not self._cover_bg:
-            self._preview_frame.setObjectName("previewFrame")
-            self._preview_frame.setStyleSheet("")
-            for lbl in text_labels:
-                lbl.setStyleSheet("")
-        else:
-            from ..theme_manager import ThemeManager
-            t = ThemeManager.tokens()
-            url = Path(self._cover_bg).as_posix()
-            self._preview_frame.setObjectName("previewFrameImage")
-            self._preview_frame.setStyleSheet(
-                "QFrame#previewFrameImage {"
-                f" background-color: {t['preview_b']};"
-                f' background-image: url("{url}");'
-                " background-repeat: no-repeat;"
-                " background-position: center;"
-                f" border: 1px solid {t['line_strong']};"
-                " border-radius: 8px; }"
-            )
+        self._preview_frame.set_background(self._cover_bg or "")
+        if self._cover_bg:
             for lbl in text_labels:
                 lbl.setStyleSheet("background: transparent; color: #FFFFFF;")
-        self._preview_frame.style().unpolish(self._preview_frame)
-        self._preview_frame.style().polish(self._preview_frame)
+        else:
+            for lbl in text_labels:
+                lbl.setStyleSheet("")
 
     def _on_preview_changed(self, _text: str = "") -> None:
         title = self._event_name_edit.text().strip()
