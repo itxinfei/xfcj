@@ -116,6 +116,18 @@ pip install -r requirements.txt
 python -m app.main
 ```
 
+三种启动方式等价，都会打开 PySide6 桌面版：
+
+```bash
+python main.py        # 根目录入口
+python -m app         # 包入口
+python -m app.main    # 模块入口
+```
+
+Windows 上不想敲命令，直接双击根目录的 `run.cmd`。
+
+> 注意：依赖装在虚拟环境里。没激活 `.venv` 时用系统的 `python` 跑，会报 `No module named 'PySide6'`——不是程序坏了，是跑错了 Python。旧版 tkinter 单文件实现留在 `legacy/tkinter_main.py`，仅作历史参考，不要用它启动。
+
 Linux 上如果报 Qt 平台插件加载失败（`xcb` 相关），补两个系统库：Debian/Ubuntu 用 `apt install libxcb-cursor0 libxkbcommon-x11-0`。
 
 ## 五、开发与测试
