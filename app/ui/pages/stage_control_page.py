@@ -59,11 +59,26 @@ class StageControlPage(QWidget):
 
         cards = QGridLayout()
         cards.setSpacing(16)
-        cards.addWidget(self._build_status_card(), 0, 0)
-        cards.addWidget(self._build_shortcuts_card(), 0, 1)
-        cards.addWidget(self._build_switches_card(), 1, 0)
-        cards.addWidget(self._build_quick_launch_card(), 1, 1)
-        outer.addLayout(cards, 1)
+        cards.setColumnStretch(0, 1)
+        cards.setColumnStretch(1, 1)
+
+        card_status = self._build_status_card()
+        card_keys = self._build_shortcuts_card()
+        card_switch = self._build_switches_card()
+        card_launch = self._build_quick_launch_card()
+        # 卡片内容本来就只有三四行，跟着页面一起拉满会变成四个空盒子。
+        # 给个高度下限让它们有体量，剩下的空间留在下方，不再撑着变形。
+        for c in (card_status, card_keys, card_switch, card_launch):
+            c.setMinimumHeight(176)
+
+        cards.addWidget(card_status, 0, 0)
+        cards.addWidget(card_keys, 0, 1)
+        cards.addWidget(card_switch, 1, 0)
+        cards.addWidget(card_launch, 1, 1)
+
+        # 当天可以放一张近三天中奖流水/轮次记录，那里是唯一还有信息量的东西。
+        outer.addLayout(cards)
+        outer.addStretch(1)
 
     def _build_status_card(self) -> QFrame:
         card = QFrame()

@@ -272,7 +272,7 @@ def palette_for(tokens: Dict[str, str]) -> QPalette:
         QPalette.ColorRole.HighlightedText: tokens["on_accent"],
         QPalette.ColorRole.ToolTipBase: tokens["menu_bg"],
         QPalette.ColorRole.ToolTipText: tokens["text"],
-        QPalette.ColorRole.PlaceholderText: tokens["text_mute"],
+        QPalette.ColorRole.PlaceholderText: tokens["text_dim"],
         QPalette.ColorRole.Link: tokens["accent2"],
         QPalette.ColorRole.Mid: tokens["line"],
         QPalette.ColorRole.Dark: tokens["line"],

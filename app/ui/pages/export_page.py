@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -48,6 +49,28 @@ class ExportPage(QWidget):
         btn_refresh.clicked.connect(self._refresh)
         head.addWidget(btn_refresh)
         outer.addLayout(head)
+
+        # 导出完成后的落点提示，贴在标题下面，不再弹模态框。
+        # 模态框会挡住下一次操作，而刚导完的人通常紧接着要再导一份。
+        self._saved_path = ""
+        self._saved_bar = QFrame()
+        self._saved_bar.setObjectName("panel")
+        bar = QHBoxLayout(self._saved_bar)
+        bar.setContentsMargins(16, 10, 12, 10)
+        bar.setSpacing(12)
+        self._saved_lbl = QLabel("")
+        self._saved_lbl.setObjectName("pageSub")
+        self._saved_lbl.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse)
+        bar.addWidget(self._saved_lbl, 1)
+        btn_folder = QPushButton("打开所在文件夹")
+        btn_folder.clicked.connect(self._open_saved_folder)
+        bar.addWidget(btn_folder)
+        btn_hide = QPushButton("收起")
+        btn_hide.clicked.connect(lambda: self._saved_bar.hide())
+        bar.addWidget(btn_hide)
+        self._saved_bar.hide()
+        outer.addWidget(self._saved_bar)
 
         tabs = QTabWidget()
         tabs.addTab(self._build_winners_tab(), "导出中奖名单")
@@ -177,6 +200,17 @@ class ExportPage(QWidget):
         self._part_count.setText(f"{len(session.participants)} 人")
         self._prize_count.setText(f"{len(session.prizes)} 个奖项")
 
+    def _show_saved(self, summary: str, path: str) -> None:
+        """在页面上留一行落点提示，顺带给出打开文件夹的按钮。"""
+        self._saved_path = path
+        self._saved_lbl.setText(f"{summary}　{path}")
+        self._saved_bar.setVisible(True)
+
+    def _open_saved_folder(self) -> None:
+        if not self._saved_path:
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(self._saved_path).parent)))
+
     def _on_export_winners(self) -> None:
         session = AppContext.session
         if session is None or not session.results:
@@ -197,7 +231,7 @@ class ExportPage(QWidget):
             return
         try:
             export_auto(results, path)
-            QMessageBox.information(self, "导出", f"已保存 {len(results)} 条中奖记录到：\n{path}")
+            self._show_saved(f"已导出 {len(results)} 条中奖记录", path)
         except Exception as e:
             QMessageBox.critical(self, "导出失败", str(e))
 
@@ -245,7 +279,7 @@ class ExportPage(QWidget):
                     for p in session.participants:
                         w.writerow([p.name, p.employee_id or "", p.department or(),
                                     p.phone or "", p.weight, p.status])
-            QMessageBox.information(self, "导出", f"已保存 {len(session.participants)} 人到：\n{path}")
+            self._show_saved(f"已导出 {len(session.participants)} 位参与者", path)
         except Exception as e:
             QMessageBox.critical(self, "导出失败", str(e))
 
@@ -270,6 +304,6 @@ class ExportPage(QWidget):
                 for p in session.prizes:
                     w.writerow([p.name, category_label(p.category), p.total_quantity,
                                 p.remaining_quantity, p.value or ""])
-            QMessageBox.information(self, "导出", f"已保存 {len(session.prizes)} 个奖项到：\n{path}")
+            self._show_saved(f"已导出 {len(session.prizes)} 个奖项", path)
         except Exception as e:
             QMessageBox.critical(self, "导出失败", str(e))

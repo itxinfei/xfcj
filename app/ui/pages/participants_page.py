@@ -92,10 +92,12 @@ class ParticipantsPage(QWidget):
         outer.addWidget(self._foot)
 
         # 空态：贴在表格可视区中间
+        from app.ui.theme_manager import ThemeManager
+        t = ThemeManager.tokens()
         self._empty = QLabel(self._table.viewport())
         self._empty.setText(
-            '<div style="color:#71717A;font-size:14px;">还没有名单</div>'
-            '<div style="color:#A1A1AA;font-size:12px;margin-top:6px;">'
+            f'<div style="color:{t["text"]};font-size:14px;">还没有名单</div>'
+            f'<div style="color:{t["text_mute"]};font-size:12px;margin-top:6px;">'
             "点右上角「导入」读 Excel，或「新增」手加一个人</div>"
         )
         self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)

@@ -47,7 +47,9 @@ _SKINS = {
         muted="#A1A1AA",
         panel="#1F2229",
         line="#3F3F46",
-        accent="#C0272D",
+        # 原先的 #C0272D 压在 #14161A 上只有 3.08，投影再发一层灰就认不出名字了。
+        # 提亮到 5.93，朱红的感觉还在，滚动的名字才是先被看见的东西。
+        accent="#FF5A61",
         on_dark=True,
         glow="#242A33",
         backdrop="#0C0D10",

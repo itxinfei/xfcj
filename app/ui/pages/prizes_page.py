@@ -56,8 +56,15 @@ class PrizesPage(QWidget):
         outer.addLayout(head)
 
         self._grid_wrap = QFrame()
-        self._grid = QGridLayout(self._grid_wrap)
+        # 网格只管排版，不负责撑高。里面再套一层竖向布局并留一段弹性空间，
+        # 否则三张卡会被拉到整页高，中间一大片空白 —— 看着像没加载完。
+        wrap = QVBoxLayout(self._grid_wrap)
+        wrap.setContentsMargins(0, 0, 0, 0)
+        wrap.setSpacing(0)
+        self._grid = QGridLayout()
         self._grid.setSpacing(14)
+        wrap.addLayout(self._grid)
+        wrap.addStretch(1)
         outer.addWidget(self._grid_wrap, 1)
 
         self._total_lbl = QLabel("—")
@@ -81,11 +88,11 @@ class PrizesPage(QWidget):
         if not prizes:
             hint = QLabel("还没有奖项\n点右上角「新增奖项」加一个，或用「导入」读 Excel 奖项表")
             hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            hint.setMinimumHeight(240)
             from app.ui.theme_manager import ThemeManager
             hint.setStyleSheet(
                 f"color: {ThemeManager.tokens()['text_mute']}; font-size: 13px; line-height: 200%;")
-            self._grid.addWidget(hint, 0, 0)
-            self._grid.setRowStretch(0, 1)
+            self._grid.addWidget(hint, 0, 0, 1, 3)
         for i, p in enumerate(prizes):
             self._grid.addWidget(self._prize_card(p), i // 3, i % 3)
 
@@ -96,6 +103,9 @@ class PrizesPage(QWidget):
         )
 
     def _prize_card(self, prize: Prize) -> QFrame:
+        from app.ui.theme_manager import ThemeManager
+        t = ThemeManager.tokens()
+
         card = QFrame()
         card.setObjectName("statCard")
         card.setMinimumHeight(150)
@@ -106,9 +116,27 @@ class PrizesPage(QWidget):
         top = QHBoxLayout()
         top.setSpacing(0)
         cat_lbl = QLabel(category_label(prize.category))
-        cat_lbl.setStyleSheet("font-size: 10px; letter-spacing: 2px; font-weight: 600;")
-        top.addWidget(cat_lbl)
+        cat_lbl.setStyleSheet(
+            f"font-size: 10px; letter-spacing: 2px; font-weight: 600; color: {t['text_dim']};")
+        top.addWidget(cat_lbl, 0, Qt.AlignmentFlag.AlignTop)
         top.addStretch(1)
+
+        # 剩余数量放到右上角当大数字，跟底部的「已抽」分工：
+        # 上面看还能发几份，下面看已经发了几份，不再两处都写「剩 x/y」。
+        drawn = prize.total_quantity - prize.remaining_quantity
+        qty_box = QVBoxLayout()
+        qty_box.setSpacing(0)
+        qty_box.setAlignment(Qt.AlignmentFlag.AlignRight)
+        big = QLabel(str(prize.remaining_quantity))
+        big.setAlignment(Qt.AlignmentFlag.AlignRight)
+        big.setStyleSheet(
+            f"font-size: 28px; font-weight: 700; color: {t['text_strong']};")
+        qty_box.addWidget(big)
+        small = QLabel(f"/ {prize.total_quantity} 份")
+        small.setAlignment(Qt.AlignmentFlag.AlignRight)
+        small.setStyleSheet(f"font-size: 11px; color: {t['text_mute']};")
+        qty_box.addWidget(small)
+        top.addLayout(qty_box)
         cl.addLayout(top)
 
         name = QLabel(prize.name)
@@ -122,21 +150,20 @@ class PrizesPage(QWidget):
             desc.setWordWrap(True)
             cl.addWidget(desc)
 
-        q = QLabel(f"剩 {prize.remaining_quantity} / {prize.total_quantity}")
-        q.setObjectName("pageSub")
-        cl.addWidget(q)
-
         cl.addStretch(1)
 
         progress = QProgressBar()
         progress.setObjectName("prizeProgress")
         progress.setRange(0, 100)
-        pct = ((prize.total_quantity - prize.remaining_quantity) / prize.total_quantity * 100) \
-            if prize.total_quantity > 0 else 0
+        pct = (drawn / prize.total_quantity * 100) if prize.total_quantity > 0 else 0
         progress.setValue(int(pct))
         progress.setTextVisible(False)
         progress.setFixedHeight(4)
         cl.addWidget(progress)
+
+        foot = QLabel(f"已抽 {drawn} 份")
+        foot.setStyleSheet(f"font-size: 11px; color: {t['text_mute']};")
+        cl.addWidget(foot)
 
         # 按钮行
         btn_row = QHBoxLayout()

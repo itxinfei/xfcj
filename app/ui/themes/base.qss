@@ -490,6 +490,13 @@ QLabel#previewSub {
     font-size: 13px;
 }
 
+/* 副标题留空时的提示语：预览框是模拟大屏的深色底，这里不跟主题走 */
+QLabel#previewSubHint {
+    color: rgba(255, 255, 255, 0.42);
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
 QLabel#previewCountdown {
     color: {{gold}};
     font-size: 30px;

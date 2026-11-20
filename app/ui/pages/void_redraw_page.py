@@ -92,22 +92,47 @@ class VoidRedrawPage(QWidget):
         self._table.setEditTriggers(self._table.EditTrigger.NoEditTriggers)
         outer.addWidget(self._table, 1)
 
+        # 空态：一张没有记录的表会是一片空白，看的人不知道该去哪抽。
+        from app.ui.theme_manager import ThemeManager
+        t = ThemeManager.tokens()
+        self._empty = QLabel(self._table.viewport())
+        self._empty.setText(
+            f'<div style="color:{t["text"]};font-size:14px;">还没有中奖记录</div>'
+            f'<div style="color:{t["text_mute"]};font-size:12px;margin-top:6px;">'
+            "先去「抽奖中心」抽一轮，抽过的记录可以在这里作废或补抽</div>"
+        )
+        self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._empty.setStyleSheet("background: transparent;")
+        self._empty.hide()
+
         self._foot = QLabel("—")
         self._foot.setObjectName("pageSub")
         outer.addWidget(self._foot)
 
     # ---------------- Logic ----------------
 
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if getattr(self, "_empty", None) is not None and self._empty.isVisible():
+            self._empty.setGeometry(self._table.viewport().rect())
+
     def _refresh(self) -> None:
         session = AppContext.session
         if session is None:
             self._table.setRowCount(0)
+            self._empty.hide()
             self._foot.setText("未加载会话")
             return
 
         results = list(session.results)
         table = self._table
         table.setRowCount(len(results))
+
+        # 没记录就把表藏起来，只留一句说明。空表和真表长得一样，是最容易
+        # 被当成"加载失败"的状态。
+        self._empty.setVisible(not results)
+        if self._empty.isVisible():
+            self._empty.setGeometry(self._table.viewport().rect())
 
         for i, r in enumerate(results):
             table.setItem(i, 0, QTableWidgetItem(str(i + 1)))

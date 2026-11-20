@@ -68,7 +68,7 @@ def main() -> int:
     app.setFont(QFont("Microsoft YaHei UI", 10))
     load_fonts()
 
-    ThemeManager().apply(app, "ocean")
+    ThemeManager().apply(app, "xinfei")
     seed_test_data()
 
     window = MainWindow()
@@ -96,26 +96,20 @@ def main() -> int:
         grab("03_main_prizes.png")
     ))
 
-    # 0.9: 切换到紫罗兰主题
-    def to_violet():
-        for btn in window._theme_group.buttons():
-            if btn.property("themeId") == "violet":
-                btn.click()
-                break
+    # 0.9: 切到明亮主题（下标见 all_themes 顺序）
+    def to_light():
+        window._theme_select.setCurrentIndex(1)
         QTimer.singleShot(150, lambda: (
             window._select_page("lottery"),
-            grab("04_violet_lottery.png")
+            grab("04_theme_light.png")
         ))
-    QTimer.singleShot(900, to_violet)
+    QTimer.singleShot(900, to_light)
 
-    # 1.2: 切到暖橙
-    def to_ember():
-        for btn in window._theme_group.buttons():
-            if btn.property("themeId") == "ember":
-                btn.click()
-                break
-        QTimer.singleShot(150, lambda: grab("05_ember_lottery.png"))
-    QTimer.singleShot(1200, to_ember)
+    # 1.2: 切到朱砂
+    def to_cinnabar():
+        window._theme_select.setCurrentIndex(2)
+        QTimer.singleShot(150, lambda: grab("05_theme_cinnabar.png"))
+    QTimer.singleShot(1200, to_cinnabar)
 
     # 1.5: 启动大屏（不进入真正全屏，避免 offscreen 平台问题）
     def launch_stage():
