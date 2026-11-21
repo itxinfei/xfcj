@@ -266,6 +266,18 @@ class StageWindow(QWidget):
         self._status_lbl.setStyleSheet("color: #D8CBC6; font-size: 12px;")
         layout.addWidget(self._status_lbl)
 
+        # 「停」只在两段式滚动时露出来：名字滚起来，主持人喊停，操作员按这个。
+        # 平时不显示，底栏就不会多出一个平时用不上、现场又找不到的按钮。
+        self._btn_stop = QPushButton("停")
+        self._btn_stop.setStyleSheet(self._stop_btn_style())
+        self._btn_stop.clicked.connect(self._stop_manual_roll)
+        # 底栏的东西多，不给下限的话这个字会被压成省略号
+        self._btn_stop.setMinimumWidth(64)
+        self._btn_stop.hide()
+        layout.addSpacing(12)
+        layout.addWidget(self._btn_stop)
+        self._btn_list.append(self._btn_stop)
+
         # 随机种子：开出来是为了让这一轮可以复核，默认藏起来
         self._seed_lbl = QLabel("")
         self._seed_lbl.setStyleSheet(
@@ -422,6 +434,33 @@ class StageWindow(QWidget):
             }}
         """
 
+    @staticmethod
+    def _stop_btn_style(skin: StageSkin | None = None) -> str:
+        s = skin or resolve("deep")
+        return f"""
+            QPushButton {{
+                background: transparent;
+                border: 1px solid {s.accent};
+                color: {s.accent};
+                border-radius: 6px;
+                padding: 4px 14px;
+                font-size: 12px;
+                font-weight: 700;
+            }}
+            QPushButton:hover {{
+                background: {s.accent};
+                color: {s.bg};
+            }}
+        """
+
+    def _stop_manual_roll(self, _checked: bool = False) -> bool:
+        """喊停。没在滚就什么都不做，返回 False，让空格落到「开始抽」。"""
+        if self._scroll.is_manual_rolling:
+            self._scroll.release()
+            self._btn_stop.hide()
+            return True
+        return False
+
     def _switch_effect(self, widget: QWidget) -> None:
         self._effects_stack.setCurrentWidget(widget)
         order = (self._scroll, self._grid, self._slot)
@@ -486,6 +525,9 @@ class StageWindow(QWidget):
         nav_style = self._nav_btn_style(skin)
         effect_style = self._effect_btn_style(skin)
         for btn in self._btn_list:
+            if btn is self._btn_stop:
+                btn.setStyleSheet(self._stop_btn_style(skin))
+                continue
             btn.setStyleSheet(effect_style if btn in self._effect_btns else nav_style)
         self._btn_quit.setStyleSheet(
             "QPushButton {"
@@ -689,6 +731,14 @@ class StageWindow(QWidget):
         super().showEvent(event)
         self._place_clock()
 
+    def mousePressEvent(self, event) -> None:
+        # 点中央也能喊停。现场常见一只手拿话筒、一只手点鼠标，
+        # 键盘被台上的设备挡住时还得靠鼠标。
+        if self._stop_manual_roll():
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
     def set_event(self, title: str, subtitle: str = "") -> None:
         self._event_title.setText(title)
         self._event_sub.setText(subtitle or ThemeManager.current().scene_label)
@@ -804,6 +854,7 @@ class StageWindow(QWidget):
         self._auto_timer.stop()
         # 上一轮揭晓时收起了动效区，这里把它放回来
         self._effects_stack.show()
+        self._btn_stop.hide()
         self._countdown.start()
         self._countdown.raise_()
 
@@ -848,8 +899,18 @@ class StageWindow(QWidget):
         # 选动效对应的 start 方法（结束信号在 __init__ 里已连好，这里不要再连）
         current = self._effects_stack.currentWidget()
         if current is self._scroll:
+            # 两段式：滚起来就不停，等现场喊停。九宫格和老虎机没这个节奏，
+            # 它们本来就有固定圈数，所以只对滚动生效。
+            manual = bool(getattr(anim, "manual_stop", True))
             self._scroll.set_interval(interval)
-            self._scroll.start(display_names, winner_name, total_ticks)
+            self._scroll.start(display_names, winner_name, total_ticks, manual=manual)
+            if manual:
+                self._btn_stop.show()
+                self._status_lbl.setText(
+                    self._copy("text_manual_stop", "喊停后按空格")
+                )
+            else:
+                self._btn_stop.hide()
         elif current is self._grid:
             winners_so_far_masked = [display_names[
                 next((i for i, n in enumerate(self._candidate_names) if n == r.participant.name), 0)
@@ -871,6 +932,7 @@ class StageWindow(QWidget):
 
     def _finish_round(self) -> None:
         self._audio.release("rolling")
+        self._btn_stop.hide()
         self._audio.play("winner")
         self._audio.play("applause")
         display_names = self._candidate_names_masked if self._privacy_mode else self._candidate_names
@@ -1037,10 +1099,13 @@ class StageWindow(QWidget):
             if esc_ok:
                 self.exit_fullscreen()
         elif event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            # 中奖面板挂在屏幕上时，空格/回车是"看完了，继续"，不是再抽一次。
+            # 同一个键在三种状态下有三个意思，按优先级判断：
+            # 中奖面板挂着 → 收面板；名字在滚 → 喊停；其余 → 开始这一轮。
             # 面板只认手动关闭 —— 主持人要念名字，不能自己数秒就没了。
             if self._winner_reveal.isVisible():
                 self._winner_reveal.advance()
+            elif self._stop_manual_roll():
+                pass
             elif space_ok:
                 self.start_draw()
         elif event.key() == Qt.Key.Key_Left:

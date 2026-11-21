@@ -17,9 +17,18 @@ from app.ui.stage_skin import StageSkin, resolve
 
 
 class ScrollEffect(QWidget):
-    """大字号滚动 + 减速定格。"""
+    """大字号滚动 + 减速定格。
+
+    两种节奏：
+    - 自动：滚满 total_ticks 自己减速落定（老手感）。
+    - 两段式：start(manual=True) 之后一直匀速滚，等 release() 才开始收束。
+      现场就是这样用的——主持人喊「停」，操作的人再按一下。
+    """
 
     finished = Signal()
+
+    # 两段式一直没人按，总不能滚到散场。60 秒后自己收。
+    MANUAL_GUARD_MS = 60000
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -47,6 +56,14 @@ class ScrollEffect(QWidget):
         self._letter_spacing: float = 0.0
         # true 表示中央这行是"请上台"之类的待抽占位，不是滚动出来的名字
         self._placeholder: bool = False
+
+        # 两段式相关
+        self._manual: bool = False
+        self._settle_from: Optional[int] = None
+        self._span_ticks: int = 50
+        self._guard_timer = QTimer(self)
+        self._guard_timer.setSingleShot(True)
+        self._guard_timer.timeout.connect(self.release)
 
     def set_skin(
         self,
@@ -91,7 +108,13 @@ class ScrollEffect(QWidget):
         candidates: List[str],
         winner: str,
         total_ticks: int = 50,
+        manual: bool = False,
     ) -> None:
+        """开始滚动。
+
+        manual=True 时不设终点，一直滚到有人调 release()。
+        终点由喊停的那一刻算起，所以「滚多久」交给现场决定。
+        """
         self._placeholder = False
         self._candidates = list(candidates) if candidates else ["·"]
         self._winner = winner
@@ -99,16 +122,49 @@ class ScrollEffect(QWidget):
         self._tick = 0
         self._scale = 1.0
         self._done_emitted = False
-        self._total_ticks = total_ticks
+        self._total_ticks = max(4, total_ticks)
+        self._span_ticks = self._total_ticks
+        self._manual = bool(manual)
+        self._settle_from = None
         base = getattr(self, '_base_interval', 30)
         self._timer.setInterval(base)
         self._timer.start()
+        self._guard_timer.stop()
+        if self._manual:
+            self._guard_timer.start(self.MANUAL_GUARD_MS)
         self.show()
         self.raise_()
 
+    def release(self) -> bool:
+        """喊停。之后进入减速收束，跑完照常发 finished()。
+
+        重复调用、自动模式、还没开始滚，都返回 False，不会重放收束。
+        """
+        if not self._manual or self._settle_from is not None:
+            return False
+        if not self._timer.isActive():
+            return False
+        self._settle_from = self._tick
+        tail = max(10, int(self._span_ticks * 0.55))
+        self._total_ticks = self._tick + tail
+        self._guard_timer.stop()
+        return True
+
+    @property
+    def is_manual_rolling(self) -> bool:
+        """正在两段式滚、还没喊停。大屏靠它决定空格是「停」还是「开始」。"""
+        return (
+            self._manual
+            and self._settle_from is None
+            and self._timer.isActive()
+        )
+
     def stop(self) -> None:
+        self._guard_timer.stop()
         self._timer.stop()
         self._finish_timer.stop()
+        self._manual = False
+        self._settle_from = None
         self.hide()
 
     @property
@@ -117,7 +173,20 @@ class ScrollEffect(QWidget):
 
     def _on_tick(self) -> None:
         self._tick += 1
-        progress = self._tick / self._total_ticks
+
+        # 两段式还没喊停：一直匀速滚，间隔不变，也不推进终点
+        if self._manual and self._settle_from is None:
+            self._display_text = random.choice(self._candidates)
+            self.update()
+            return
+
+        # 进度按「喊停那一刻到终点」算，所以收束是从响应的速度重新起步，
+        # 不会因为前面滚了两百帧而一秒急刹
+        if self._settle_from is None:
+            progress = self._tick / self._total_ticks
+        else:
+            span = max(1, self._total_ticks - self._settle_from)
+            progress = (self._tick - self._settle_from) / span
 
         # 减速（根据基础间隔动态调整上限）
         base = getattr(self, '_base_interval', 30)
@@ -130,6 +199,7 @@ class ScrollEffect(QWidget):
             self._display_text = self._winner or ""
             self._scale = 1.0
             self._timer.stop()
+            self._guard_timer.stop()
             # 落定就收束，不再扫光/回弹：掠过字形的那道光是半透明的，
             # 投影上看起来就像字被糊了一道
             self._finish_timer.start(16)

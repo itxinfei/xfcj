@@ -117,9 +117,12 @@ def main() -> int:
         check(f"{label} 层整块铺底（不自留残影）", opaque and not no_bg,
               f"opaque={opaque} noSysBg={no_bg}")
 
-    # --- 6. 真跑一轮（让定时器自然走完），看滚动被启动几次 ---
+    # --- 6. 自动模式真跑一轮（让定时器自然走完），看滚动被启动几次 ---
     import time
 
+    # 这一段的语义是「关掉两段式后，原来的一口气滚完仍然正确」，
+    # 所以显式关掉，不能靠默认值 —— 默认已经改成两段式了。
+    AppContext.settings.animation.manual_stop = False
     win4 = build_win()
     win4.show()
     app.processEvents()
@@ -141,6 +144,43 @@ def main() -> int:
     check("真跑一轮：中奖者正好 2 人", len(win4._pending_results) == 2,
           f"实际 {len(win4._pending_results)} 人")
     win4.close()
+
+    # --- 7. 两段式：滚起来不停，喊停才落定 ---
+    AppContext.settings.animation.manual_stop = True
+    win5 = build_win()
+    win5.show()
+    app.processEvents()
+    win5._run_effect(0)
+    # 给足 1 秒：按老逻辑这时候早该落定了，两段式必须还在滚
+    deadline = time.time() + 1.0
+    while time.time() < deadline:
+        app.processEvents()
+        time.sleep(0.01)
+    check("两段式：不喊停就一直滚", win5._scroll.is_manual_rolling)
+    check("两段式：底栏露出「停」", not win5._btn_stop.isHidden())
+    check("两段式：状态条提示怎么停",
+          "停" in win5._status_lbl.text(), f"实际文案「{win5._status_lbl.text()}」")
+
+    win5._stop_manual_roll()
+    check("两段式：喊停后进入收束", not win5._scroll.is_manual_rolling)
+    check("两段式：按停之后「停」按钮收起", win5._btn_stop.isHidden())
+
+    # 第一位落定后接第二位，又会滚起来 —— 现场也是这么停第二次的
+    deadline = time.time() + 10
+    while time.time() < deadline and not win5._scroll.is_manual_rolling:
+        app.processEvents()
+        time.sleep(0.01)
+    check("两段式：首位落定后自动接第二位", win5._scroll.is_manual_rolling)
+    win5._stop_manual_roll()
+
+    deadline = time.time() + 10
+    while time.time() < deadline and win5._winner_reveal.isHidden():
+        app.processEvents()
+        time.sleep(0.01)
+    check("两段式：两人都停完弹出揭晓面板", not win5._winner_reveal.isHidden())
+    check("两段式：中奖者正好 2 人", len(win5._pending_results) == 2,
+          f"实际 {len(win5._pending_results)} 人")
+    win5.close()
 
     print("=" * 40)
     print(f"{PASS}/{ALL} 通过")

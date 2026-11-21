@@ -118,6 +118,7 @@ class CopySettings(BaseModel):
     text_draw: str = Field("抽下一位", max_length=20)
     text_draw_batch: str = Field("抽出 {n} 位", max_length=20)
     text_round_full: str = Field("本轮已开完，切下一个奖项", max_length=30)
+    text_manual_stop: str = Field("喊停后按空格", max_length=20)
     text_hint_space: str = Field("按空格键也可以", max_length=30)
     text_no_eligible: str = Field("没有可抽的人了", max_length=30)
     text_prize_empty: str = Field("这个奖项已经抽完", max_length=30)
@@ -157,6 +158,10 @@ class AnimationSettings(BaseModel):
                          description="从按下到落定的总时长，0 表示直接出结果")
     tick_ms: int = Field(60, ge=20, le=200,
                          description="滚动时换一个名字的间隔")
+    manual_stop: bool = Field(
+        True,
+        description="两段式：按一次滚起来，喊停后按空格才落定。关掉就滚一段自己停",
+    )
     decay: bool = Field(True, description="滚动越接近落定越慢")
     reveal: Literal["none", "fade", "pop", "slide"] = "fade"
     reveal_ms: int = Field(320, ge=0, le=1500)

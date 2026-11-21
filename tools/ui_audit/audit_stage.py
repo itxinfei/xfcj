@@ -103,9 +103,14 @@ def g1():
     return f"{win.width()}x{win.height()}，{ev} / {title}，候选 {len(win._candidate_names)} 人"
 
 
-@check("G2 按空格 → 倒计时 → 滚动 → 落下 1 名中奖者")
+@check("G2 按空格 → 倒计时 → 滚动 → 再按空格落定 1 名")
 def g2():
     before = len(AppContext.session.results)
+    QTest.keyClick(win, Qt.Key.Key_Space)
+    # 两段式：第一下只是滚起来，得等现场喊停才落定
+    # 倒计时 3 秒 + GO 之后再滚，给足 6 秒
+    pump(6.0, until=lambda: win._scroll.is_manual_rolling)
+    assert win._scroll.is_manual_rolling, "空格没把名字滚起来"
     QTest.keyClick(win, Qt.Key.Key_Space)
     pump(8.0, until=lambda: len(AppContext.session.results) > before)
     after = len(AppContext.session.results)
@@ -123,6 +128,8 @@ def g3():
     names = {r.participant.name for r in AppContext.session.results}
     n0 = len(AppContext.session.results)
     QTest.keyClick(win, Qt.Key.Key_Space)
+    pump(6.0, until=lambda: win._scroll.is_manual_rolling)
+    QTest.keyClick(win, Qt.Key.Key_Space)
     pump(8.0, until=lambda: len(AppContext.session.results) > n0)
     assert len(AppContext.session.results) == n0 + 1, "第二次没抽出来"
     new = AppContext.session.results[-1].participant.name
@@ -135,6 +142,10 @@ def g3():
 def g4():
     n0 = len(AppContext.session.results)
     QTest.keyClick(win, Qt.Key.Key_Space)
+    # 自动切了别的奖项的话，会滚起来但不会自己停；停下再说
+    pump(2.0, until=lambda: win._scroll.is_manual_rolling or len(AppContext.session.results) > n0)
+    if win._scroll.is_manual_rolling:
+        QTest.keyClick(win, Qt.Key.Key_Space)
     pump(8.0, until=lambda: len(AppContext.session.results) > n0)
     status = win._status_lbl.text() if hasattr(win, "_status_lbl") else ""
     if len(AppContext.session.results) > n0:
