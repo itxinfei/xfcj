@@ -225,7 +225,7 @@ stage.set_session(s, s.prizes[0], winners_count=1)
 app.processEvents()
 stage.start_draw()
 app.processEvents()
-check("零库存抽取提前拦下", "已抽完" in stage._status_lbl.text(),
+check("零库存抽取提前拦下", "抽完" in stage._status_lbl.text(),
       f"状态栏 {stage._status_lbl.text()}")
 
 eng = LotteryEngine(s)

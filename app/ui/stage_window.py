@@ -14,7 +14,15 @@ from __future__ import annotations
 from typing import List, Optional
 
 from PySide6.QtCore import Qt, QTimer, Signal, QRect, QPropertyAnimation, QPoint, QEasingCurve, QSize
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QPainter, QPixmap
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QKeyEvent,
+    QKeySequence,
+    QPainter,
+    QPixmap,
+)
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -64,6 +72,8 @@ class StageWindow(QWidget):
         self._candidate_names_masked: List[str] = []
         self._current_prize_id: Optional[str] = None
         self._pending_results: list = []  # type: ignore
+        # 本轮已经开出来的人数。pending 在揭晓结束时会清空，靠它记累计
+        self._round_drawn: int = 0
         self._roll_speed: int = 2  # 0=慢 1=中 2=快
         self._audio = get_audio_manager()
 
@@ -138,6 +148,11 @@ class StageWindow(QWidget):
         self._clock_timer.setInterval(1000)
         self._clock_timer.timeout.connect(self._tick_clock)
         self._clock_timer.start()
+
+        # 落定后自动接下一个（设置里的 auto_next_ms，0 表示不自动）
+        self._auto_timer = QTimer(self)
+        self._auto_timer.setSingleShot(True)
+        self._auto_timer.timeout.connect(self._on_auto_next)
 
     def _build_hud_top(self) -> QWidget:
         w = QWidget()
@@ -247,9 +262,18 @@ class StageWindow(QWidget):
         layout.setSpacing(10)
 
         # 状态
-        self._status_lbl = QLabel("按 [空格] 开始抽奖 · [Esc] 退出 · [← →] 切换奖项")
+        self._status_lbl = QLabel(self._hint_text())
         self._status_lbl.setStyleSheet("color: #D8CBC6; font-size: 12px;")
         layout.addWidget(self._status_lbl)
+
+        # 随机种子：开出来是为了让这一轮可以复核，默认藏起来
+        self._seed_lbl = QLabel("")
+        self._seed_lbl.setStyleSheet(
+            "color: #C9B9B4; font-size: 11px; letter-spacing: 1px;"
+        )
+        self._seed_lbl.hide()
+        layout.addSpacing(12)
+        layout.addWidget(self._seed_lbl)
 
         layout.addStretch(1)
 
@@ -329,7 +353,7 @@ class StageWindow(QWidget):
         self._btn_list.append(self._btn_mute)
 
         # 退出按钮
-        btn_quit = QPushButton("退出全屏 (Esc)")
+        btn_quit = QPushButton(self._copy("text_fullscreen_exit", "ESC 退出全屏"))
         btn_quit.setStyleSheet("""
             QPushButton {
                 background: #8E1F26;
@@ -479,6 +503,7 @@ class StageWindow(QWidget):
 
         anim = self._animation_settings()
         self._winner_reveal.apply_animation(anim)
+        self._scroll.set_decay(bool(getattr(anim, "decay", True)))
         self._particles.set_skin(skin, enabled=bool(getattr(anim, "particles", True)))
 
         # 封面里选的背景图，大屏这边也要用上。以前只有封面页自己预览，
@@ -499,6 +524,7 @@ class StageWindow(QWidget):
 
         self._apply_visibility(stage)
         self._refresh_clock()
+        self._show_idle()
         self.update()
 
     def _stage_settings(self):
@@ -507,9 +533,47 @@ class StageWindow(QWidget):
             return None
         return getattr(settings, "stage", None)
 
+    def _wording(self):
+        """文案组。设置里改了哪句，这里就显示哪句。"""
+        settings = getattr(AppContext, "settings", None)
+        return getattr(settings, "wording", None) if settings else None
+
+    def _copy(self, key: str, default: str) -> str:
+        """取一条文案。没设置、或用户清空了，就回默认，不能空着。"""
+        w = self._wording()
+        value = getattr(w, key, None) if w is not None else None
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        return default
+
+    def _hint_text(self) -> str:
+        """底栏左侧提示：先讲这一步做什么，再讲键盘怎么按。"""
+        return (f"{self._copy('text_draw', '抽 下 一 位')} · "
+                f"{self._copy('text_hint_space', '按空格键也可以')}")
+
+    def _term(self, key: str, default: str) -> str:
+        """称谓。「位 / 已中 / 部门」这些跟着机构类型走。"""
+        w = self._wording()
+        if w is None:
+            return default
+        try:
+            value = w.term(key)
+        except Exception:  # noqa: BLE001 —— 称谓配错不能把大屏带崩
+            return default
+        return value.strip() if isinstance(value, str) and value.strip() else default
+
+    def _qty_text(self, drawn: int) -> str:
+        unit = self._term("unit", "位")
+        won = self._term("won", "已中")
+        return f"共 {self._winners_count} {unit} · {won} {drawn} / {self._winners_count}"
+
     def _animation_settings(self):
         settings = getattr(AppContext, "settings", None)
         return getattr(settings, "animation", None) if settings else None
+
+    def _draw_settings(self):
+        settings = getattr(AppContext, "settings", None)
+        return getattr(settings, "draw", None) if settings else None
 
     def set_backdrop(self, source: Optional[str]) -> None:
         """设大屏背景图，传 None 就回到纯色底。"""
@@ -541,10 +605,31 @@ class StageWindow(QWidget):
         if stage is None:
             return
         self._event_text_block.setVisible(bool(getattr(stage, "show_event", True)))
+        # 副标题是附加信息，单独归 show_meta 管
+        self._event_sub.setVisible(bool(getattr(stage, "show_meta", True)))
         self._prize_block.setVisible(bool(getattr(stage, "show_prize", True)))
         self._nav_wrap.setVisible(bool(getattr(stage, "show_round", True)))
         self._prize_qty_lbl.setVisible(bool(getattr(stage, "show_stats", True)))
         self._status_lbl.setVisible(bool(getattr(stage, "show_hint", True)))
+        self._update_seed_label()
+
+    def _update_seed_label(self) -> None:
+        """种子只在打开「显示随机种子」时出现在底栏。
+
+        「允许查看种子」关着的时候只显示「已隐藏」——
+        对主持人来说，能看到有种子但看不到值，比什么都不显示更可信。
+        """
+        stage = self._stage_settings()
+        if stage is None or not getattr(stage, "show_seed", False):
+            self._seed_lbl.hide()
+            return
+        draw = getattr(getattr(AppContext, "settings", None), "draw", None)
+        if draw is not None and not bool(getattr(draw, "seed_visible", False)):
+            self._seed_lbl.setText("种子 已隐藏")
+        else:
+            seed = getattr(self._engine, "seed", None)
+            self._seed_lbl.setText(f"种子 {seed}" if seed is not None else "种子 —")
+        self._seed_lbl.show()
 
     def _refresh_clock(self) -> None:
         stage = self._stage_settings()
@@ -604,6 +689,16 @@ class StageWindow(QWidget):
     def set_event(self, title: str, subtitle: str = "") -> None:
         self._event_title.setText(title)
         self._event_sub.setText(subtitle or ThemeManager.current().scene_label)
+        # 文案组改了之后，重刷这一下才会显示新文案
+        self._status_lbl.setText(self._hint_text())
+        self._btn_quit.setText(self._copy("text_fullscreen_exit", "ESC 退出全屏"))
+
+    def _show_idle(self) -> None:
+        """待抽状态：中央给一句占位文案。"""
+        # 正在抽的时候别把滚动中的名字换成占位
+        if self._pending_results or self._countdown.isVisible():
+            return
+        self._scroll.show_placeholder(self._copy("stage_placeholder", "请 上 台"))
 
     def set_session(
         self,
@@ -615,13 +710,14 @@ class StageWindow(QWidget):
     ) -> None:
         """配置本轮抽奖。"""
         self._session = session
-        self._engine = LotteryEngine(session)
+        self._engine = LotteryEngine(session, draw_cfg=self._draw_settings())
         self._privacy_mode = privacy_mode
         self._department_filter = department
         self._current_prize_id = prize.id
         self._winners_count = winners_count
-        # 按部门筛选活跃参与者
-        eligible = session.eligible_participants()
+        # 按部门筛选活跃参与者。这里走引擎的规则过滤，
+        # 滚动里出现的人，一定是真能抽出来的人。
+        eligible = self._engine.eligible()
         if department:
             eligible = [p for p in eligible if p.department == department]
         raw_names = [p.name for p in eligible]
@@ -629,11 +725,13 @@ class StageWindow(QWidget):
         self._candidate_names_masked = [mask_name(n) for n in raw_names]
         dept_label = f" [{department}]" if department else ""
         self._set_prize_name(f"{prize.name}{dept_label}")
-        self._prize_qty_lbl.setText(f"共 {winners_count} 名 · 已抽 0 / {winners_count}")
+        self._prize_qty_lbl.setText(self._qty_text(0))
         # 奖品图片
         self._show_prize_image(prize)
         # 轮次导航
         self._update_round_label()
+        self._update_seed_label()
+        self._show_idle()
 
     def _set_prize_name(self, text: str) -> None:
         """奖项名按控件宽度截断，超长加省略号。"""
@@ -682,7 +780,7 @@ class StageWindow(QWidget):
     def start_draw(self) -> None:
         """开始本轮抽奖。"""
         if not self._engine or not self._candidate_names:
-            self._status_lbl.setText("未配置抽奖参数")
+            self._status_lbl.setText(self._copy("text_no_eligible", "没有可抽的人了"))
             return
         prize = next(
             (p for p in (self._session.prizes if self._session else [])
@@ -690,10 +788,17 @@ class StageWindow(QWidget):
             None,
         )
         if prize is not None and getattr(prize, "remaining_quantity", 1) <= 0:
-            self._status_lbl.setText(f"{prize.name} 已抽完，换一个奖项或先补库存")
+            self._status_lbl.setText(self._copy("text_prize_empty", "这个奖项已经抽完"))
             return
-        self._status_lbl.setText("抽奖中...")
+        # 「抽出 {n} 位」这类模板能被用户改，占位符缺失时原样显示，不能崩
+        self._status_lbl.setText(
+            self._copy("text_draw_batch", "抽 出 {n} 位").replace(
+                "{n}", str(max(1, self._winners_count)))
+        )
         self._audio.play("start")
+        # 新一轮开始：清掉上一轮累计，顺手取消可能还挂着的自动接续
+        self._round_drawn = 0
+        self._auto_timer.stop()
         # 上一轮揭晓时收起了动效区，这里把它放回来
         self._effects_stack.show()
         self._countdown.start()
@@ -755,9 +860,7 @@ class StageWindow(QWidget):
             self._slot.set_interval(interval)
             self._slot.start(display_names, winners_so_far_masked)
 
-        self._prize_qty_lbl.setText(
-            f"共 {self._winners_count} 名 · 已抽 {len(self._pending_results)} / {self._winners_count}"
-        )
+        self._prize_qty_lbl.setText(self._qty_text(len(self._pending_results)))
 
     def _on_effect_done(self) -> None:
         """任一动效跑完：已抽到几个就接着抽下一个。"""
@@ -771,10 +874,8 @@ class StageWindow(QWidget):
         winner_names = [display_names[
             next((i for i, n in enumerate(self._candidate_names) if n == r.participant.name), 0)
         ] for r in self._pending_results]
-        self._status_lbl.setText(f"本轮完成 · 中奖 {len(self._pending_results)} 人")
-        self._prize_qty_lbl.setText(
-            f"共 {self._winners_count} 名 · 已抽 {len(self._pending_results)} / {self._winners_count}"
-        )
+        self._status_lbl.setText(self._copy("text_round_full", "本轮已开完，切下一个奖项"))
+        self._prize_qty_lbl.setText(self._qty_text(len(self._pending_results)))
         # 揭晓层盖上去之前先收起中央动效区：
         # 不收起的话，底下那个大字号名字会透过半透明面板露出来，看着像重影。
         self._effects_stack.hide()
@@ -783,7 +884,32 @@ class StageWindow(QWidget):
     def _on_reveal_done(self) -> None:
         results = self._pending_results
         self._pending_results = []
+        self._round_drawn = len(results)
         self.draw_finished.emit(results)
+        self._schedule_auto_next()
+
+    def _schedule_auto_next(self) -> None:
+        """揭晓看完，如果本轮还没开满，按设置等几秒自己接上。"""
+        anim = self._animation_settings()
+        delay = int(getattr(anim, "auto_next_ms", 0) or 0) if anim else 0
+        if delay <= 0 or self._round_drawn >= self._winners_count:
+            return
+        prize = next(
+            (p for p in (self._session.prizes if self._session else [])
+             if p.id == self._current_prize_id),
+            None,
+        )
+        if prize is not None and getattr(prize, "remaining_quantity", 1) <= 0:
+            return
+        self._auto_timer.start(delay)
+
+    def _on_auto_next(self) -> None:
+        # 人已经走完了，就别再凭空开一轮
+        if self._round_drawn >= self._winners_count:
+            return
+        if self._countdown.isVisible():
+            return
+        self.start_draw()
 
     # ---------------- 全屏控制 ----------------
 
@@ -890,10 +1016,26 @@ class StageWindow(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
+        win = getattr(getattr(AppContext, "settings", None), "window", None)
+        esc_ok = bool(getattr(win, "esc_exit_fullscreen", True)) if win else True
+        space_ok = bool(getattr(win, "space_draws", True)) if win else True
+        hotkey = str(getattr(win, "fullscreen_hotkey", "F11") or "") if win else ""
+
+        # 退出全屏的快捷键可以先被改掉：有人用 F11，有人习惯 Esc
+        if hotkey:
+            try:
+                if event.matches(QKeySequence(hotkey)):
+                    self.exit_fullscreen()
+                    return
+            except Exception:  # noqa: BLE001 —— 快捷键填错不该让按键失灵
+                pass
+
         if event.key() == Qt.Key.Key_Escape:
-            self.exit_fullscreen()
+            if esc_ok:
+                self.exit_fullscreen()
         elif event.key() == Qt.Key.Key_Space:
-            self.start_draw()
+            if space_ok:
+                self.start_draw()
         elif event.key() == Qt.Key.Key_Left:
             self._go_prev_prize()
         elif event.key() == Qt.Key.Key_Right:

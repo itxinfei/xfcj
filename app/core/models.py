@@ -239,8 +239,17 @@ class LotterySession(BaseModel):
         return v.isoformat()
 
     def eligible_participants(self) -> List[Participant]:
+        """当前可抽的人。
+
+        允许重复中奖时，已中奖的人放回池子；不允许时只留活跃的。
+        这两个分支以前写成一模一样的两行，等于「允许重复中奖」
+        这个开关从来没生效过。
+        """
         if self.allow_repeat_winners:
-            return [p for p in self.participants if p.status == ParticipantStatus.ACTIVE]
+            return [
+                p for p in self.participants
+                if p.status != ParticipantStatus.EXCLUDED
+            ]
         return [p for p in self.participants if p.status == ParticipantStatus.ACTIVE]
 
     def available_prizes(self) -> List[Prize]:

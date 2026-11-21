@@ -156,14 +156,11 @@ class SlotEffect(QWidget):
                 y = cy - (offset - j * cell_h)
                 if y < cy - cell_h or y > cy + cell_h:
                     continue
-                # 离中心越近越亮
+                # 滚轮上下不靠透明度做渐隐 —— 半透明的字在 LED 屏上就是灰的。
+                # 只有中线那一格用点缀色，其余用暗一档的实色。
                 dist = abs(y - cy - cell_h / 2)
-                opacity = max(0.3, 1.0 - dist / (cell_h * 1.5))
-                p.setOpacity(opacity)
-
-                p.setPen(QColor(skin.accent))
+                on_line = dist <= cell_h / 2
+                p.setPen(QColor(skin.accent if on_line else skin.muted))
                 name = self._candidates[j]
                 p.drawText(int(cx), int(y), int(cell_w), int(cell_h),
                            Qt.AlignmentFlag.AlignCenter, name)
-
-            p.setOpacity(1.0)

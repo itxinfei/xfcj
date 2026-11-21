@@ -21,7 +21,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 app = QApplication(sys.argv)
 
-from app.ui.stage_paint import paint_backdrop, paint_shine_sweep  # noqa: E402
+from app.ui.stage_paint import paint_backdrop  # noqa: E402
 from app.ui.stage_skin import ALL_SKINS, resolve  # noqa: E402
 from app.ui.widgets.effect_scroll import ScrollEffect  # noqa: E402
 
@@ -68,20 +68,14 @@ base = resolve("deep")
 check("自定义底色后光晕不是原来的红", custom.glow != base.glow, f"{custom.glow} vs {base.glow}")
 check("自定义底色后 on_dark 重新判定", custom.on_dark is True)
 
-# ---- 4. 掠光在中段画出更亮的像素 ----
+# ---- 4. 掠光已经拆掉：半透明的光带压在字上就是糊字 ----
+import app.ui.stage_paint as _sp
+
+check("掠光 API 已移除", not hasattr(_sp, "paint_shine_sweep"), "stage_paint 里不应再有 paint_shine_sweep")
+check("呼吸外晕已移除", not hasattr(_sp, "paint_panel_ring"), "stage_paint 里不应再有 paint_panel_ring")
+
+# ---- 5. 落定后收束一次，finished 只发一次 ----
 skin = resolve("deep")
-img = QImage(200, 100, QImage.Format.Format_ARGB32)
-img.fill(0)
-p = QPainter(img)
-from PySide6.QtCore import QRectF
-
-paint_shine_sweep(p, QRectF(0, 0, 200, 100), skin, 0.5)
-p.end()
-mid = img.pixelColor(100, 50)
-dark = resolve("deep").bg
-check("掠光确实改变了像素", mid.name() != "000000", f"mid={mid.name()}")
-
-# ---- 5. 落定后掠光跑完一次，finished 只发一次 ----
 eff = ScrollEffect()
 eff.resize(600, 400)
 eff.set_skin(skin)
@@ -105,8 +99,9 @@ eff._on_tick()          # 落定这一下应当只启动收束，不立刻 finis
 check("落定不立刻发 finished", emits == [], f"{len(emits)} 次")
 for _ in range(25):
     eff._on_finish_tick()
-check("掠光跑完后发一次 finished", emits == [1], f"{len(emits)} 次")
-check("掠光进度到 1", eff._shine == 1.0, f"{eff._shine}")
+check("收束后发一次 finished", emits == [1], f"{len(emits)} 次")
+# 落定后不再扫光：掠光是半透明的，投在墙上就是字形被糊一道
+check("落定后不再扫光", not hasattr(eff, "_shine"), "已移除掠光状态")
 
 # ---- 6. 浅色皮肤上不画红字光晕（否则白底上一圈粉边） ----
 check("白色皮肤判为浅底", resolve("white").on_dark is False)

@@ -5,22 +5,20 @@
 """
 from __future__ import annotations
 
+import math
 import random
 from typing import List
 
 from PySide6.QtCore import (
-    QEasingCurve,
-    QPropertyAnimation,
-    QRect,
     QRectF,
     Qt,
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QRadialGradient
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
-from app.ui.stage_paint import paint_backdrop, paint_panel_ring
+from app.ui.stage_paint import paint_backdrop
 from app.ui.stage_skin import StageSkin, resolve
 
 
@@ -50,8 +48,7 @@ class WinnerReveal(QWidget):
         super().__init__(parent)
         self._winners: List[str] = []
         self._particles: List[_Particle] = []
-        self._opacity: float = 0.0
-        self._scale: float = 0.6
+        self._scale: float = 1.0
         self._age: int = 0
         self._tick_count: int = 0
         # 入场与纸屑的默认值，跟 AnimationSettings 的默认一致；
@@ -60,17 +57,13 @@ class WinnerReveal(QWidget):
         self._reveal_frames: int = 12
         self._confetti: bool = True
         self._confetti_count: int = 60
+        self._shake: bool = False
+        self._shake_dx: float = 0.0
+        self._shake_dy: float = 0.0
         self._skin: StageSkin = resolve("deep")
 
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._on_tick)
-
-        # 淡入动画
-        self._fade_anim = QPropertyAnimation(self, b"windowOpacity", self)
-        self._fade_anim.setDuration(600)
-        self._fade_anim.setStartValue(0.0)
-        self._fade_anim.setEndValue(1.0)
-        self._fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
 
     def set_skin(self, skin: StageSkin) -> None:
         self._skin = skin
@@ -89,13 +82,13 @@ class WinnerReveal(QWidget):
         self._reveal_frames = max(1, min(60, round(ms / 25)))
         self._confetti = bool(getattr(anim, "confetti", True))
         self._confetti_count = int(getattr(anim, "confetti_count", 60) or 0)
+        self._shake = bool(getattr(anim, "shake_on_reveal", False))
 
     def show_winners(self, winners: List[str]) -> None:
         """展示中奖名单 (names: list of winner names)。"""
         self._winners = list(winners) if winners else ["—"]
         self._particles.clear()
-        self._opacity = 0.0
-        self._scale = 0.6 if self._reveal_mode != "none" else 1.0
+        self._scale = 0.94 if self._reveal_mode != "none" else 1.0
         self._age = 0
         self._tick_count = 0
         self.setGeometry(self.parent().rect())  # type: ignore
@@ -104,9 +97,6 @@ class WinnerReveal(QWidget):
         # 启动粒子发射器
         self._emit_burst()
         self._timer.start(25)
-        # 淡入
-        self.setWindowOpacity(0.0)
-        self._fade_anim.start()
 
     def _emit_burst(self) -> None:
         """从画面中段发射一批烟花。颜色跟着皮肤走，不再固定金色。
@@ -137,13 +127,24 @@ class WinnerReveal(QWidget):
             p.life -= 1
         self._particles = [p for p in self._particles if p.life > 0]
 
-        # 面板入场：按设置里的时长从 0.88 弹到 1.0；设成 none 就直接到位
+        # 面板入场：只动外框，不动字。
+        # 上一版连字号一起缩，每帧字号都是非整数，字重一路在变，
+        # 投到墙上就是"名字在抖、边缘发毛"。
         self._age += 1
         if self._reveal_mode != "none" and self._age <= self._reveal_frames:
             t = self._age / self._reveal_frames
-            # ease-out-back：稍微过冲一点，弹出感
-            self._scale = 0.88 + 0.12 * (1 - (1 - t) ** 3)
-            self._opacity = min(1.0, t * 1.4)
+            self._scale = 0.94 + 0.06 * (1 - (1 - t) ** 3)
+        else:
+            self._scale = 1.0
+
+        # 抖动只发生在入场那几帧，幅度一路衰减到 0，
+        # 抖完就稳稳停住——一直抖会让人以为界面坏了。
+        if self._shake and self._age <= self._reveal_frames:
+            amp = 9.0 * (1 - self._age / max(1, self._reveal_frames))
+            self._shake_dx = math.sin(self._age * 2.1) * amp
+            self._shake_dy = math.cos(self._age * 1.7) * amp * 0.55
+        else:
+            self._shake_dx = self._shake_dy = 0.0
 
         # 补烟花：每 1.2 秒一批，别每帧都爆
         if self._age % 48 == 0:
@@ -186,60 +187,73 @@ class WinnerReveal(QWidget):
 
         # — 中奖名单面板 —
         cx, cy = w / 2, h / 2
-        panel_w = min(w * 0.6, 600)
-        panel_h = min(120 + len(self._winners) * 56, h * 0.7)
-
-        # 入场缩放：以面板中心为原点
-        panel_w *= self._scale
-        panel_h *= self._scale
+        shown = self._winners[:8]
+        row_h = 78
+        content_h = 58 + len(shown) * row_h + (36 if len(self._winners) > 8 else 0)
+        panel_w = min(w * 0.72, 960)
+        # 上下各留 28px 呼吸位，内容多了就往下长，不压字号
+        panel_h = min(content_h + 56, h * 0.86)
         px = cx - panel_w / 2
         py = cy - panel_h / 2
         panel = QRectF(px, py, panel_w, panel_h)
+        # 内容在面板里垂直居中：只按"标题 + 名字"的实际高度算，
+        # 不能拿 py+76 硬顶 —— 人少的时候下面会空出一大块
+        top = py + (panel_h - content_h) / 2
 
-        p.setOpacity(self._opacity)
+        # 面板这一段可以整体位移：抖动只动牌子，不动整屏
+        p.save()
+        if self._shake_dx or self._shake_dy:
+            p.translate(self._shake_dx, self._shake_dy)
 
-        # 背景光晕
-        glow = QRadialGradient(cx, cy, panel_w * 0.75)
-        accent = QColor(skin.accent)
-        accent.setAlpha(34)
-        glow.setColorAt(0, accent)
-        glow.setColorAt(1, QColor(0, 0, 0, 0))
-        p.fillRect(0, 0, w, h, QBrush(glow))
-
-        # 面板底色（先填色，边框交给光晕那层画）
+        # 面板底色：实色，不留透明度。半透明的牌子会把后面的景透出来，
+        # 字看着就脏了。要比皮肤底色再暗一档 —— 跟墙一个色就"没有牌子"，
+        # 名字看着像浮在空中的一片字。
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QBrush(QColor(skin.panel)))
+        p.setBrush(QBrush(QColor(skin.bg).darker(135)))
         p.drawRoundedRect(panel, 20, 20)
 
-        # 呼吸的边框光
-        paint_panel_ring(p, panel, skin, self._age / 40.0, radius=20.0)
+        # 一圈实色边。半径恒定、不呼吸，边界是硬的
+        p.setPen(QPen(QColor(skin.accent), 2))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawRoundedRect(panel, 20, 20)
+
+        # 入场：一圈实线从内向外绽开，只动框不动字
+        if self._scale < 1.0:
+            grow = (1.0 - self._scale) * 40
+            p.setPen(QPen(QColor(skin.accent), 3))
+            p.drawRoundedRect(
+                panel.adjusted(-grow, -grow, grow, grow), 20 + grow, 20 + grow
+            )
 
         # 标题
         p.setPen(QColor(skin.accent))
-        title_font = QFont("Microsoft YaHei UI", int(28 * self._scale), QFont.Weight.Bold)
+        title_font = QFont("Microsoft YaHei UI")
+        title_font.setPointSize(22)
+        title_font.setBold(True)
         p.setFont(title_font)
         p.drawText(
-            int(px), int(py + 10), int(panel_w), int(60 * self._scale),
+            QRectF(px, top, panel_w, 44),
             Qt.AlignmentFlag.AlignCenter, "恭喜中奖",
         )
 
-        # 名单
+        # 名单。字号固定，行高固定 —— 名字一多就往下排，不缩字号。
         p.setPen(QColor(skin.fg))
-        name_font = QFont("Microsoft YaHei UI", int(24 * self._scale))
+        name_font = QFont("Microsoft YaHei UI")
+        name_font.setPointSize(40)
         name_font.setBold(True)
         p.setFont(name_font)
-        for i, name in enumerate(self._winners[:8]):
-            y = int(py + 80 + i * 50)
+        for i, name in enumerate(shown):
             p.drawText(
-                int(px), y, int(panel_w), int(46 * self._scale),
+                QRectF(px, top + 58 + i * row_h, panel_w, 70),
                 Qt.AlignmentFlag.AlignCenter, name,
             )
         if len(self._winners) > 8:
             p.setPen(QColor(skin.muted))
-            small = QFont("Microsoft YaHei UI", int(14 * self._scale))
+            small = QFont("Microsoft YaHei UI")
+            small.setPointSize(15)
             p.setFont(small)
             p.drawText(
-                int(px), int(py + 80 + 8 * 50), int(panel_w), 30,
+                QRectF(px, top + 58 + len(shown) * row_h, panel_w, 34),
                 Qt.AlignmentFlag.AlignCenter, f"...共 {len(self._winners)} 人",
             )
-        p.setOpacity(1.0)
+        p.restore()

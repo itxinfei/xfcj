@@ -102,7 +102,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setObjectName("root")
         self.setWindowTitle("心飞抽奖")
-        self.resize(1440, 900)
+        self._restore_geometry()
 
         # 容器
         container = QWidget()
@@ -119,6 +119,7 @@ class MainWindow(QMainWindow):
 
         # 默认选中抽奖中心
         self._select_page("lottery")
+        self._apply_window_settings()
 
     # ---------------- 顶栏 ----------------
 
@@ -375,6 +376,8 @@ class MainWindow(QMainWindow):
         # 内容区底图是自绘的，换肤后必须让它重画一遍
         self._stack.update()
         self._refresh_top()
+        # 换肤会把样式表整份重置，字号下限和高对比得重新叠回去
+        self._apply_readability()
 
     # ---------------- 设置 ----------------
 
@@ -420,6 +423,113 @@ class MainWindow(QMainWindow):
         if self.statusBar() is not None:
             self.statusBar().showMessage(self._status_text())
 
+    # ---------------- 窗口项（置顶 / 记住尺寸 / 无障碍） ----------------
+
+    def _window_settings(self):
+        try:
+            return getattr(self._settings(), "window", None)
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _restore_geometry(self) -> None:
+        """按设置恢复上次的窗口大小与位置。
+
+        不记的话，每次打开都回到 1440×900 的固定位置，
+        双屏用户每次都要手动拖一次。
+        """
+        from app.core.settings import LAYOUT
+
+        self.resize(LAYOUT.DEFAULT_W, LAYOUT.DEFAULT_H)
+        win = self._window_settings()
+        if win is not None and not bool(getattr(win, "remember_geometry", True)):
+            return
+        import json
+        from pathlib import Path
+
+        p = Path("data/window_state.json")
+        if not p.exists():
+            return
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            w, h = int(d.get("w", 0)), int(d.get("h", 0))
+            if w >= LAYOUT.MIN_W and h >= LAYOUT.MIN_H:
+                self.resize(w, h)
+            if "x" in d and "y" in d:
+                self.move(int(d["x"]), int(d["y"]))
+        except Exception:  # noqa: BLE001 —— 文件坏了就按默认尺寸起
+            pass
+
+    def _save_geometry(self) -> None:
+        win = self._window_settings()
+        if win is not None and not bool(getattr(win, "remember_geometry", True)):
+            return
+        import json
+        from pathlib import Path
+
+        try:
+            p = Path("data")
+            p.mkdir(parents=True, exist_ok=True)
+            (p / "window_state.json").write_text(
+                json.dumps({
+                    "x": self.x(), "y": self.y(),
+                    "w": self.width(), "h": self.height(),
+                }),
+                encoding="utf-8",
+            )
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _apply_window_settings(self) -> None:
+        """置顶开关 + 字号下限 + 高对比。设置保存后会再调一次。"""
+        win = self._window_settings()
+        on_top = bool(getattr(win, "always_on_top", False)) if win else False
+        if bool(self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint) != on_top:
+            self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, on_top)
+            if self.isVisible():
+                self.show()
+        self._apply_readability()
+
+    def _apply_readability(self) -> None:
+        """把「最小字号」与「高对比」叠在当前样式表上。
+
+        这两项不动色板、不改布局，只保证 4 米外能看清：
+        所有小于下限的字号抬到下限，高对比时把次要文字和描边提到主色。
+        """
+        import re
+        from PySide6.QtWidgets import QApplication
+
+        app = QApplication.instance()
+        if app is None:
+            return
+        win = self._window_settings()
+        qss = ThemeManager.render_qss(ThemeManager.current())
+
+        min_px = int(getattr(win, "min_font_px", 11)) if win else 11
+        if min_px > 10:
+            qss = re.sub(
+                r"font-size:\s*(\d+)px",
+                lambda m: f"font-size: {max(int(m.group(1)), min_px)}px",
+                qss,
+            )
+
+        if win is not None and bool(getattr(win, "high_contrast", False)):
+            t = ThemeManager.tokens()
+            qss += f"""
+                QWidget {{ color: {t['text_strong']}; }}
+                QFrame#panel, QTableWidget, QTabWidget::pane {{
+                    border: 1px solid {t['accent']};
+                }}
+                QLabel#pageSub, QLabel#statLabel, QLabel#statTrend {{
+                    color: {t['text']};
+                }}
+                QPushButton {{ border: 1px solid {t['accent']}; }}
+            """
+        app.setStyleSheet(qss)
+
+    def closeEvent(self, event) -> None:
+        self._save_geometry()
+        super().closeEvent(event)
+
     def _open_settings(self) -> None:
         from app.context import AppContext
         from .settings_dialog import SettingsDialog
@@ -428,9 +538,11 @@ class MainWindow(QMainWindow):
         dlg.changed.connect(self._refresh_top)
         dlg.saved.connect(self._refresh_top)
         dlg.saved.connect(self._reapply_stage_skin)
+        dlg.saved.connect(self._apply_window_settings)
         dlg.exec()
         self._refresh_top()
         self._reapply_stage_skin()
+        self._apply_window_settings()
 
     def _reapply_stage_skin(self) -> None:
         """设置保存后，把新配色/字号/显隐刷到已经开着的那个大屏上。

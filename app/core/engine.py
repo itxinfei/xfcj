@@ -58,12 +58,58 @@ class LotteryEngine:
         self,
         session: LotterySession,
         seed: Optional[int] = None,
+        draw_cfg=None,
     ) -> None:
         self.session = session
-        if seed is not None:
-            random.seed(seed)
-        else:
-            random.seed(secrets.randbits(32))
+        # 种子留着。大屏可以开「显示随机种子」，事后要复核某一轮是怎么抽的，
+        # 靠的就是这一串数字；不留下来就永远查不回去。
+        self.seed = seed if seed is not None else secrets.randbits(32)
+        random.seed(self.seed)
+        # 抽奖规则（每人最多中几次、每组名额）。传 None 就是老行为
+        self.draw_cfg = draw_cfg
+
+    # ---------------- 规则过滤 ----------------
+    def eligible(self) -> List[Participant]:
+        """当前真正能被抽中的人（已套上设置里的规矩）。
+
+        界面上「还有几个人能抽」「预览名单」都要看这个，
+        而不是看 session 的原始活跃人数。
+        """
+        return self._eligible()
+
+    def _eligible(self) -> List[Participant]:
+        """先按 session 状态筛，再按设置里的规矩筛。
+
+        这两层以前只有第一层，设置页里「每人最多中 N 次」「每组名额」
+        填了也不管用 —— 抽到的人该重复还是重复。
+        """
+        people = self.session.eligible_participants()
+        cfg = self.draw_cfg
+        if cfg is None:
+            return people
+
+        max_win = int(getattr(cfg, "max_win_per_person", 1) or 0)
+        if max_win > 0:
+            counts: dict = {}
+            for r in self.session.results:
+                if not r.is_voided:
+                    pid = r.participant.id
+                    counts[pid] = counts.get(pid, 0) + 1
+            people = [p for p in people if counts.get(p.id, 0) < max_win]
+
+        quota = str(getattr(cfg, "quota", "none") or "none")
+        per_group = int(getattr(cfg, "quota_per_group", 0) or 0)
+        if quota in ("even", "manual") and per_group > 0:
+            used: dict = {}
+            for r in self.session.results:
+                if not r.is_voided:
+                    key = r.participant.department or "未分组"
+                    used[key] = used.get(key, 0) + 1
+            people = [
+                p for p in people
+                if used.get(p.department or "未分组", 0) < per_group
+            ]
+        return people
 
     # ---------------- 选择参与者 ----------------
 
@@ -114,7 +160,7 @@ class LotteryEngine:
         """抽 1 名。返回 LotteryResult，已自动写入 session。"""
         prize = self._select_prize(prize_id)
 
-        eligible = self.session.eligible_participants()
+        eligible = self.eligible()
         if not eligible:
             raise NoEligibleParticipant("没有符合条件（活跃、未中奖）的参与者")
 

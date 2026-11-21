@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import re
 from pathlib import Path
 from typing import List, Optional
@@ -28,6 +29,64 @@ ID_CARD_RE = re.compile(r"^\d{17}[\dXx]$")
 
 class ImporterError(Exception):
     """导入失败。"""
+
+
+class ImportOptions:
+    """导入时的读法。设置页里可改，默认可读绝大多数中文表。
+
+    以前这里写死 utf-8-sig 和「姓名 / 工号 / 部门」三列，
+    GBK 的导出文件和"学生 / 学号 / 年级"的表格根本进不来。
+    """
+
+    __slots__ = ("encoding", "col_name", "col_g1", "col_g2", "col_code",
+                 "skip_duplicates", "trim_whitespace")
+
+    def __init__(
+        self,
+        encoding: str = "utf-8-sig",
+        col_name: str = "姓名",
+        col_g1: str = "部门",
+        col_g2: str = "小组",
+        col_code: str = "工号",
+        skip_duplicates: bool = True,
+        trim_whitespace: bool = True,
+    ) -> None:
+        self.encoding = encoding or "utf-8-sig"
+        self.col_name = col_name or "姓名"
+        self.col_g1 = col_g1 or "部门"
+        self.col_g2 = col_g2 or "小组"
+        self.col_code = col_code or "工号"
+        self.skip_duplicates = bool(skip_duplicates)
+        self.trim_whitespace = bool(trim_whitespace)
+
+    @classmethod
+    def from_settings(cls, settings) -> "ImportOptions":
+        """从 Settings.importer 拿一份。取不到就用默认。"""
+        imp = getattr(settings, "importer", None) if settings is not None else None
+        if imp is None:
+            return cls()
+        return cls(
+            encoding=getattr(imp, "encoding", "utf-8-sig"),
+            col_name=getattr(imp, "col_name", "姓名"),
+            col_g1=getattr(imp, "col_g1", "部门"),
+            col_g2=getattr(imp, "col_g2", "小组"),
+            col_code=getattr(imp, "col_code", "工号"),
+            skip_duplicates=getattr(imp, "skip_duplicates", True),
+            trim_whitespace=getattr(imp, "trim_whitespace", True),
+        )
+
+    def clean(self, value) -> str:
+        text = "" if value is None else str(value)
+        return text.strip() if self.trim_whitespace else text
+
+    def read_text(self, path: Path) -> str:
+        """按设置的编码读全文。选错编码时依次退回 utf-8、gbk。"""
+        for enc in (self.encoding, "utf-8", "gbk"):
+            try:
+                return path.read_text(encoding=enc)
+            except (UnicodeDecodeError, LookupError):
+                continue
+        raise ImporterError(f"文件编码读不出来（试过 {self.encoding} / utf-8 / gbk）")
 
 
 def _is_phone(s: str) -> bool:
@@ -49,26 +108,26 @@ def _mask_phone(s: str) -> str:
 # CSV
 # ============================================================
 
-def import_csv(path: str | Path) -> List[Participant]:
-    """CSV 至少包含 name 列；可选 employee_id / department / phone / email / weight。
+def import_csv(path: str | Path, options: ImportOptions | None = None) -> List[Participant]:
+    """CSV 至少包含姓名列；可选工号 / 部门 / 手机号 / 邮箱 / 权重。
 
-    兼容 BOM：
-        utf-8-sig 自动剥离 BOM
+    列名与编码都走设置（options），默认仍是「姓名」和 utf-8-sig。
     """
     p = Path(path)
     if not p.exists():
         raise ImporterError(f"文件不存在: {path}")
+    opt = options or ImportOptions()
 
     items: List[Participant] = []
-    with p.open("r", encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            if not row:
-                continue
-            name = (row.get("name") or row.get("姓名") or "").strip()
-            if not name:
-                continue
-            items.append(_row_to_participant(row, name))
+    text = opt.read_text(p)
+    reader = csv.DictReader(io.StringIO(text))
+    for row in reader:
+        if not row:
+            continue
+        name = opt.clean(_pick(row, (opt.col_name, "name", "姓名", "Name")))
+        if not name:
+            continue
+        items.append(_row_to_participant(row, name, opt))
     return items
 
 
@@ -76,10 +135,11 @@ def import_csv(path: str | Path) -> List[Participant]:
 # Excel
 # ============================================================
 
-def import_excel(path: str | Path) -> List[Participant]:
+def import_excel(path: str | Path, options: ImportOptions | None = None) -> List[Participant]:
     p = Path(path)
     if not p.exists():
         raise ImporterError(f"文件不存在: {path}")
+    opt = options or ImportOptions()
 
     wb = load_workbook(p, read_only=True, data_only=True)
     ws = wb.active
@@ -90,43 +150,63 @@ def import_excel(path: str | Path) -> List[Participant]:
         return []
 
     # 列索引
-    header = [(str(h or "").strip()) for h in header_row]
-    idx = {name: i for i, name in enumerate(header)}
+    header = [(opt.clean(h)) for h in header_row]
+    idx = {name: i for i, name in enumerate(header) if name}
 
     items: List[Participant] = []
     for row in rows_iter:
         if not row or row[0] is None:
             continue
-        name = str(row[idx.get("name", idx.get("姓名", 0))] or "").strip()
+        col = next((i for i, h in enumerate(header) if h == opt.col_name), None)
+        if col is None:
+            col = idx.get("name", idx.get("姓名", 0))
+        name = opt.clean(row[col] if col < len(row) else row[0])
         if not name:
             continue
         row_dict = {h: row[i] if i < len(row) else None for h, i in idx.items()}
-        items.append(_row_to_participant(row_dict, name))
+        items.append(_row_to_participant(row_dict, name, opt))
     return items
 
 
-def _row_to_participant(row: dict, name: str) -> Participant:
+def _pick(row: dict, keys: tuple) -> Optional[str]:
+    """按候选列名依次取第一个非空值。"""
+    for k in keys:
+        if not k:
+            continue
+        v = row.get(k)
+        if v is not None and str(v).strip():
+            return str(v)
+    return None
+
+
+def _row_to_participant(row: dict, name: str, options: ImportOptions | None = None) -> Participant:
     """根据一行 dict 构造 Participant。"""
-    def _g(key: str) -> Optional[str]:
-        for alias in _aliases(key):
+    opt = options or ImportOptions()
+
+    def _g(key: str, custom: tuple = ()) -> Optional[str]:
+        for alias in custom + _aliases(key):
             v = row.get(alias)
-            if v is not None and str(v).strip():
-                return str(v).strip()
+            if v is not None and opt.clean(v):
+                return opt.clean(v)
         return None
 
-    weight_raw = row.get("weight") or row.get("权重")
+    weight_raw = _pick(row, ("weight", "权重"))
     try:
         weight = float(weight_raw) if weight_raw else 1.0
     except (TypeError, ValueError):
         weight = 1.0
 
+    g2 = _g("g2", (opt.col_g2,))
+    metadata = {"g2": g2} if g2 else {}
+
     return Participant(
         name=name,
-        employee_id=_g("employee_id"),
-        department=_g("department"),
+        employee_id=_g("employee_id", (opt.col_code,)),
+        department=_g("department", (opt.col_g1,)),
         phone=_g("phone"),
         email=_g("email"),
         weight=weight,
+        metadata=metadata,
     )
 
 
@@ -134,6 +214,7 @@ _ALIASES = {
     "name": ("姓名", "Name", "name"),
     "employee_id": ("工号", "编号", "员工编号", "EmployeeID", "employee_id"),
     "department": ("部门", "Department", "department"),
+    "g2": ("小组", "班组", "Group", "g2"),
     "phone": ("手机号", "电话", "Phone", "phone"),
     "email": ("邮箱", "Email", "email"),
     "weight": ("权重", "Weight", "weight"),
@@ -149,41 +230,40 @@ def _aliases(key: str) -> tuple:
 # TXT（每行一个）
 # ============================================================
 
-def import_txt(path: str | Path) -> List[Participant]:
+def import_txt(path: str | Path, options: ImportOptions | None = None) -> List[Participant]:
     """每行一条记录：自动识别 手机号 / 身份证号 / 姓名。"""
     p = Path(path)
     if not p.exists():
         raise ImporterError(f"文件不存在: {path}")
+    opt = options or ImportOptions()
 
     items: List[Participant] = []
-    with p.open("r", encoding="utf-8-sig") as f:
-        for raw in f:
-            line = raw.strip()
-            if not line or line.startswith("#"):
-                continue
-            line = line.lstrip("\ufeff")
-            if _is_phone(line):
-                items.append(Participant(name=_mask_phone(line), phone=line))
-            elif _is_id_card(line):
-                masked = line[:4] + "**********" + line[14:]
-                items.append(Participant(name=masked))
-            else:
-                # 智能拆：名字 与 手机号 / 编号
-                parts = re.split(r"[\s,，\t]+", line, maxsplit=1)
-                name = parts[0]
-                meta = parts[1] if len(parts) > 1 else None
-                emp_id = None
-                phone = None
-                if meta:
-                    if _is_phone(meta):
-                        phone = meta
-                    else:
-                        emp_id = meta
-                items.append(Participant(
-                    name=name,
-                    employee_id=emp_id,
-                    phone=phone,
-                ))
+    for raw in opt.read_text(p).splitlines():
+        line = raw.strip().lstrip("\ufeff")
+        if not line or line.startswith("#"):
+            continue
+        if _is_phone(line):
+            items.append(Participant(name=_mask_phone(line), phone=line))
+        elif _is_id_card(line):
+            masked = line[:4] + "**********" + line[14:]
+            items.append(Participant(name=masked))
+        else:
+            # 智能拆：名字 与 手机号 / 编号
+            parts = re.split(r"[\s,，\t]+", line, maxsplit=1)
+            name = parts[0]
+            meta = parts[1] if len(parts) > 1 else None
+            emp_id = None
+            phone = None
+            if meta:
+                if _is_phone(meta):
+                    phone = meta
+                else:
+                    emp_id = meta
+            items.append(Participant(
+                name=name,
+                employee_id=emp_id,
+                phone=phone,
+            ))
     return items
 
 
@@ -215,19 +295,24 @@ def import_image_folder(path: str | Path) -> List[Participant]:
 # 智能入口
 # ============================================================
 
-def import_any(path: str | Path) -> List[Participant]:
-    """根据后缀自动选择导入器。"""
+def import_any(path: str | Path, options: ImportOptions | None = None) -> List[Participant]:
+    """根据后缀自动选择导入器。选项只在名称/编码层面起作用，不改逻辑。"""
     p = Path(path)
     suffix = p.suffix.lower()
+    opt = options or ImportOptions()
     if suffix == ".csv":
-        return import_csv(p)
-    if suffix in (".xlsx", ".xlsm"):
-        return import_excel(p)
-    if suffix in (".txt",):
-        return import_txt(p)
-    if p.is_dir():
-        return import_image_folder(p)
-    raise ImporterError(f"无法识别的格式: {path}")
+        items = import_csv(p, opt)
+    elif suffix in (".xlsx", ".xlsm"):
+        items = import_excel(p, opt)
+    elif suffix in (".txt",):
+        items = import_txt(p, opt)
+    elif p.is_dir():
+        items = import_image_folder(p)
+    else:
+        raise ImporterError(f"无法识别的格式: {path}")
+    # 这里只负责解析。去重是"往现有名单里追加"时才该做的事，
+    # 纯解析先去掉重会让「12 条重复 2 条」的原始结果失真。
+    return items
 
 
 # ============================================================

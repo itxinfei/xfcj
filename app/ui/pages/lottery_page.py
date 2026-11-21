@@ -485,10 +485,12 @@ class LotteryPage(QWidget):
         session = AppContext.session
         if not session:
             return
-        names = "\n".join(p.name for p in session.eligible_participants()[:50])
+        draw_cfg = getattr(getattr(AppContext, "settings", None), "draw", None)
+        eligible = LotteryEngine(session, draw_cfg=draw_cfg).eligible()
+        names = "\n".join(p.name for p in eligible[:50])
         QMessageBox.information(
             self, "预览名单（前 50 名）",
-            f"共 {len(session.eligible_participants())} 名活跃参与者\n\n{names}..."
+            f"共 {len(eligible)} 名可抽参与者\n\n{names}" + ("..." if len(eligible) > 50 else "")
         )
 
     def _launch_stage(self) -> None:
@@ -504,21 +506,41 @@ class LotteryPage(QWidget):
         if prize is None or not prize.is_available:
             QMessageBox.warning(self, "提示", "所选奖品已抽完，请选择其他奖项")
             return
-        if not session.eligible_participants():
+
+        draw_cfg = getattr(getattr(AppContext, "settings", None), "draw", None)
+        eligible = LotteryEngine(session, draw_cfg=draw_cfg).eligible()
+        # 「没人可抽就不让开」默认开着；关掉之后允许空池上大屏，
+        # 现场有时候要先把屏打上去解释两句再抽。
+        if not eligible and bool(getattr(draw_cfg, "block_on_empty", True)):
             QMessageBox.warning(self, "提示", "没有可参与抽奖的活跃人员")
             return
 
+        # 人数与奖项是现场的硬信息，勾了确认就先问一句
+        winners = self._winners_spin.value()
+        if bool(getattr(draw_cfg, "confirm_before_draw", False)):
+            ans = QMessageBox.question(
+                self, "确认开抽",
+                f"即将抽「{prize.name}」{winners} 位，可抽 {len(eligible)} 人。\n确认开始？",
+            )
+            if ans != QMessageBox.StandardButton.Yes:
+                return
+
         if self._stage is None:
             self._stage = StageWindow()
+            # 结束信号只连一次。每次启动都连一遍的话，
+            # 第二次启动后一次抽完会回调两次，页面被刷两遍。
+            self._stage.draw_finished.connect(self._on_stage_finished)
         # 读取隐私模式设置
         settings = AppContext.json_repo.load_settings()
         cover_cfg = settings.get("cover", {})
         privacy_mode = cover_cfg.get("privacy_mode", False)
         # 部门筛选
         dept = self._dept_combo.currentData()
-        # 同步参数
-        winners = self._winners_spin.value()
-        self._stage.set_event("XX 公司 2026 年度盛典")
+        # 活动名走设置里的文案，不能写死；之前大屏永远显示默认活动名
+        w = getattr(AppContext.settings, "wording", None) if AppContext.settings else None
+        title = (getattr(w, "event_name", "") or "").strip() or "XX 公司 2026 年度盛典"
+        subtitle = (getattr(w, "event_subtitle", "") or "").strip()
+        self._stage.set_event(title, subtitle)
         self._stage.set_session(session, prize, winners, privacy_mode=privacy_mode, department=dept)
         self._stage.draw_finished.connect(self._on_stage_finished)
 

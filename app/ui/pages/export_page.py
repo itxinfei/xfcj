@@ -33,7 +33,21 @@ class ExportPage(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._build_ui()
+        self._apply_export_settings()
         self._refresh()
+
+    def _export_settings(self):
+        settings = getattr(AppContext, "settings", None)
+        return getattr(settings, "exporter", None) if settings else None
+
+    def _apply_export_settings(self) -> None:
+        """默认格式取设置里的 format。以前三个下拉永远停在 CSV 第一项。"""
+        cfg = self._export_settings()
+        fmt = str(getattr(cfg, "format", "xlsx") or "xlsx")
+        for combo in (self._winner_fmt, self._part_fmt, self._prize_fmt):
+            idx = combo.findData("." + fmt)
+            if idx >= 0:
+                combo.setCurrentIndex(idx)
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
@@ -205,6 +219,10 @@ class ExportPage(QWidget):
         self._saved_path = path
         self._saved_lbl.setText(f"{summary}　{path}")
         self._saved_bar.setVisible(True)
+        cfg = self._export_settings()
+        if bool(getattr(cfg, "open_after_export", True)):
+            # 勾了「导出后打开文件夹」，导完直接把窗口带过去
+            self._open_saved_folder()
 
     def _open_saved_folder(self) -> None:
         if not self._saved_path:
@@ -216,7 +234,12 @@ class ExportPage(QWidget):
         if session is None or not session.results:
             QMessageBox.information(self, "提示", "暂无中奖记录")
             return
-        results = [r for r in session.results if not r.is_voided]
+        cfg = self._export_settings()
+        # 作废的记录默认不导：它们不代表"谁拿到了奖"
+        if bool(getattr(cfg, "include_voided", False)):
+            results = list(session.results)
+        else:
+            results = [r for r in session.results if not r.is_voided]
         if not results:
             QMessageBox.information(self, "提示", "暂无有效中奖记录")
             return
@@ -239,6 +262,9 @@ class ExportPage(QWidget):
         session = AppContext.session
         if session is None:
             return
+        cfg = self._export_settings()
+        # 敏感字段默认不落盘：导出文件经常被转发，手机号原样发出去很难收回
+        keep_sensitive = bool(getattr(cfg, "include_sensitive", False))
         ext = self._part_fmt.currentData()
         path, _ = QFileDialog.getSaveFileName(
             self, "导出参与者",
@@ -247,6 +273,8 @@ class ExportPage(QWidget):
         )
         if not path:
             return
+        # 用户手写的后缀优先：选 Excel 却存成 .csv，之前会把 xlsx 写进 CSV
+        ext = _effective_ext(path, ext)
         try:
             if ext == ".xlsx":
                 from openpyxl import Workbook
@@ -267,7 +295,8 @@ class ExportPage(QWidget):
                     ws.cell(row=i, column=1, value=p.name)
                     ws.cell(row=i, column=2, value=p.employee_id or "")
                     ws.cell(row=i, column=3, value=p.department or "")
-                    ws.cell(row=i, column=4, value=p.phone or "")
+                    ws.cell(row=i, column=4,
+                            value=(p.phone or "") if keep_sensitive else _masked(p.phone))
                     ws.cell(row=i, column=5, value=p.weight)
                     ws.cell(row=i, column=6, value=status_map.get(p.status, p.status))
                 wb.save(path)
@@ -278,8 +307,10 @@ class ExportPage(QWidget):
                     w.writerow(["姓名", "工号", "部门", "手机号", "权重", "状态"])
                     for p in session.participants:
                         w.writerow([p.name, p.employee_id or "", p.department or(),
-                                    p.phone or "", p.weight, p.status])
-            self._show_saved(f"已导出 {len(session.participants)} 位参与者", path)
+                                    (p.phone or "") if keep_sensitive else _masked(p.phone),
+                                    p.weight, p.status])
+            note = "" if keep_sensitive else "（手机号已脱敏）"
+            self._show_saved(f"已导出 {len(session.participants)} 位参与者{note}", path)
         except Exception as e:
             QMessageBox.critical(self, "导出失败", str(e))
 
@@ -296,14 +327,58 @@ class ExportPage(QWidget):
         )
         if not path:
             return
+        ext = _effective_ext(path, self._prize_fmt.currentData())
         try:
-            import csv
-            with open(path, "w", encoding="utf-8-sig", newline="") as f:
-                w = csv.writer(f)
-                w.writerow(["奖项名称", "类别", "总数量", "剩余", "价值"])
-                for p in session.prizes:
-                    w.writerow([p.name, category_label(p.category), p.total_quantity,
-                                p.remaining_quantity, p.value or ""])
+            if ext == ".xlsx":
+                from openpyxl import Workbook
+                from openpyxl.styles import Alignment, Font, PatternFill
+
+                wb = Workbook()
+                ws = wb.active
+                ws.title = "奖品"
+                header_font = Font(bold=True)
+                header_fill = PatternFill(start_color="DDDDDD", end_color="DDDDDD",
+                                          fill_type="solid")
+                for col, h in enumerate(["奖项名称", "类别", "总数量", "剩余", "价值"], 1):
+                    cell = ws.cell(row=1, column=col, value=h)
+                    cell.font = header_font
+                    cell.fill = header_fill
+                    cell.alignment = Alignment(horizontal="center")
+                for i, p in enumerate(session.prizes, 2):
+                    ws.cell(row=i, column=1, value=p.name)
+                    ws.cell(row=i, column=2, value=category_label(p.category))
+                    ws.cell(row=i, column=3, value=p.total_quantity)
+                    ws.cell(row=i, column=4, value=p.remaining_quantity)
+                    ws.cell(row=i, column=5, value=p.value or "")
+                wb.save(path)
+            else:
+                import csv
+                with open(path, "w", encoding="utf-8-sig", newline="") as f:
+                    w = csv.writer(f)
+                    w.writerow(["奖项名称", "类别", "总数量", "剩余", "价值"])
+                    for p in session.prizes:
+                        w.writerow([p.name, category_label(p.category), p.total_quantity,
+                                    p.remaining_quantity, p.value or ""])
             self._show_saved(f"已导出 {len(session.prizes)} 个奖项", path)
         except Exception as e:
             QMessageBox.critical(self, "导出失败", str(e))
+
+
+def _masked(phone: str) -> str:
+    """手机号脱敏：138****8001。非 11 位手机号原样返回。"""
+    s = (phone or "").strip()
+    if len(s) == 11 and s.startswith("1"):
+        return f"{s[:3]}****{s[7:]}"
+    return s
+
+
+def _effective_ext(path: str, chosen: str) -> str:
+    """以用户实际填的后缀为准。
+
+    下拉选了 Excel、手写文件名却是 .csv，之前会把 xlsx 二进制写进 .csv，
+    打开就是乱码。后缀写了什么就按什么写。
+    """
+    suffix = Path(path).suffix.lower()
+    if suffix in (".csv", ".xlsx"):
+        return suffix
+    return chosen

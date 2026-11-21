@@ -130,6 +130,7 @@ settle(360)
 shot(stage, "08_stage_idle.png")
 
 stage._scroll._display_text = stage._candidate_names[5]
+stage._scroll._placeholder = False      # 这一帧是"抽奖中"，不是待抽占位
 stage._scroll.show()
 stage._effects_stack.setCurrentWidget(stage._scroll)
 stage._effects_stack.show()

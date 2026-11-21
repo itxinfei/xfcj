@@ -1,0 +1,31 @@
+fix: 大屏大字改字体直绘，设置全量接线
+
+大屏文字这一次是真的清楚了，几处根因一起拆掉：
+
+- countdown / effect_scroll / winner_reveal 的 paintEvent 全部改成
+  drawText 一步到位。上一版是 addText 转 QPainterPath 再 strokePath
+  描边、fillPath 填充，描边宽度按字号比例算，320 号的字描边就有 8px，
+  「1」的竖画和 GO 的 O 内圈直接被吃成灰边。
+- 滚动过程中字号不再从 1.03 收到 1.0。字号一变就要重新排版，投到墙上
+  就是「字在抖」。
+- 倒计时彻底静态化：没有缩放、没有淡入、没有柔光，每秒只换数字。
+- 揭晓面板去掉 windowOpacity 淡入和 p.setOpacity 整块半透明，字号不再
+  跟着入场缩放走；面板底色比皮肤底色暗一档、改用硬边实线，不再画呼吸
+  外晕；内容组按「标题 + 名字」的实际高度垂直居中。
+- effect_slot 不再用 setOpacity 做渐隐，改中线 accent、其余 muted 实色。
+- stage_paint 删掉 paint_shine_sweep（半透明光带压在字上就是糊字）和
+  paint_panel_ring，待抽占位字从 muted 灰改正文色。
+
+设置接线这一批把设置页里「改了没反应」的字段接到真实消费点：
+
+- wording：底栏提示、状态文案、称谓、单位、种子显示全部改读设置
+- animation：decay / auto_next_ms / shake_on_reveal 接进滚动与揭晓
+- draw：max_win_per_person / quota 分组限流 / confirm_before_draw /
+  block_on_empty / seed_visible 接进引擎与大屏
+- data：7 列表格、小组列、分页、手机号打码、默认排序
+- importer：ImportOptions（编码、自定义列名、去空白、跳过重复）
+- exporter：默认格式、含作废、含敏感字段、导出后打开
+- window：记住窗口尺寸、置顶、高对比、最小字号、Esc / 空格 / F11
+- audio：循环试听确认已接通
+
+验证：pytest 131 passed；tools/ui_audit 306/306 全过。

@@ -49,13 +49,11 @@ class VoidRedrawPage(QWidget):
         head.addWidget(btn_refresh)
         outer.addLayout(head)
 
-        hint = QLabel(
-            "「作废」将恢复奖品库存与参与者抽奖资格；"
-            "「补抽」先作废该记录，然后用同一奖项再抽一名。"
-        )
+        hint = QLabel(self._void_note())
         hint.setObjectName("pageSub")
         hint.setWordWrap(True)
         outer.addWidget(hint)
+        self._hint = hint
 
         # 操作行
         action_row = QHBoxLayout()
@@ -110,6 +108,16 @@ class VoidRedrawPage(QWidget):
         outer.addWidget(self._foot)
 
     # ---------------- Logic ----------------
+
+    @staticmethod
+    def _void_note() -> str:
+        """作废说明。设置里改过就用改过的，留空回默认。"""
+        w = getattr(AppContext.settings, "wording", None) if AppContext.settings else None
+        text = getattr(w, "text_void_note", "") if w is not None else ""
+        if isinstance(text, str) and text.strip():
+            return text.strip()
+        return ("「作废」将恢复奖品库存与参与者抽奖资格；"
+                "「补抽」先作废该记录，然后用同一奖项再抽一名。")
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)

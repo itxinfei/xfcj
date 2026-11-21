@@ -8,11 +8,11 @@ from __future__ import annotations
 import random
 from typing import List, Optional
 
-from PySide6.QtCore import QRect, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor, QFont, QPainterPath, QPen, QPainter
+from PySide6.QtCore import QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
-from app.ui.stage_paint import paint_backdrop, paint_shine_sweep, paint_text_glow, window_rect_for
+from app.ui.stage_paint import paint_backdrop, window_rect_for
 from app.ui.stage_skin import StageSkin, resolve
 
 
@@ -32,6 +32,9 @@ class ScrollEffect(QWidget):
         self._skin: StageSkin = resolve("deep")
         self._font_scale: float = 1.0
         self._align = Qt.AlignmentFlag.AlignCenter
+        # 是否在落定前减速。关掉就是一格一格匀速跳到终点。
+        self._decay: bool = True
+        self._base_interval: int = 30
         # 每帧只画一个名字，必须整块铺底，否则上一帧的字会留在下面
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
 
@@ -40,9 +43,10 @@ class ScrollEffect(QWidget):
         # 落定后的收束，单独一个计时器：滚动计时器已经停了
         self._finish_timer = QTimer(self)
         self._finish_timer.timeout.connect(self._on_finish_tick)
-        self._shine: float = 0.0
         self._done_emitted: bool = False
         self._letter_spacing: float = 0.0
+        # true 表示中央这行是"请上台"之类的待抽占位，不是滚动出来的名字
+        self._placeholder: bool = False
 
     def set_skin(
         self,
@@ -70,18 +74,30 @@ class ScrollEffect(QWidget):
         """设置基础滚动间隔（越小越快）。"""
         self._base_interval = ms
 
+    def set_decay(self, enabled: bool) -> None:
+        """落定前是否减速。关掉之后节奏恒速，适合"快出结果"的场子。"""
+        self._decay = bool(enabled)
+
+    def show_placeholder(self, text: str) -> None:
+        """待抽状态：中央安静地摆一句占位，不做发光和描边。"""
+        self._placeholder = True
+        self._display_text = text
+        self._scale = 1.0
+        self.show()
+        self.update()
+
     def start(
         self,
         candidates: List[str],
         winner: str,
         total_ticks: int = 50,
     ) -> None:
+        self._placeholder = False
         self._candidates = list(candidates) if candidates else ["·"]
         self._winner = winner
         self._display_text = random.choice(self._candidates)
         self._tick = 0
         self._scale = 1.0
-        self._shine = 0.0
         self._done_emitted = False
         self._total_ticks = total_ticks
         base = getattr(self, '_base_interval', 30)
@@ -106,15 +122,16 @@ class ScrollEffect(QWidget):
         # 减速（根据基础间隔动态调整上限）
         base = getattr(self, '_base_interval', 30)
         max_interval = base + 520
-        interval = int(base + (max_interval - base) * (progress ** 2.5))
+        ramp = (progress ** 2.5) if self._decay else 0.0
+        interval = int(base + (max_interval - base) * ramp)
         self._timer.setInterval(interval)
 
         if self._tick >= self._total_ticks:
             self._display_text = self._winner or ""
             self._scale = 1.0
             self._timer.stop()
-            self._shine = 0.0
-            # 落定后扫一道光，再定格
+            # 落定就收束，不再扫光/回弹：掠过字形的那道光是半透明的，
+            # 投影上看起来就像字被糊了一道
             self._finish_timer.start(16)
             self.update()
             return
@@ -125,22 +142,17 @@ class ScrollEffect(QWidget):
         else:
             self._display_text = random.choice(self._candidates)
 
-        # 越到后面越稳，末段带一点回弹
-        self._scale = 1.0 + 0.05 * (1 - progress)
+        # 字号恒定。上一版让字号一路从 1.03 收到 1.0，
+        # 每帧都要按新字号重新排版，投到墙上就是"字在抖"。
         self.update()
 
     def _on_finish_tick(self) -> None:
-        """落定后的掠光与收束。"""
-        self._shine += 0.05
-        if self._shine >= 1.0:
-            self._shine = 1.0
-            self._finish_timer.stop()
-            # 只发一次：计时器被意外重启或重复调用时，不能把下一轮抽奖带起来
-            if not self._done_emitted:
-                self._done_emitted = True
-                self.finished.emit()
-        else:
-            self.update()
+        """落定。只发一次结束信号，把下一轮/揭晓交给上层。"""
+        self._finish_timer.stop()
+        # 计时器被意外重启或重复调用时，不能把下一轮抽奖带起来
+        if not self._done_emitted:
+            self._done_emitted = True
+            self.finished.emit()
 
     def _name_font(self, font_size: int) -> QFont:
         """姓名字体。字距单拎出来，方便测试直接验它的效果。"""
@@ -154,22 +166,13 @@ class ScrollEffect(QWidget):
         return font
 
     def _font_size(self, w: int, h: int) -> int:
-        """实际绘制用的字号。
+        """实际绘制用的字号。只由控件尺寸和设置里的字号倍率决定。
 
-        缩放是折进字号里的：先算出缩放后的字号再光栅化，
-        而不是把已经画好的字用坐标系放大 —— 后者每一帧都在做插值，字边发灰。
+        这里不再乘一个随帧变化的缩放系数：字号一变就要重新排版，
+        滚动看起来就不是"字在走"而是"字在抖"。
         """
         base = max(12, int(min(w, h) * 0.22 * self._font_scale))
         return max(12, int(round(base * self._scale)))
-
-    @staticmethod
-    def _outline_width(font_size: int) -> int:
-        """深色描边宽度。超过字号的 3% 就会把笔画吃窄，大字会变成空心描边字。"""
-        return max(2, int(font_size * 0.025))
-
-    @staticmethod
-    def _glow_width(font_size: int) -> int:
-        return max(3, int(font_size * 0.045))
 
     def paintEvent(self, event) -> None:
         p = QPainter(self)
@@ -186,39 +189,9 @@ class ScrollEffect(QWidget):
         font = self._name_font(font_size)
         p.setFont(font)
 
-        # 中心（就位后再按对齐方式摆）
-        cy = h / 2
-
-        metrics = p.fontMetrics()
-        text_w = metrics.horizontalAdvance(self._display_text)
-        if self._align == Qt.AlignmentFlag.AlignLeft:
-            # 左边留一屏边距，长名字也不会贴边
-            x = max(40, int(w * 0.08))
-        else:
-            x = (w - text_w) / 2
-        baseline = cy + font_size * 0.35
-
-        # 描边用面板色，纯色填充用点缀色 —— 不做渐变，投影上更干净
-        path = QPainterPath()
-        path.addText(x, baseline, font, self._display_text)
-
-        # 外发光只给深底：白底上红色柔光会糊成一圈粉边，看着像没擦干净。
-        # 落定后最亮，滚动时收着，避免一路都在闪。
-        if skin.on_dark:
-            glow_strength = 0.35 + 0.65 * self._shine
-            paint_text_glow(p, path, skin.accent, self._glow_width(font_size), glow_strength)
-
-        # 深底上描一圈底色边，把字从背景里剥出来；
-        # 浅底描白边等于把字描糊，直接不描。
-        if skin.on_dark:
-            pen = QPen(QColor(skin.panel))
-            pen.setWidth(self._outline_width(font_size))
-            p.strokePath(path, pen)
-
-        p.fillPath(path, QBrush(QColor(skin.accent)))
-
-        # 落定那一刻扫一道斜光
-        if self._shine > 0:
-            text_rect = QRectF(x - text_w * 0.05, baseline - font_size * 0.95,
-                               text_w * 1.1, font_size * 1.25)
-            paint_shine_sweep(p, text_rect, skin, self._shine)
+        # 直接交给字体引擎：字形 → 位图，一步成型。
+        # 上一版是先 addText 转成路径再描边填充，描边宽度按字号比例算，
+        # 字号一大就把窄笔画吃窄，字看着"胖瘦不均、边缘发毛"。
+        # 待抽占位用正文色，不用 muted 灰：灰字在深底上远看像没渲染完
+        p.setPen(QPen(QColor(skin.fg if self._placeholder else skin.accent)))
+        p.drawText(QRectF(0, 0, w, h), Qt.AlignmentFlag.AlignCenter, self._display_text)
