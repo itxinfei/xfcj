@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://gitee.com/itxinfei/choujiang/stargazers"><img src="https://gitee.com/itxinfei/choujiang/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/choujiang/members"><img src="https://gitee.com/itxinfei/choujiang/badge/fork.svg?theme=gvp" alt="fork"></a>
-  <img src="https://img.shields.io/badge/version-v3.0.1-brightgreen.svg" alt="version">
+  <img src="https://img.shields.io/badge/version-v3.0.2-brightgreen.svg" alt="version">
   <img src="https://img.shields.io/badge/release-2026.11-blue.svg" alt="release">
   <img src="https://img.shields.io/badge/python-3.10+-3776AB.svg?logo=python&logoColor=white" alt="python">
   <img src="https://img.shields.io/badge/GUI-PySide6-41CD52.svg" alt="PySide6">
