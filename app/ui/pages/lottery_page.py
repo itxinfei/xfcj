@@ -79,7 +79,7 @@ class LotteryPage(QWidget):
         h = QHBoxLayout()
         title = QLabel("抽奖中心")
         title.setObjectName("pageTitle")
-        sub = QLabel("配置本轮抽奖参数，然后启动全屏大屏")
+        sub = QLabel("选奖项、定人数，然后打开大屏")
         sub.setObjectName("pageSub")
 
         title_wrap = QVBoxLayout()
@@ -145,7 +145,7 @@ class LotteryPage(QWidget):
 
         left = QVBoxLayout()
         left.setSpacing(4)
-        title = QLabel("准备就绪")
+        title = QLabel("下一奖项")
         title.setStyleSheet(
             f"font-size: 18px; font-weight: 600; color: {ThemeManager.tokens()['text_strong']};")
         left.addWidget(title)
@@ -158,7 +158,7 @@ class LotteryPage(QWidget):
         btn_list = QPushButton("预览名单")
         btn_list.clicked.connect(self._preview_names)
         h.addWidget(btn_list)
-        btn_launch = QPushButton("启动全屏大屏")
+        btn_launch = QPushButton("打开抽奖大屏")
         btn_launch.setObjectName("btnLaunch")
         btn_launch.clicked.connect(self._launch_stage)
         h.addWidget(btn_launch)
@@ -217,9 +217,9 @@ class LotteryPage(QWidget):
         panel, layout = self._panel("大屏动效")
 
         effects = [
-            ("大字号滚动", "3-2-1 倒数减速定格", "scroll"),
-            ("九宫格翻牌", "头像阵列齐翻", "grid"),
-            ("老虎机", "3 列滚轮对齐", "slot"),
+            ("大字号滚动", "倒数三秒，名字减速停下", "scroll"),
+            ("九宫格翻牌", "名字在九格里翻出来", "grid"),
+            ("老虎机", "三列滚轮，最后一格对齐", "slot"),
         ]
         self._effect_btns = []
         h = QHBoxLayout()
@@ -294,7 +294,9 @@ class LotteryPage(QWidget):
 
     def _select_effect(self, key: str, card: QFrame) -> None:
         self._current_effect = key
-        edge = ThemeManager.tokens()["accent2"]
+        # 选中的卡片跟侧栏用同一个色。页面上只留这一种强调色，
+        # 否则红色主按钮、青色选中框、绿色标签一起亮，看不出重点。
+        edge = ThemeManager.tokens()["accent"]
         for k, c in self._effect_btns:
             if k == key:
                 c.setStyleSheet(
@@ -335,7 +337,7 @@ class LotteryPage(QWidget):
             self._stat_next["value"].setText(category_label(next_prize.category))
             self._stat_next["trend"].setText(f"剩 {next_prize.remaining_quantity} 名")
             self._launch_sub.setText(
-                f"下一奖项 · {next_prize.name} · 剩 {next_prize.remaining_quantity} 名"
+                f"{next_prize.name} · 剩 {next_prize.remaining_quantity} 名"
             )
         else:
             self._stat_next["value"].setText("—")

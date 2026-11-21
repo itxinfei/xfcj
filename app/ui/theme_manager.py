@@ -33,6 +33,12 @@ def _tokens(**kw) -> Dict[str, str]:
     t = dict(kw)
     t.setdefault("on_accent", "#FFFFFF")
     t.setdefault("icon_check", "check.svg")
+    # 侧栏悬停底色：跟选中的同一色相，只是更淡。悬停用另一个色相（比如青色）
+    # 会让红底主题的菜单看着脏，所以按主题各自给。
+    t.setdefault("nav_hover", t.get("accent2_soft", "transparent"))
+    # 选中项的字色：浅底主题要压深，否则白字贴在近白底上读不出来。
+    # 下面五套主题各自写死了值，这里的兜底只在新增主题漏配时兜住。
+    t.setdefault("nav_sel_text", t.get("text_strong", "#FFFFFF"))
     return t
 
 
@@ -51,7 +57,8 @@ DARK = _tokens(
     input="#080C14", input_focus="#0B1119", line="#232D40", line_strong="#2C3548",
     sidebar_a="#090C13", sidebar_b="#04060A", nav_text="#A9B5C9",
     nav_sel_a="rgba(229, 72, 77, 13%)", nav_sel_b="rgba(229, 72, 77, 4%)",
-    nav_sel_c="rgba(229, 72, 77, 0%)",
+    nav_sel_c="rgba(229, 72, 77, 0%)", nav_hover="rgba(229, 72, 77, 6%)",
+    nav_sel_text="#F4F7FF",
     btn_a="#141C2B", btn_b="#0D131F", btn_text="#DDE4F0",
     btn_line="#232D40", btn_line_top="#303C55",
     btn_hover_a="#1C2637", btn_hover_b="#131B29",
@@ -85,7 +92,8 @@ LIGHT = _tokens(
     input="#FFFFFF", input_focus="#FFFFFF", line="#D7DBE3", line_strong="#BFC5D1",
     sidebar_a="#FFFFFF", sidebar_b="#F7F8FA", nav_text="#4C5364",
     nav_sel_a="rgba(192, 39, 45, 12%)", nav_sel_b="rgba(192, 39, 45, 4%)",
-    nav_sel_c="rgba(192, 39, 45, 0%)",
+    nav_sel_c="rgba(192, 39, 45, 0%)", nav_hover="rgba(192, 39, 45, 7%)",
+    nav_sel_text="#8E1218",
     btn_a="#FFFFFF", btn_b="#F2F4F7", btn_text="#2A2F3A",
     btn_line="#DDE1E8", btn_line_top="#FFFFFF",
     btn_hover_a="#FFFFFF", btn_hover_b="#EDF1F6",
@@ -120,7 +128,8 @@ CINNABAR = _tokens(
     input="#331113", input_focus="#3A1618", line="#5A2C30", line_strong="#6E3A3E",
     sidebar_a="#331114", sidebar_b="#1F0709", nav_text="#E8CDC4",
     nav_sel_a="rgba(232, 176, 75, 16%)", nav_sel_b="rgba(232, 176, 75, 5%)",
-    nav_sel_c="rgba(232, 176, 75, 0%)",
+    nav_sel_c="rgba(232, 176, 75, 0%)", nav_hover="rgba(232, 176, 75, 8%)",
+    nav_sel_text="#FFF6EE",
     btn_a="#43191C", btn_b="#341113", btn_text="#F7E9DF",
     btn_line="#5A2C30", btn_line_top="#74403F",
     btn_hover_a="#522226", btn_hover_b="#3C1517",
@@ -155,7 +164,8 @@ CELADON = _tokens(
     input="#FFFFFF", input_focus="#FFFFFF", line="#CAD8D1", line_strong="#ADBFB6",
     sidebar_a="#F9FCFA", sidebar_b="#E4EDE7", nav_text="#3E5049",
     nav_sel_a="rgba(46, 125, 107, 14%)", nav_sel_b="rgba(46, 125, 107, 5%)",
-    nav_sel_c="rgba(46, 125, 107, 0%)",
+    nav_sel_c="rgba(46, 125, 107, 0%)", nav_hover="rgba(46, 125, 107, 7%)",
+    nav_sel_text="#1F5D4F",
     btn_a="#FFFFFF", btn_b="#EFF5F1", btn_text="#21332C",
     btn_line="#CAD8D1", btn_line_top="#FFFFFF",
     btn_hover_a="#FFFFFF", btn_hover_b="#E4EDE7",
@@ -190,7 +200,8 @@ INK = _tokens(
     input="#FDFBF6", input_focus="#FFFDF9", line="#D6CEBE", line_strong="#BDB3A2",
     sidebar_a="#FAF6EE", sidebar_b="#F0EADD", nav_text="#454038",
     nav_sel_a="rgba(166, 43, 37, 12%)", nav_sel_b="rgba(166, 43, 37, 4%)",
-    nav_sel_c="rgba(166, 43, 37, 0%)",
+    nav_sel_c="rgba(166, 43, 37, 0%)", nav_hover="rgba(166, 43, 37, 7%)",
+    nav_sel_text="#7D1D18",
     btn_a="#FEFCF7", btn_b="#F4EFE5", btn_text="#2A2620",
     btn_line="#D6CEBE", btn_line_top="#FFFFFF",
     btn_hover_a="#FFFEFA", btn_hover_b="#EDE6D8",
@@ -273,7 +284,7 @@ def palette_for(tokens: Dict[str, str]) -> QPalette:
         QPalette.ColorRole.ToolTipBase: tokens["menu_bg"],
         QPalette.ColorRole.ToolTipText: tokens["text"],
         QPalette.ColorRole.PlaceholderText: tokens["text_dim"],
-        QPalette.ColorRole.Link: tokens["accent2"],
+        QPalette.ColorRole.Link: tokens["accent_text"],
         QPalette.ColorRole.Mid: tokens["line"],
         QPalette.ColorRole.Dark: tokens["line"],
         QPalette.ColorRole.Light: tokens["line_strong"],

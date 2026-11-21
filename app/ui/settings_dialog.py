@@ -642,13 +642,13 @@ class SettingsDialog(QDialog):
             padding: 12px 6px 8px 6px; font-size: 13px; color: {t['nav_text']}; outline: none;
         }}
         QListWidget#settingsNav::item {{
-            min-height: 34px; max-height: 34px; border-radius: 6px;
-            padding-left: 10px; border-left: 1px solid transparent;
+            min-height: 32px; max-height: 32px; border-radius: 6px;
+            padding-left: 9px; border: 1px solid transparent;
         }}
-        QListWidget#settingsNav::item:hover {{ background: {t['accent2_soft']}; color: {t['text_strong']}; }}
+        QListWidget#settingsNav::item:hover {{ color: {t['text_strong']}; }}
         QListWidget#settingsNav::item:selected {{
-            background: {t['input']}; color: {t['accent_text']}; font-weight: 600;
-            border-left: 1px solid {t['accent']};
+            background: transparent; color: {t['accent_text']}; font-weight: 600;
+            border: 1px solid {t['accent']};
         }}
         QLabel#settingsSectionTitle {{
             font-size: 15px; font-weight: 600; color: {t['text_strong']};
@@ -657,38 +657,36 @@ class SettingsDialog(QDialog):
         QLabel#settingsLabel {{ font-size: 12.5px; color: {t['text']}; }}
         QLabel#settingsHint {{ font-size: 11.5px; color: {t['text_dim']}; }}
         QPushButton#settingsPrimary {{
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                        stop:0 {t['accent_btn_a']}, stop:1 {t['accent_btn_b']});
+            background: {t['accent']};
             color: {t['on_accent']}; border: 1px solid {t['accent']};
             border-radius: 8px; padding: 6px 20px; font-size: 13px; font-weight: 600;
         }}
         QPushButton#settingsPrimary:hover {{
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                        stop:0 {t['accent_hi']}, stop:1 {t['accent_btn_b']});
+            background: {t['accent_btn_a']};
             border-color: {t['accent_hi']};
         }}
-        QPushButton#settingsPrimary:focus {{ border: 1px solid {t['accent2']}; }}
+        QPushButton#settingsPrimary:focus {{ border: 1px solid {t['accent_ring']}; }}
         QPushButton#settingsGhost {{
             background: {t['btn_b']}; color: {t['btn_text']}; border: 1px solid {t['btn_line']};
             border-radius: 8px; padding: 6px 14px; font-size: 12.5px;
         }}
-        QPushButton#settingsGhost:hover {{ background: {t['btn_hover_b']}; border-color: {t['accent2_line']}; }}
-        QPushButton#settingsGhost:focus {{ border: 1px solid {t['accent2']}; }}
+        QPushButton#settingsGhost:hover {{ background: {t['btn_hover_b']}; border-color: {t['line_strong']}; }}
+        QPushButton#settingsGhost:focus {{ border: 1px solid {t['accent']}; }}
         QSpinBox, QDoubleSpinBox, QComboBox, QLineEdit {{
             background: {t['input']}; border: 1px solid {t['line']}; border-radius: 8px;
             padding: 5px 8px; font-size: 12.5px; min-height: 22px; color: {t['text']};
             selection-background-color: {t['accent']}; selection-color: {t['on_accent']};
         }}
         QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QLineEdit:focus {{
-            border: 1px solid {t['accent2']}; background: {t['input_focus']};
+            border: 1px solid {t['accent']}; background: {t['input_focus']};
         }}
         QComboBox::drop-down {{ border: none; width: 20px; }}
         QComboBox QAbstractItemView {{
             background: {t['menu_bg']}; border: 1px solid {t['line_strong']};
-            selection-background-color: {t['accent2_soft2']}; selection-color: {t['text_strong']}; outline: none;
+            selection-background-color: {t['nav_sel_a']}; selection-color: {t['nav_sel_text']}; outline: none;
         }}
         QCheckBox {{ font-size: 12.5px; color: {t['text']}; spacing: 6px; }}
-        QCheckBox:focus {{ color: {t['accent2']}; }}
+        QCheckBox:focus {{ color: {t['accent_text']}; }}
         QScrollArea {{ background: {t['bg_base']}; border: none; }}
         """)
 

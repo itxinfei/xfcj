@@ -47,7 +47,7 @@ def _is_red(color, min_r=140, max_g=100) -> bool:
     return color.red() >= min_r and color.green() <= max_g and color.blue() <= max_g
 
 
-# ---- 1. 侧栏选中项左侧红条，且文字位置没有被挤动 ----
+# ---- 1. 侧栏选中项是一圈 1px 红框，且不加底色 ----
 btn = QPushButton("抽奖中心")
 btn.setObjectName("menuItem")
 btn.setCheckable(True)
@@ -58,34 +58,36 @@ pump(60)
 img = btn.grab().toImage()
 left = img.pixelColor(1, img.height() // 2)
 mid = img.pixelColor(img.width() - 8, img.height() // 2)   # 避开左对齐的文字
-check("选中菜单左侧是红条", _is_red(left), f"left={left.name()}")
-check("选中菜单主体是深底", mid.lightness() < 70, f"mid={mid.name()}")
+check("选中菜单左沿是 1px 红框", _is_red(left), f"left={left.name()}")
+check("选中菜单不加底色", mid.lightness() < 70, f"mid={mid.name()}")
 
 btn.setChecked(False)
+btn.clearFocus()          # 焦点框也是红的，先摘掉焦点再验"选中"这回事
 btn.style().unpolish(btn)
 btn.style().polish(btn)
 pump(60)
 img2 = btn.grab().toImage()
 off = img2.pixelColor(1, img2.height() // 2)
-check("未选中时红条消失", not _is_red(off), f"left={off.name()}")
+check("未选中时红框消失", not _is_red(off), f"left={off.name()}")
 
-# ---- 2. 统计卡有渐变（不是一块纯色） ----
+# ---- 2. 统计卡是纯色 + 一圈边，不玩渐变 ----
 card = QFrame()
 card.setObjectName("statCard")
 card.resize(240, 100)
 card.show()
 pump(60)
 cimg = card.grab().toImage()
-# 取同一竖线上的上下两点：渐变是纵向的，横向取样会踩到圆角抗锯齿
+# 取同一竖线上的上下两点：横向取样会踩到圆角抗锯齿
 topleft = cimg.pixelColor(cimg.width() // 2, 10)
 bottomright = cimg.pixelColor(cimg.width() // 2, cimg.height() - 12)
-check("统计卡有明暗渐变", topleft.name() != bottomright.name(),
+check("统计卡是纯色（没有明暗渐变）", topleft.name() == bottomright.name(),
       f"{topleft.name()} vs {bottomright.name()}")
-check("统计卡上方比下方亮", topleft.lightness() > bottomright.lightness(),
-      f"{topleft.lightness()} vs {bottomright.lightness()}")
+edge = cimg.pixelColor(cimg.width() // 2, 1)
+check("统计卡靠 1px 边分层", edge.name() != topleft.name(),
+      f"edge={edge.name()} fill={topleft.name()}")
 
-# ---- 3. 主按钮是红色渐变 ----
-prim = QPushButton("启动全屏大屏")
+# ---- 3. 主按钮是纯色红，不做上亮下暗 ----
+prim = QPushButton("打开抽奖大屏")
 prim.setObjectName("btnLaunch")
 prim.resize(160, 40)
 prim.show()
@@ -93,8 +95,8 @@ pump(60)
 pimg = prim.grab().toImage()
 ptop = pimg.pixelColor(pimg.width() // 2, 4)
 pbot = pimg.pixelColor(pimg.width() // 2, pimg.height() - 5)
-check("主按钮上端是红", _is_red(ptop), f"top={ptop.name()}")
-check("主按钮下端更深", pbot.lightness() < ptop.lightness(), f"{ptop.lightness()} vs {pbot.lightness()}")
+check("主按钮是红", _is_red(ptop), f"top={ptop.name()}")
+check("主按钮纯色到底", pbot.name() == ptop.name(), f"{ptop.name()} vs {pbot.name()}")
 
 # ---- 4. 数字滚动：先 0，再滚到终值 ----
 num = CountUpLabel()

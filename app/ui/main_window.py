@@ -205,15 +205,14 @@ class MainWindow(QMainWindow):
         return bar
 
     def _logo_style(self) -> str:
-        """品牌块用一条斜向渐变压边：上亮下暗，看起来是个实体块。
+        """品牌块就是一块实色红，配一圈浅边。
 
-        颜色跟当前主题走 —— 换到青瓷/徽墨时不能还挂着一块中国红。
+        以前这里是斜向渐变，看着像按钮，不像标志。实色更稳。
         """
         t = ThemeManager.tokens()
         return f"""
             QLabel#brandLogo {{
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                                            stop:0 {t['accent_hi']}, stop:1 {t['accent_deep']});
+                background: {t['accent']};
                 color: {t['on_accent']};
                 border: 1px solid {t['accent_ring']};
                 border-radius: 8px;
@@ -373,7 +372,7 @@ class MainWindow(QMainWindow):
         ThemeManager().apply(app, theme_id)
         ThemeManager().save_preference(theme_id)
         self.theme_changed.emit(theme_id)
-        # 重新设置 logo 渐变
+        # 重新设置 logo 配色
         for child in self.findChildren(QLabel):
             if child.objectName() == "brandLogo":
                 child.setStyleSheet(self._logo_style())
@@ -416,8 +415,8 @@ class MainWindow(QMainWindow):
         return f"名单 {n} 人" if n else "还没导入名单"
 
     def _status_text(self) -> str:
-        """状态栏版本：带快捷键，一行说清怎么操作。"""
-        return f"{self._count_text()}    F11 全屏 · 空格 抽奖 · 结尾的提示语在设置里改"
+        """状态栏：一行说清人数和三个常用键。"""
+        return f"{self._count_text()}    F11 全屏 · 空格开始 · Esc 退出"
 
     def _refresh_top(self) -> None:
         if getattr(self, "_sub_label", None) is not None:

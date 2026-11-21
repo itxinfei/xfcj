@@ -183,7 +183,7 @@ def w4():
     return f"倒计时设为 {spin[0].value()}，保存无异常"
 
 
-@check("W5 舞台控制页点「启动全屏大屏」→ 大屏真的起来")
+@check("W5 舞台控制页点「打开抽奖大屏」→ 大屏真的起来")
 def w5():
     win._select_page("stage")
     pump(0.4)
@@ -196,7 +196,7 @@ def w5():
                 w.close()
 
     QTimer.singleShot(1500, closer)
-    find_btn(page, "启动全屏大屏").click()
+    find_btn(page, "打开抽奖大屏").click()
     pump(2.2)
     stages = [w for w in app.topLevelWidgets() if isinstance(w, StageWindow)]
     assert stages, "点了按钮大屏没出现"

@@ -34,15 +34,13 @@ QLabel#muted, QLabel[class="muted"] {
 
 /* ── 顶栏 ── */
 QFrame#topbar {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                stop:0 {{topbar_a}}, stop:1 {{topbar_b}});
+    background: {{topbar_a}};
     border: none;
     border-bottom: 1px solid {{line_hair}};
 }
 
 QLabel#brandLogo {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                                stop:0 {{accent_hi}}, stop:1 {{accent_deep}});
+    background: {{accent}};
     color: {{on_accent}};
     border: 1px solid {{accent_ring}};
     border-radius: 8px;
@@ -61,10 +59,11 @@ QLabel#brandSub {
     font-size: 11px;
 }
 
+/* 顶栏的人数只是背景信息，不该抢主按钮的红。用中性描边 */
 QLabel#statusChip {
-    color: {{accent2_text}};
-    background: {{accent2_soft}};
-    border: 1px solid {{accent2_line}};
+    color: {{text_dim}};
+    background: transparent;
+    border: 1px solid {{line_strong}};
     border-radius: 6px;
     padding: 3px 10px;
     font-size: 11px;
@@ -87,8 +86,8 @@ QPushButton#themeBtn {
 
 QPushButton#themeBtn:hover {
     color: {{text_strong}};
-    background: {{accent2_soft}};
-    border: 1px solid {{accent2_line}};
+    background: {{input}};
+    border: 1px solid {{line_strong}};
 }
 
 QPushButton#themeBtn:checked {
@@ -99,7 +98,7 @@ QPushButton#themeBtn:checked {
 }
 
 QPushButton#themeBtn:focus {
-    border: 1px solid {{accent2}};
+    border: 1px solid {{line_strong}};
 }
 
 QComboBox#themeSelect {
@@ -113,79 +112,70 @@ QComboBox#themeSelect {
 }
 
 QComboBox#themeSelect:hover {
-    border: 1px solid {{accent2}};
+    border: 1px solid {{line_strong}};
 }
 
 /* ── 侧栏 ── */
 QFrame#sidebar {
-    background: qlineargradient(x1:0, y1:0, x2:0.25, y2:1,
-                                stop:0 {{sidebar_a}}, stop:1 {{sidebar_b}});
+    background: {{sidebar_a}};
     border: none;
     border-right: 1px solid {{line_hair}};
 }
 
 QLabel#groupLabel {
     color: {{text_mute}};
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
-    padding: 14px 10px 4px 10px;
+    padding: 18px 12px 6px 12px;
 }
 
 QPushButton#menuItem {
     background: transparent;
     color: {{nav_text}};
-    border: none;
-    border-left: 1px solid transparent;
+    border: 1px solid transparent;
     border-radius: 6px;
-    padding: 0 9px;
+    padding: 0 11px;
     min-height: 34px;
     text-align: left;
     font-size: 13px;
 }
 
 QPushButton#menuItem:hover {
-    background: {{accent2_soft}};
     color: {{text_strong}};
-    border-left: 1px solid {{accent2_line}};
 }
 
-/* 选中项的左侧红条是最强的状态信号，焦点规则要排在它前面 */
-QPushButton#menuItem:focus {
-    border-left: 1px solid {{accent2}};
-}
-
+/* 选中只用一种颜色：一圈 1px 品牌色细框，文字同色。
+   不要左粗条、不要底色、不要第二种描边 —— 都只是"选中了"这一件事，
+   用一种表达就够了，多一种就多一层噪音。 */
 QPushButton#menuItem:checked {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                                stop:0 {{nav_sel_a}},
-                                stop:0.5 {{nav_sel_b}},
-                                stop:1 {{nav_sel_c}});
     color: {{accent_text}};
-    border-left: 1px solid {{accent}};
+    border: 1px solid {{accent}};
     font-weight: 600;
 }
 
-QPushButton#menuItem:checked:focus {
-    border: 1px solid {{accent2}};
-    border-left: 1px solid {{accent}};
+QPushButton#menuItem:checked:hover {
+    color: {{accent_text}};
+}
+
+/* 键盘焦点：同一圈框，换成更亮的一档红 */
+QPushButton#menuItem:focus:!checked {
+    color: {{text_strong}};
+    border: 1px solid {{accent_hi}};
 }
 
 /* ── 通用按钮 ── */
 QPushButton {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                stop:0 {{btn_a}}, stop:1 {{btn_b}});
+    background: {{btn_b}};
     color: {{btn_text}};
     border: 1px solid {{btn_line}};
-    border-top: 1px solid {{btn_line_top}};
     border-radius: 8px;
     padding: 6px 14px;
     font-size: 12.5px;
 }
 
 QPushButton:hover {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                stop:0 {{btn_hover_a}}, stop:1 {{btn_hover_b}});
-    border: 1px solid {{accent2_line}};
-    border-top: 1px solid {{accent2_line}};
+    background: {{btn_hover_b}};
+    border: 1px solid {{line_strong}};
     color: {{text_strong}};
 }
 
@@ -194,8 +184,9 @@ QPushButton:pressed {
     border-color: {{line}};
 }
 
+/* 键盘焦点始终是同一支红：出现次数少，却一眼能看见 */
 QPushButton:focus {
-    border: 1px solid {{accent2}};
+    border: 1px solid {{accent}};
 }
 
 QPushButton:disabled {
@@ -205,17 +196,14 @@ QPushButton:disabled {
 }
 
 QPushButton:default, QPushButton#primary {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                stop:0 {{accent_btn_a}}, stop:1 {{accent_btn_b}});
+    background: {{accent}};
     color: {{on_accent}};
     border: 1px solid {{accent}};
-    border-top: 1px solid {{accent_ring}};
     font-weight: 600;
 }
 
 QPushButton:default:hover, QPushButton#primary:hover {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                stop:0 {{accent_hi}}, stop:1 {{accent_btn_b}});
+    background: {{accent_btn_a}};
     border: 1px solid {{accent_hi}};
 }
 
@@ -224,7 +212,7 @@ QPushButton:default:pressed, QPushButton#primary:pressed {
 }
 
 QPushButton:default:focus, QPushButton#primary:focus {
-    border: 1px solid {{accent2}};
+    border: 1px solid {{accent_ring}};
 }
 
 QPushButton:checked {
@@ -251,7 +239,7 @@ QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover {
 
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus,
 QComboBox:focus, QPlainTextEdit:focus, QTextEdit:focus {
-    border: 1px solid {{accent2}};
+    border: 1px solid {{accent}};
     background: {{input_focus}};
 }
 
@@ -281,7 +269,7 @@ QSpinBox::down-button, QDoubleSpinBox::down-button {
 
 QSpinBox::up-button:hover, QSpinBox::down-button:hover,
 QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {
-    background: {{accent2_soft}};
+    background: {{btn_hover_a}};
 }
 
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
@@ -310,9 +298,14 @@ QComboBox::down-arrow {
 QComboBox QAbstractItemView {
     background: {{menu_bg}};
     border: 1px solid {{line_strong}};
-    selection-background-color: {{accent2_soft2}};
-    selection-color: {{text_strong}};
+    selection-background-color: {{nav_sel_a}};
+    selection-color: {{nav_sel_text}};
     outline: none;
+}
+
+QComboBox QAbstractItemView::item {
+    min-height: 30px;
+    padding-left: 6px;
 }
 
 QCheckBox, QRadioButton {
@@ -321,7 +314,7 @@ QCheckBox, QRadioButton {
 }
 
 QCheckBox:focus, QRadioButton:focus {
-    color: {{accent2}};
+    color: {{accent_text}};
 }
 
 QCheckBox::indicator {
@@ -337,8 +330,8 @@ QCheckBox::indicator:hover {
 }
 
 QCheckBox::indicator:checked {
-    border: 1px solid {{accent2}};
-    background: {{accent2_soft2}};
+    border: 1px solid {{accent}};
+    background: {{nav_sel_a}};
     image: url("{{theme_dir}}/{{icon_check}}");
 }
 
@@ -356,8 +349,8 @@ QRadioButton::indicator {
 }
 
 QRadioButton::indicator:checked {
-    border: 1px solid {{accent2}};
-    background: {{accent2}};
+    border: 1px solid {{accent}};
+    background: {{accent}};
 }
 
 /* ── 表格 ── */
@@ -382,8 +375,7 @@ QTableWidget::item, QTableView::item {
 }
 
 QHeaderView::section {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                stop:0 {{thead_a}}, stop:1 {{thead_b}});
+    background: {{thead_b}};
     color: {{thead_text}};
     border: none;
     border-right: 1px solid {{line_hair}};
@@ -402,7 +394,6 @@ QTableCornerButton::section {
 QGroupBox {
     background: {{panel_mid}};
     border: 1px solid {{card_line}};
-    border-top: 1px solid {{card_line_top}};
     border-radius: 12px;
     margin-top: 14px;
     padding-top: 10px;
@@ -516,8 +507,7 @@ QProgressBar {
 }
 
 QProgressBar::chunk {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                                stop:0 {{accent_hi}}, stop:0.45 {{accent}}, stop:1 {{accent_deep}});
+    background: {{accent}};
     border-radius: 5px;
 }
 
@@ -535,7 +525,7 @@ QScrollBar::handle:vertical {
 }
 
 QScrollBar::handle:vertical:hover {
-    background: {{accent2}};
+    background: {{tap_line}};
 }
 
 QScrollBar:horizontal {
@@ -551,7 +541,7 @@ QScrollBar::handle:horizontal {
 }
 
 QScrollBar::handle:horizontal:hover {
-    background: {{accent2}};
+    background: {{tap_line}};
 }
 
 QScrollBar::add-line, QScrollBar::sub-line,
@@ -588,13 +578,21 @@ QMenu {
 }
 
 QMenu::item {
-    padding: 6px 18px;
-    border-radius: 4px;
+    padding: 7px 20px 7px 16px;
+    border-left: 2px solid transparent;
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+    color: {{text}};
 }
 
 QMenu::item:selected {
-    background: {{accent2_soft2}};
-    color: {{text_strong}};
+    background: {{nav_sel_a}};
+    color: {{nav_sel_text}};
+    border-left: 2px solid {{accent}};
+}
+
+QMenu::item:disabled {
+    color: {{text_mute}};
 }
 
 QToolTip {
@@ -640,16 +638,13 @@ QLabel#panelTitle {
 }
 
 QFrame#statCard, QFrame#panel {
-    background: qlineargradient(x1:0, y1:0, x2:0.1, y2:1,
-                                stop:0 {{panel_a}}, stop:0.32 {{panel_b}},
-                                stop:1 {{panel_c}});
-    border: 1px solid {{card_line}};
-    border-top: 1px solid {{card_line_top}};
+    background: {{panel_a}};
+    border: 1px solid {{line}};
     border-radius: 12px;
 }
 
 QFrame#panel:hover, QFrame#statCard:hover {
-    border-top: 1px solid {{card_line_hover}};
+    border: 1px solid {{card_line_hover}};
 }
 
 QLabel#statLabel {
@@ -670,19 +665,16 @@ QLabel#statTrend {
 }
 
 QPushButton#btnPrimary, QPushButton#btnLaunch {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                stop:0 {{accent_btn_a}}, stop:1 {{accent_btn_b}});
+    background: {{accent}};
     color: {{on_accent}};
     border: 1px solid {{accent}};
-    border-top: 1px solid {{accent_ring}};
     border-radius: 8px;
     padding: 8px 18px;
     font-weight: 600;
 }
 
 QPushButton#btnPrimary:hover, QPushButton#btnLaunch:hover {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                stop:0 {{accent_hi}}, stop:1 {{accent_btn_b}});
+    background: {{accent_btn_a}};
     border: 1px solid {{accent_hi}};
 }
 
@@ -691,7 +683,7 @@ QPushButton#btnPrimary:pressed, QPushButton#btnLaunch:pressed {
 }
 
 QPushButton#btnPrimary:focus, QPushButton#btnLaunch:focus {
-    border: 1px solid {{accent2}};
+    border: 1px solid {{accent_ring}};
 }
 
 QPushButton#btnPrimary:disabled, QPushButton#btnLaunch:disabled {

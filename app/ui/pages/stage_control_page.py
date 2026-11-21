@@ -178,13 +178,13 @@ class StageControlPage(QWidget):
         hdr.setObjectName("panelTitle")
         layout.addWidget(hdr)
 
-        hint = QLabel("点击下方按钮立即进入全屏投影模式。"
-                       "在大屏中：Space 开始抽奖，Esc 退出全屏。")
+        hint = QLabel("点下面这个按钮，大屏窗口直接铺满投影。"
+                       "大屏里空格开始，Esc 退出。")
         hint.setObjectName("pageSub")
         hint.setWordWrap(True)
         layout.addWidget(hint)
 
-        btn_launch = QPushButton("启动全屏大屏")
+        btn_launch = QPushButton("打开抽奖大屏")
         btn_launch.setObjectName("btnLaunch")
         btn_launch.setFixedWidth(280)
         btn_launch.setMinimumHeight(56)
