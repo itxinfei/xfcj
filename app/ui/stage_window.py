@@ -285,7 +285,7 @@ class StageWindow(QWidget):
         self._round_caption = QLabel("轮次:")
         nav_l.addWidget(self._round_caption)
 
-        self._btn_prev_prize = QPushButton("◀ 上一轮")
+        self._btn_prev_prize = QPushButton("上一轮")
         self._btn_prev_prize.setStyleSheet(self._nav_btn_style())
         self._btn_prev_prize.clicked.connect(self._go_prev_prize)
         nav_l.addWidget(self._btn_prev_prize)
@@ -296,7 +296,7 @@ class StageWindow(QWidget):
         self._round_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         nav_l.addWidget(self._round_label)
 
-        self._btn_next_prize = QPushButton("下一轮 ▶")
+        self._btn_next_prize = QPushButton("下一轮")
         self._btn_next_prize.setStyleSheet(self._nav_btn_style())
         self._btn_next_prize.clicked.connect(self._go_next_prize)
         nav_l.addWidget(self._btn_next_prize)
@@ -351,6 +351,9 @@ class StageWindow(QWidget):
         self._btn_mute.clicked.connect(self._toggle_mute)
         layout.addWidget(self._btn_mute)
         self._btn_list.append(self._btn_mute)
+
+        # 中间那串控制靠两侧留白顶到正中间，退出按钮单独占最右
+        layout.addStretch(1)
 
         # 退出按钮
         btn_quit = QPushButton(self._copy("text_fullscreen_exit", "ESC 退出全屏"))
@@ -548,7 +551,7 @@ class StageWindow(QWidget):
 
     def _hint_text(self) -> str:
         """底栏左侧提示：先讲这一步做什么，再讲键盘怎么按。"""
-        return (f"{self._copy('text_draw', '抽 下 一 位')} · "
+        return (f"{self._copy('text_draw', '抽下一位')} · "
                 f"{self._copy('text_hint_space', '按空格键也可以')}")
 
     def _term(self, key: str, default: str) -> str:
@@ -698,7 +701,7 @@ class StageWindow(QWidget):
         # 正在抽的时候别把滚动中的名字换成占位
         if self._pending_results or self._countdown.isVisible():
             return
-        self._scroll.show_placeholder(self._copy("stage_placeholder", "请 上 台"))
+        self._scroll.show_placeholder(self._copy("stage_placeholder", "请上台"))
 
     def set_session(
         self,
@@ -792,7 +795,7 @@ class StageWindow(QWidget):
             return
         # 「抽出 {n} 位」这类模板能被用户改，占位符缺失时原样显示，不能崩
         self._status_lbl.setText(
-            self._copy("text_draw_batch", "抽 出 {n} 位").replace(
+            self._copy("text_draw_batch", "抽出 {n} 位").replace(
                 "{n}", str(max(1, self._winners_count)))
         )
         self._audio.play("start")
@@ -1033,10 +1036,19 @@ class StageWindow(QWidget):
         if event.key() == Qt.Key.Key_Escape:
             if esc_ok:
                 self.exit_fullscreen()
-        elif event.key() == Qt.Key.Key_Space:
-            if space_ok:
+        elif event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            # 中奖面板挂在屏幕上时，空格/回车是"看完了，继续"，不是再抽一次。
+            # 面板只认手动关闭 —— 主持人要念名字，不能自己数秒就没了。
+            if self._winner_reveal.isVisible():
+                self._winner_reveal.advance()
+            elif space_ok:
                 self.start_draw()
         elif event.key() == Qt.Key.Key_Left:
+            # 面板还挂着就按方向键：先把它收掉，再切奖项 —— 不然按键像失灵
+            if self._winner_reveal.isVisible():
+                self._winner_reveal.advance()
             self._go_prev_prize()
         elif event.key() == Qt.Key.Key_Right:
+            if self._winner_reveal.isVisible():
+                self._winner_reveal.advance()
             self._go_next_prize()

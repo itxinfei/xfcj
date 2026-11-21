@@ -50,7 +50,6 @@ class WinnerReveal(QWidget):
         self._particles: List[_Particle] = []
         self._scale: float = 1.0
         self._age: int = 0
-        self._tick_count: int = 0
         # 入场与纸屑的默认值，跟 AnimationSettings 的默认一致；
         # apply_animation 会在大屏套皮肤时用设置覆盖掉。
         self._reveal_mode: str = "fade"
@@ -152,14 +151,6 @@ class WinnerReveal(QWidget):
 
         self.update()
 
-        # 8 秒后自动结束
-        self._tick_count += 1
-        if self._tick_count > 320:  # 8s @ 25ms
-            self._timer.stop()
-            self._tick_count = 0
-            self.hide()
-            self.finished.emit()
-
     def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -189,7 +180,9 @@ class WinnerReveal(QWidget):
         cx, cy = w / 2, h / 2
         shown = self._winners[:8]
         row_h = 78
-        content_h = 58 + len(shown) * row_h + (36 if len(self._winners) > 8 else 0)
+        # 标题 58 + 每行 78 + 底部那行"怎么继续" 40
+        hint_h = 40
+        content_h = 58 + len(shown) * row_h + (36 if len(self._winners) > 8 else 0) + hint_h
         panel_w = min(w * 0.72, 960)
         # 上下各留 28px 呼吸位，内容多了就往下长，不压字号
         panel_h = min(content_h + 56, h * 0.86)
@@ -256,4 +249,28 @@ class WinnerReveal(QWidget):
                 QRectF(px, top + 58 + len(shown) * row_h, panel_w, 34),
                 Qt.AlignmentFlag.AlignCenter, f"...共 {len(self._winners)} 人",
             )
+        # 底部那行怎么继续：居中，一分灰，不抢名字
+        p.setPen(QColor(skin.muted))
+        hint_font = QFont("Microsoft YaHei UI")
+        hint_font.setPointSize(15)
+        p.setFont(hint_font)
+        hint_y = top + 58 + len(shown) * row_h + (36 if len(self._winners) > 8 else 0)
+        p.drawText(
+            QRectF(px, hint_y + 6, panel_w, 30),
+            Qt.AlignmentFlag.AlignCenter, "按空格或点一下，继续",
+        )
         p.restore()
+
+    # ---------------- 手动继续 ----------------
+
+    def advance(self) -> None:
+        """收起面板、通知外面进入下一步。只认手动：空格、回车、点一下。"""
+        if not self.isVisible():
+            return
+        self._timer.stop()
+        self._particles.clear()
+        self.hide()
+        self.finished.emit()
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802 - Qt 命名
+        self.advance()

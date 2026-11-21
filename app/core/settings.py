@@ -113,10 +113,10 @@ class CopySettings(BaseModel):
 
     event_name: str = Field("XX 公司 2026 年度盛典", max_length=60)
     event_subtitle: str = Field("2026 年 1 月 18 日 · 三楼宴会厅", max_length=120)
-    stage_placeholder: str = Field("请 上 台", max_length=20)
+    stage_placeholder: str = Field("请上台", max_length=20)
 
-    text_draw: str = Field("抽 下 一 位", max_length=20)
-    text_draw_batch: str = Field("抽 出 {n} 位", max_length=20)
+    text_draw: str = Field("抽下一位", max_length=20)
+    text_draw_batch: str = Field("抽出 {n} 位", max_length=20)
     text_round_full: str = Field("本轮已开完，切下一个奖项", max_length=30)
     text_hint_space: str = Field("按空格键也可以", max_length=30)
     text_no_eligible: str = Field("没有可抽的人了", max_length=30)
@@ -314,6 +314,15 @@ class WindowSettings(BaseModel):
 # 根模型
 # ============================================================
 
+# 老版本为了让字看着"散开一点"，把文案里每个字之间手打了空格（"请 上 台"）。
+# 现在字距由 stage.letter_spacing_em 统一控制，手打的空格会和它叠在一起，
+# 字与字之间被撑成两倍宽。只在值还等于旧默认时替换，用户自己改过的不动。
+_SPACED_OLD_DEFAULTS = {
+    "请 上 台": "请上台",
+    "抽 下 一 位": "抽下一位",
+    "抽 出 {n} 位": "抽出 {n} 位",
+}
+
 def _migrate_audio_keys(raw: Dict[str, Any]) -> Dict[str, Any]:
     """旧版音效只有 roll_sound / win_sound 两个键，新模型拆成四个 sound_*。
 
@@ -392,6 +401,15 @@ class Settings(BaseModel):
 
     # ---------- 迁移 ----------
     @classmethod
+    def _unclench_spaced_copy(cls, raw: Dict[str, Any]) -> Dict[str, Any]:
+        wording = raw.get("wording") if isinstance(raw, dict) else None
+        if isinstance(wording, dict):
+            for key, value in list(wording.items()):
+                if isinstance(value, str) and value in _SPACED_OLD_DEFAULTS:
+                    wording[key] = _SPACED_OLD_DEFAULTS[value]
+        return raw
+
+    @classmethod
     def from_legacy(cls, raw: Dict[str, Any]) -> "Settings":
         """把 2.0 的 settings.json（只有 theme 一个键）迁到 v3。
 
@@ -420,6 +438,7 @@ class Settings(BaseModel):
         if not raw:
             return cls()
         raw = _migrate_audio_keys(raw)
+        raw = cls._unclench_spaced_copy(raw)
         if raw.get("version", 0) < cls.model_fields["version"].default:
             return cls.from_legacy(raw)
         try:
