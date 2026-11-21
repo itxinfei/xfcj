@@ -208,6 +208,7 @@ class CoverPage(QWidget):
         sv.setSpacing(10)
         self._show_logo_chk = QCheckBox("显示品牌 Logo")
         self._show_logo_chk.setChecked(True)
+        self._show_logo_chk.toggled.connect(self._on_show_logo_toggled)
         sv.addWidget(self._show_logo_chk)
 
         self._privacy_chk = QCheckBox("抽奖大屏姓名脱敏（隐私保护）")
@@ -291,9 +292,11 @@ class CoverPage(QWidget):
         glow_layout = QVBoxLayout(glow)
         glow_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         glow_layout.setContentsMargins(10, 10, 10, 10)
-        self._preview_logo = QLabel("福")
+        self._preview_logo = QLabel()
         self._preview_logo.setObjectName("previewLogo")
+        self._preview_logo.setFixedSize(56, 56)
         self._preview_logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._preview_logo_glow = glow
         glow_layout.addWidget(self._preview_logo)
         glow_wrap.addWidget(glow)
         glow_wrap.addStretch(1)
@@ -364,6 +367,7 @@ class CoverPage(QWidget):
         self._subtitle_edit.setText(sub or "")
         self._countdown_spin.setValue(int(cover.get("countdown_seconds", 3) or 0))
         self._show_logo_chk.setChecked(bool(cover.get("show_logo", True)))
+        self._on_show_logo_toggled(self._show_logo_chk.isChecked())
         self._privacy_chk.setChecked(bool(cover.get("privacy_mode", False)))
 
         bg = cover.get("background_image")
@@ -373,6 +377,20 @@ class CoverPage(QWidget):
         self._on_preview_changed()
         self._on_countdown_changed(self._countdown_spin.value())
         self._apply_bg_preview()
+        self._paint_logo()
+
+    def _paint_logo(self) -> None:
+        """预览里的标志跟设置走：有图标贴图标，没有画一个字。"""
+        from .. import brand
+
+        pix = brand.logo_pixmap_for(self._preview_logo.width() or 56,
+                                    self.devicePixelRatioF())
+        if pix is not None:
+            self._preview_logo.setText("")
+            self._preview_logo.setPixmap(pix)
+        else:
+            self._preview_logo.clear()
+            self._preview_logo.setText(brand.logo_text())
 
     def _apply_bg_preview(self) -> None:
         """有背景图就铺进预览框，文字压白；没图回素面。"""
@@ -406,6 +424,12 @@ class CoverPage(QWidget):
             self._preview_sub.setObjectName(name)
             self._preview_sub.style().unpolish(self._preview_sub)
             self._preview_sub.style().polish(self._preview_sub)
+
+    def _on_show_logo_toggled(self, shown: bool) -> None:
+        """预览里跟着开关收放。关掉之后活动名往上走一档，居中照旧。"""
+        glow = getattr(self, "_preview_logo_glow", None)
+        if glow is not None:
+            glow.setVisible(bool(shown))
 
     def _on_countdown_changed(self, value: int) -> None:
         self._countdown_value = value

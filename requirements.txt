@@ -1,4 +1,4 @@
-# 摇光（Alkaid）运行依赖
+# 心飞抽奖（Xinfei Lottery）运行依赖
 # 安装：pip install -r requirements.txt
 
 # 界面

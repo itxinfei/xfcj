@@ -1,5 +1,5 @@
-"""Lucky Draw 2.0 · 桌面抽奖系统。
+"""心飞抽奖 · 年会现场抽奖系统。
 
 PySide6 + Pydantic + JSON/SQLite 混合存储。
 """
-__version__ = "2.0.0"
+__version__ = "3.0.0"

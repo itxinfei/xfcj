@@ -1,4 +1,4 @@
-"""应用设置模型 —— 摇光里所有"能改的东西"的唯一来源。
+"""应用设置模型 —— 心飞抽奖里所有"能改的东西"的唯一来源。
 
 三条原则：
 
@@ -67,6 +67,28 @@ class OrgType(str, Enum):
     STORE = "store"
 
 
+class BrandSettings(BaseModel):
+    """品牌。软件叫什么、哪家公司出的、左上角那个图标长什么样。
+
+    做开源版之后这一组不是可有可无：别人拿去用在自家年会上，
+    总不能顶栏还写着别人的名字。图标留空就用随包带的那个。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    app_name: str = Field("心飞抽奖", max_length=20,
+                          description="窗口标题、任务栏、状态栏里显示的名字")
+    app_name_en: str = Field("Xinfei Lottery", max_length=32,
+                             description="英文名，大屏副标题和打包产物用")
+    company: str = Field("心飞为你飞", max_length=40,
+                         description="出品方，显示在设置页底部与打包信息里")
+    logo_text: str = Field("心", max_length=2,
+                           description="没有图标图片时，方块里显示的字")
+    logo_path: Optional[str] = Field(
+        None, max_length=260,
+        description="自定义图标文件（PNG/SVG/ICO），留空使用内置图标")
+
+
 class Terminology(BaseModel):
     """一套称谓。字段名固定，值随机构走。"""
 
@@ -111,7 +133,7 @@ class CopySettings(BaseModel):
     org_type: OrgType = OrgType.COMPANY
     term_overrides: Dict[str, str] = Field(default_factory=dict)
 
-    event_name: str = Field("XX 公司 2026 年度盛典", max_length=60)
+    event_name: str = Field("心飞为你飞 2026 年度盛典", max_length=60)
     event_subtitle: str = Field("2026 年 1 月 18 日 · 三楼宴会厅", max_length=120)
     stage_placeholder: str = Field("请上台", max_length=20)
 
@@ -328,6 +350,8 @@ _SPACED_OLD_DEFAULTS = {
     "抽 出 {n} 位": "抽出 {n} 位",
     # v3.1 把作废说明从口语改成跟按钮对应的说法，老存档里存的是旧句子。
     "作废后这些人回到可抽池，名额退回当前奖项。": "作废后这些人回到可抽名单，奖品名额退回当前奖项。",
+    # v3.2 品牌定名「心飞抽奖」，示例活动名不再是「XX 公司」。
+    "XX 公司 2026 年度盛典": "心飞为你飞 2026 年度盛典",
 }
 
 def _migrate_audio_keys(raw: Dict[str, Any]) -> Dict[str, Any]:
@@ -360,6 +384,7 @@ class Settings(BaseModel):
     version: int = 3
     updated_at: datetime = Field(default_factory=datetime.now)
 
+    brand: BrandSettings = Field(default_factory=BrandSettings)
     wording: CopySettings = Field(default_factory=CopySettings)
     animation: AnimationSettings = Field(default_factory=AnimationSettings)
     stage: StageSettings = Field(default_factory=StageSettings)

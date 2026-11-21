@@ -45,6 +45,12 @@ from app.core.settings import OrgType, Settings
 # ============================================================
 
 FIELD_LABELS: Dict[str, str] = {
+    # 品牌
+    "app_name": "软件名称",
+    "app_name_en": "英文名",
+    "company": "出品方",
+    "logo_text": "图标缺省字",
+    "logo_path": "图标文件",
     # 文案
     "org_type": "这是什么单位",
     "term_overrides": "称谓覆盖（JSON）",
@@ -156,9 +162,10 @@ ENUM_LABELS: Dict[str, Dict[str, str]] = {
     "format": {"xlsx": "Excel", "csv": "CSV"},
 }
 
-_NARROW_FIELDS: set[str] = {"fullscreen_hotkey"}
+_NARROW_FIELDS: set[str] = {"fullscreen_hotkey", "logo_text"}
 
-SECTIONS: List[tuple[str, str, str]] = [    ("wording", "文案与称谓", "屏幕上出现的每一句话"),
+SECTIONS: List[tuple[str, str, str]] = [    ("brand", "品牌", "软件叫什么、谁出的、左上角那个图标"),
+    ("wording", "文案与称谓", "屏幕上出现的每一句话"),
     ("animation", "动画", "手感，全部可按毫秒调"),
     ("stage", "舞台", "颜色、字号、露什么"),
     ("draw", "抽奖规则", "怎么抽、抽几个、能不能重复"),
@@ -277,6 +284,15 @@ class SettingsDialog(QDialog):
 
         lay.addStretch(1)
 
+        # 中间这行不抢位置：出品方和版本号，用户想核对的时候一眼能找到
+        from app import __version__
+        from . import brand
+
+        meta = QLabel(f"{brand.company()} · v{__version__}")
+        meta.setObjectName("settingsMeta")
+        lay.addWidget(meta)
+        lay.addStretch(1)
+
         reset = QPushButton("恢复默认")
         reset.setObjectName("settingsGhost")
         reset.clicked.connect(self._reset)
@@ -378,6 +394,8 @@ class SettingsDialog(QDialog):
             if args and args[0] is str:
                 if fname.startswith("sound_"):
                     return self._sound_row(section, fname, value)
+                if fname == "logo_path":
+                    return self._logo_row(section, fname, value)
                 if "color" in fname or fname.endswith("override"):
                     return self._color_picker(section, fname, value)
                 return self._line(section, fname, value, _max_len(field))
@@ -475,6 +493,87 @@ class SettingsDialog(QDialog):
         lay.addWidget(btn)
         lay.addWidget(menu)
         return box
+
+    def _logo_row(self, section: str, fname: str, value):
+        """图标一行：缩略预览 + 文件名 + 换图 / 恢复内置。
+
+        图标是存在设置里的路径，不是嵌进配置的图，所以 U 盘拷过去以后
+        程序还认得自己——路径失效就自动退回内置的那张。
+        """
+        from pathlib import Path
+        from PySide6.QtWidgets import QFileDialog
+
+        box = QWidget()
+        box.setMaximumWidth(430)
+        lay = QHBoxLayout(box)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(10)
+
+        thumb = QLabel()
+        thumb.setObjectName("settingsLogoThumb")
+        thumb.setFixedSize(40, 40)
+        thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        shown = QLabel(self._logo_caption(value))
+        shown.setObjectName("settingsHint")
+        shown.setMinimumWidth(80)
+        shown.setToolTip(value or "内置图标")
+
+        def paint(path) -> None:
+            """缩略图跟当前设置走：选了图显示图，恢复内置显示内置图。
+
+            logo_pixmap 自己会回落内置那张，所以这里不用判断路径。
+            """
+            from . import brand
+
+            pix = brand.logo_pixmap(40)
+            if pix is not None:
+                thumb.setText("")
+                thumb.setPixmap(pix)
+            else:
+                thumb.clear()
+                thumb.setText(brand.logo_text())
+            if path and Path(path).is_file():
+                shown.setText(Path(path).name)
+                shown.setToolTip(path)
+            else:
+                shown.setText("内置图标")
+                shown.setToolTip("内置图标（随软件分发）")
+
+        def pick() -> None:
+            path, _ = QFileDialog.getOpenFileName(
+                self, "选择图标", "",
+                "图片 (*.png *.ico *.svg *.jpg);;所有文件 (*)",
+            )
+            if not path:
+                return
+            self._set(section, fname, path)
+            paint(path)
+
+        def restore() -> None:
+            self._set(section, fname, None)
+            paint(None)
+
+        btn_pick = QPushButton("换图")
+        btn_pick.setObjectName("settingsGhost")
+        btn_pick.setFixedWidth(64)
+        btn_pick.clicked.connect(pick)
+        btn_reset = QPushButton("内置")
+        btn_reset.setObjectName("settingsGhost")
+        btn_reset.setFixedWidth(58)
+        btn_reset.clicked.connect(restore)
+
+        lay.addWidget(thumb)
+        lay.addWidget(shown, 1)
+        lay.addWidget(btn_pick)
+        lay.addWidget(btn_reset)
+        paint(value)
+        return box
+
+    @staticmethod
+    def _logo_caption(value) -> str:
+        from pathlib import Path
+        return Path(value).name if value else "内置图标"
 
     def _sound_row(self, section: str, fname: str, value):
         """音效一行：显示当前文件名 + 选择 / 试听 / 恢复内置。"""
@@ -658,6 +757,7 @@ class SettingsDialog(QDialog):
         QLabel#settingsSectionHint {{ font-size: 11px; color: {t['text_mute']}; }}
         QLabel#settingsLabel {{ font-size: 12.5px; color: {t['text']}; }}
         QLabel#settingsHint {{ font-size: 11.5px; color: {t['text_dim']}; }}
+        QLabel#settingsMeta {{ font-size: 11px; color: {t['text_mute']}; }}
         QPushButton#settingsPrimary {{
             background: {t['accent']};
             color: {t['on_accent']}; border: 1px solid {t['accent']};
@@ -690,6 +790,11 @@ class SettingsDialog(QDialog):
         QCheckBox {{ font-size: 12.5px; color: {t['text']}; spacing: 6px; }}
         QCheckBox:focus {{ color: {t['accent_text']}; }}
         QScrollArea {{ background: {t['bg_base']}; border: none; }}
+        QLabel#settingsLogoThumb {{
+            background: {t['accent']}; color: {t['on_accent']};
+            border: 1px solid {t['accent_ring']}; border-radius: 8px;
+            font-size: 16px; font-weight: 700;
+        }}
         """)
 
 

@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
-# 摇光（Alkaid）打包配置
-# 打包命令：pyinstaller LuckyDraw.spec
-# 产物在 dist/Yaoguang/ 目录下（exe + 依赖 DLL），目标机器无需安装 Python。
+# 心飞抽奖（Xinfei Lottery）打包配置
+# 打包命令：pyinstaller XinfeiLottery.spec
+# 产物在 dist/XinfeiLottery/ 目录下（exe + 依赖 DLL），目标机器无需安装 Python。
 #
 # 为什么用目录模式而不是单文件：
 # 单文件在每次启动时都要把几十 MB 解包到临时目录，冷启能多出十几秒，
@@ -24,6 +24,10 @@ a = Analysis(
         # 都是 QSS 里按 {{theme_dir}} 绝对路径取图，缺一个就露白底。
         (os.path.join(base, 'app', 'ui', 'themes', '*.qss'), 'app/ui/themes'),
         (os.path.join(base, 'app', 'ui', 'themes', '*.svg'), 'app/ui/themes'),
+        # 内置品牌图标。用户没在设置里换图时，顶栏、大屏、封面预览都用这张；
+        # app.ico 同时被 PyInstaller 用于 exe 图标。
+        (os.path.join(base, 'app', 'resources', 'logo.png'), 'app/resources'),
+        (os.path.join(base, 'app', 'resources', 'app.ico'), 'app/resources'),
     ],
     hiddenimports=[
         'PySide6.QtCore',
@@ -49,7 +53,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='Yaoguang',
+    name='XinfeiLottery',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -62,7 +66,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=None,
+    icon=os.path.join(base, 'app', 'resources', 'app.ico'),
 )
 
 coll = COLLECT(
@@ -71,5 +75,5 @@ coll = COLLECT(
     a.datas,
     strip=False,
     upx=False,
-    name='Yaoguang',
+    name='XinfeiLottery',
 )

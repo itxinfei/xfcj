@@ -228,7 +228,7 @@ class Theme:
     name: str
     on_dark: bool
     tokens: Dict[str, str] = field(default_factory=dict)
-    scene_label: str = "LUCKY DRAW"
+    scene_label: str = "XINFEI LOTTERY"
 
     @property
     def accent(self) -> str:

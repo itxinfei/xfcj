@@ -37,6 +37,7 @@ from app.core import LotteryEngine, LotterySession, Prize, Participant
 from app.context import AppContext
 from app.core.engine import EngineError
 from app.ui.theme_manager import ThemeManager
+from app.ui import brand as brand_mod
 from app.ui.stage_skin import StageSkin, resolve
 from app.services.privacy import mask_name
 from app.services.audio import configure_from_settings, get_audio_manager
@@ -169,16 +170,8 @@ class StageWindow(QWidget):
         bl.setContentsMargins(0, 0, 0, 0)
         bl.setSpacing(12)
 
-        logo = QLabel("福")
-        logo.setStyleSheet(f"""
-            QLabel {{
-                background: #FFFFFF;
-                color: #6E1015;
-                border-radius: 10px;
-                font-size: 22px;
-                font-weight: 800;
-            }}
-        """)
+        logo = QLabel()
+        logo.setObjectName("brandLogo")
         logo.setFixedSize(48, 48)
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         bl.addWidget(logo)
@@ -188,10 +181,10 @@ class StageWindow(QWidget):
         tl = QVBoxLayout(text)
         tl.setContentsMargins(0, 0, 0, 0)
         tl.setSpacing(2)
-        self._event_title = QLabel("XX 公司 2026 年度盛典")
+        self._event_title = QLabel(self._copy("event_name", "心飞为你飞 2026 年度盛典"))
         self._event_title.setStyleSheet("font-size: 20px; font-weight: 700; color: #FFFFFF;")
         tl.addWidget(self._event_title)
-        self._event_sub = QLabel(theme.scene_label)
+        self._event_sub = QLabel(self._brand_subtitle())
         self._event_sub.setStyleSheet("font-size: 11px; color: #D8CBC6; letter-spacing: 2px;")
         tl.addWidget(self._event_sub)
         bl.addWidget(text)
@@ -469,6 +462,27 @@ class StageWindow(QWidget):
 
     # ---------------- 皮肤 / 显隐 / 时钟 ----------------
 
+    def _brand_subtitle(self) -> str:
+        """活动名下面那行小字。没填副标题时用软件的英文名。"""
+        return (brand_mod.app_name_en() or "XINFEI LOTTERY").upper()
+
+    def _paint_brand_logo(self, skin) -> None:
+        """大屏左上角的品牌块。有图标就贴图标，没有就画个反色方块字。"""
+        pix = brand_mod.logo_pixmap_for(
+            self._brand_logo.width() or 48, self.devicePixelRatioF())
+        if pix is not None:
+            self._brand_logo.setText("")
+            self._brand_logo.setPixmap(pix)
+            self._brand_logo.setStyleSheet("QLabel#brandLogo { background: transparent; }")
+        else:
+            self._brand_logo.clear()
+            self._brand_logo.setText(brand_mod.logo_text())
+            self._brand_logo.setStyleSheet(
+                "QLabel#brandLogo {"
+                f" background: {skin.fg}; color: {skin.bg};"
+                " border-radius: 10px; font-size: 22px; font-weight: 800; }"
+            )
+
     def apply_skin(self) -> None:
         """按设置重刷大屏的配色、字号、显隐。
 
@@ -489,11 +503,7 @@ class StageWindow(QWidget):
         self.setStyleSheet(f"QWidget#stage {{ background: {skin.bg}; }}")
 
         # 品牌块：logo 反色，活动名用主文字色
-        self._brand_logo.setStyleSheet(
-            "QLabel {"
-            f" background: {skin.fg}; color: {skin.bg};"
-            " border-radius: 10px; font-size: 22px; font-weight: 800; }"
-        )
+        self._paint_brand_logo(skin)
         self._event_title.setStyleSheet(
             f"font-size: 20px; font-weight: 700; color: {skin.fg};"
         )
@@ -741,7 +751,7 @@ class StageWindow(QWidget):
 
     def set_event(self, title: str, subtitle: str = "") -> None:
         self._event_title.setText(title)
-        self._event_sub.setText(subtitle or ThemeManager.current().scene_label)
+        self._event_sub.setText(subtitle or self._brand_subtitle())
         # 文案组改了之后，重刷这一下才会显示新文案
         self._status_lbl.setText(self._hint_text())
         self._btn_quit.setText(self._copy("text_fullscreen_exit", "ESC 退出全屏"))

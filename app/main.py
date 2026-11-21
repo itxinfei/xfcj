@@ -1,8 +1,8 @@
-"""Lucky Draw 2.0 · 应用入口。
+"""心飞抽奖 · 应用入口。
 
 启动流程：
 1. QApplication
-2. 加载默认主题（红金）
+2. 加载默认主题（亮色）
 3. 创建主窗口
 4. 进入主循环
 """
@@ -29,20 +29,25 @@ from app.ui.theme_manager import ThemeManager
 
 def main() -> int:
     app = QApplication(sys.argv)
-    app.setApplicationName("Lucky Draw")
+
+    # 初始化上下文（仓库 + 默认会话）。品牌名从设置里读，
+    # 所以要先起上下文，再设应用名——顺序反了任务栏就永远是默认名。
+    AppContext.init()
+    AppContext.load_default_session()
+
+    from app.ui import brand
+
+    app.setApplicationName(brand.app_name())
     app.setApplicationVersion(__version__)
-    app.setOrganizationName("Lucky Draw")
+    app.setOrganizationName(brand.company())
+    app.setWindowIcon(brand.app_icon())
 
     # 默认字体
     font = QFont("Microsoft YaHei UI", 10)
     app.setFont(font)
 
-    # 加载上次用的主题（读不到就回暗黑）
+    # 加载上次用的主题（读不到就回亮色）
     ThemeManager().apply(app, ThemeManager().load_preference())
-
-    # 初始化上下文（仓库 + 默认会话）
-    AppContext.init()
-    AppContext.load_default_session()
 
     # 主窗口
     window = MainWindow()

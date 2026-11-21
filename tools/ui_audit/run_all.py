@@ -16,7 +16,7 @@ PY = sys.executable
 SCRIPTS = [
     ("核心逻辑断言", "audit_engine.py"),
     ("名单 / 导入页", "audit_pages.py"),
-    ("设置页九组", "audit_settings.py"),
+    ("设置页十组", "audit_settings.py"),
     ("全屏大屏按键", "audit_stage.py"),
     ("作废 / 导出 / 统计", "audit_misc.py"),
     ("抽奖页 / 封面 / 舞台", "audit_lottery.py"),

@@ -175,12 +175,12 @@ def v5():
     return f"共 {len(rows)} 行"
 
 
-@check("V6 历史页「刷新」→ 文末能看到本场中奖流水")
+@check("V6 历史页「刷新数据」→ 文末能看到本场中奖流水")
 def v6():
     win._select_page("history")
     pump(0.5)
     page = win._pages["history"]
-    find_btn(page, "刷新").click()
+    find_btn(page, "刷新数据").click()
     pump(0.5)
     blob = []
     for t in page.findChildren(type(page)):
@@ -192,12 +192,12 @@ def v6():
     return f"{len(tables)} 张表共 {total_rows} 行"
 
 
-@check("V7 统计页「刷新」→ 数字非零")
+@check("V7 统计页「刷新数据」→ 数字非零")
 def v7():
     win._select_page("stats")
     pump(0.4)
     page = win._pages["stats"]
-    find_btn(page, "刷新").click()
+    find_btn(page, "刷新数据").click()
     pump(0.4)
     labels = [x.text() for x in page.findChildren(__import__("PySide6.QtWidgets", fromlist=["QLabel"]).QLabel)]
     joined = " ".join(labels)

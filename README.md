@@ -1,16 +1,20 @@
-<h1 align="center">摇光 · Alkaid</h1>
+<h1 align="center">心飞抽奖 · Xinfei Lottery</h1>
+
+<p align="center">
+  <img src="docs/assets/logo.png" width="88" alt="心飞抽奖">
+</p>
 
 <h4 align="center">跑在会议室投影上的现场抽奖程序。双窗口、断网可用、结果可复现</h4>
 
 <p align="center">
   <a href="https://gitee.com/itxinfei/choujiang/stargazers"><img src="https://gitee.com/itxinfei/choujiang/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/choujiang/members"><img src="https://gitee.com/itxinfei/choujiang/badge/fork.svg?theme=gvp" alt="fork"></a>
-  <img src="https://img.shields.io/badge/version-v2.2.0-brightgreen.svg" alt="version">
+  <img src="https://img.shields.io/badge/version-v3.0.0-brightgreen.svg" alt="version">
   <img src="https://img.shields.io/badge/release-2026.11-blue.svg" alt="release">
   <img src="https://img.shields.io/badge/python-3.10+-3776AB.svg?logo=python&logoColor=white" alt="python">
   <img src="https://img.shields.io/badge/GUI-PySide6-41CD52.svg" alt="PySide6">
   <img src="https://img.shields.io/badge/storage-JSON%20%2B%20SQLite-003B57.svg?logo=sqlite&logoColor=white" alt="SQLite">
-  <img src="https://img.shields.io/badge/tests-131%20passed-success.svg" alt="tests">
+  <img src="https://img.shields.io/badge/tests-150%20passed-success.svg" alt="tests">
   <img src="https://img.shields.io/badge/license-BUSL--1.1-blue.svg" alt="license">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg" alt="platform">
 </p>
@@ -18,9 +22,10 @@
 <p align="center">
   <a href="#一这是什么">这是什么</a> ·
   <a href="#二功能">功能</a> ·
-  <a href="#三关于公平">关于公平</a> ·
-  <a href="#四快速开始">快速开始</a> ·
-  <a href="#八常见问题">常见问题</a> ·
+  <a href="#三换自己的名字和图标">换品牌</a> ·
+  <a href="#四关于公平">关于公平</a> ·
+  <a href="#五快速开始">快速开始</a> ·
+  <a href="#九常见问题">常见问题</a> ·
   <a href="https://gitee.com/itxinfei/choujiang/releases">版本发布</a>
 </p>
 
@@ -30,7 +35,7 @@
 
 一个专门给现场活动用的抽奖程序。主持人开一个窗口操作，观众看另一块屏。
 
-做过现场的人都踩过这三个坑：临开场装不上、投到墙上字糊成一片、抽完没人信结果。摇光在这三件事上的答法分别是：
+做过现场的人都踩过这三个坑：临开场装不上、投到墙上字糊成一片、抽完没人信结果。这个程序在这三件事上的答法分别是：
 
 - **装上就能跑**。PyInstaller 打成一个文件夹，拷到现场机器双击，不用装 Python、不联网。
 - **投出去看得清**。大屏是独立窗口，字号按屏幕高度算，不靠手调；全屏之后视野里只剩滚动和揭晓。
@@ -42,9 +47,13 @@
 
 不适合：需要审计留痕、多方监督、逐人核验的正式摇号（车牌、学位、保障房分配这类）。那种场景要的是可复核的流程和第三方见证，不是一个单机工具能背的。
 
-### 名字的来历
+### 名字与图标
 
-「摇光」是北斗七星的第七颗，西方星名叫 Alkaid。挑它是因为两层意思刚好对上：抽奖的老话是"摇"，摇光带个摇字；它又是这七颗里最亮的一颗，跟投在墙上那一屏光是一回事。
+软件叫「心飞抽奖」，出自我自己的项目线「心飞为你飞」。名字里那个「心」有两层意思：一是「心飞」这个前缀，二是抽奖这件事本身——台上那一下的紧张、顿住、然后笑出来，都在这颗心前面演完。
+
+图标是一块深红圆角方，中间一个白色「心」字，右下角一颗四角星芒。做法很朴素，因为它要同时活在三个位置：32 像素的窗口图标、36 像素的顶栏、900 像素的投影大屏。图形越复杂，缩到 32 像素就越糊，所以只留一个字加一颗星。
+
+图标和名字都不是写死在代码里的：设置页的「品牌」组里能改软件名、英文名、出品方、图标缺省字，还能直接换一张自己的图片。改完之后顶栏、大屏、封面预览、任务栏一起换，不用重启。
 
 代码仓库仍然叫 `choujiang`，没改名。你手上已有的 clone、链接、脚本都不受影响。
 
@@ -94,17 +103,17 @@ F11 进全屏，Esc 退出，空格开抽，左右方向键切奖项。这几个
 
 ### 界面
 
-主控有十个页面，分活动、数据、工具三组。配色五套，都在顶栏那个下拉里换，换完记住上次的选择：
+主控有十个页面，分活动、数据、工具三组。配色五套，都在顶栏那个下拉里换，换完记住上次的选择。默认是明亮那套——开会前你还要对着屏幕点半天，灯亮着的会议室里，深色底看久了眼睛更累；深色留给关灯的舞台。
 
-| 暗黑 | 明亮 | 朱砂 |
-| --- | --- | --- |
-| ![暗黑](docs/screenshots/01_lottery.png) | ![明亮](docs/screenshots/04_theme_light.png) | ![朱砂](docs/screenshots/05_theme_cinnabar.png) |
-
-| 青瓷 | 徽墨 |
+| 明亮（默认） | 暗黑 |
 | --- | --- |
-| ![青瓷](docs/screenshots/06_theme_celadon.png) | ![徽墨](docs/screenshots/07_theme_ink.png) |
+| ![明亮](docs/screenshots/01_lottery.png) | ![暗黑](docs/screenshots/04_theme_xinfei.png) |
 
-暗黑是默认的一套，会议室里连坐三小时不刺眼。后四套是中国传统色：朱砂和徽墨偏仪式感，适合年会和颁奖；青瓷和明亮适合白天、亮场、以及要截图放进文档的时候。
+| 朱砂 | 青瓷 | 徽墨 |
+| --- | --- | --- |
+| ![朱砂](docs/screenshots/05_theme_cinnabar.png) | ![青瓷](docs/screenshots/06_theme_celadon.png) | ![徽墨](docs/screenshots/07_theme_ink.png) |
+
+后三套是中国传统色：朱砂和徽墨偏仪式感，适合年会和颁奖；青瓷适合白天、亮场、以及要截图放进文档的时候。
 
 名单页和奖品页：
 
@@ -124,10 +133,11 @@ F11 进全屏，Esc 退出，空格开抽，左右方向键切奖项。这几个
 
 ### 设置
 
-设置页九组、八十五项，全部接到真实逻辑上，没有摆着好看的开关。改完保存就生效，不用重启：
+设置页十组、九十项，全部接到真实逻辑上，没有摆着好看的开关。改完保存就生效，不用重启：
 
 | 组 | 管什么 |
 | --- | --- |
+| 品牌 | 软件名、英文名、出品方、图标缺省字、自定义图标文件 |
 | 文案与称谓 | 活动名、副标题、按钮文字、空状态提示、单位称谓（公司/学校/政府/医院/社区/门店六套预设，也能逐条改） |
 | 动画 | 滚动时长、节奏、是否两段式（喊停才落定）、是否减速、揭晓入场方式与时长、纸屑数量、落定后是否自动接下一轮 |
 | 舞台 | 皮肤、标题字号、字距、是否显示副标题与种子 |
@@ -140,7 +150,35 @@ F11 进全屏，Esc 退出，空格开抽，左右方向键切奖项。这几个
 
 唯一不给改的是布局尺寸：工具栏 52、侧栏 216、状态栏 30。这几个数写死在代码里。理由很实际——现场的人靠肌肉记忆找按钮，位置一变就得重新找。
 
-## 三、关于公平
+## 三、换自己的名字和图标
+
+这个程序是给「心飞为你飞」做的，但别人拿去用在自家年会上，顶栏总不能还写着我的名字。所以品牌这一组做成了正式的设置项，不是藏着改代码。
+
+打开「设置 → 品牌」：
+
+| 项 | 说明 |
+| --- | --- |
+| 软件名称 | 窗口标题、任务栏、状态栏都跟着它 |
+| 英文名 | 大屏活动名下面那行小字，默认取它的大写 |
+| 出品方 | 设置页底部的署名 |
+| 图标缺省字 | 没有图标图片时，方块里显示的那个字 |
+| 图标文件 | 自己的 PNG / ICO / SVG，路径存在设置里 |
+
+换图标只需要一张方图，建议 512×512、透明底或纯色底都有。程序不把图片嵌进配置，只记路径，所以：
+
+- 换回来的方式是点「内置」，立刻回到随包带的那张
+- 路径失效（U 盘拔了、文件删了）不会崩，自动退回内置图标
+- 顶栏 36 像素、大屏 48 像素、封面预览 56 像素，都是同一张图现缩的，换了立刻全换
+
+想把内置图标永久换成自己的，替换 `app/resources/logo-source.png` 再跑一次：
+
+```bash
+python tools/make_icon.py
+```
+
+它会按源图缩出 512 的 `app/resources/logo.png` 和 256 的 `app/resources/app.ico`。后者是打包和任务栏用的。`docs/assets/logo-b.png` 是当初另一个方案（抽奖箱线稿），留着当参考。
+
+## 四、关于公平
 
 这段写清楚，免得现场被问住。
 
@@ -154,7 +192,7 @@ F11 进全屏，Esc 退出，空格开抽，左右方向键切奖项。这几个
 
 不同场子怎么配，见 [docs/SCENARIOS.md](docs/SCENARIOS.md)：年会、答谢宴、商场促销、学校班会、社区活动各一套组合，外加开抽前的检查表。
 
-## 四、快速开始
+## 五、快速开始
 
 Python 3.10 以上。
 
@@ -187,15 +225,15 @@ Windows 上不想敲命令，双击根目录的 `run.cmd`。
 
 Linux 上如果报 Qt 平台插件加载失败（`xcb` 相关），补两个系统库：Debian/Ubuntu 用 `apt install libxcb-cursor0 libxkbcommon-x11-0`。
 
-## 五、开发与测试
+## 六、开发与测试
 
-131 个单元测试，覆盖数据模型校验、抽样引擎、导入导出、音效、主题、大屏文字渲染：
+150 个单元测试，覆盖数据模型校验、抽样引擎、导入导出、音效、主题、大屏文字渲染：
 
 ```bash
 pytest tests -q
 ```
 
-界面另有一套巡检，直接起窗口按顺序点按钮，把"点了没反应"这种问题当断言抓。当前 306 项全过：
+界面另有一套巡检，直接起窗口按顺序点按钮，把"点了没反应"这种问题当断言抓。当前 321 项全过：
 
 ```bash
 python tools/ui_audit/run_all.py
@@ -213,22 +251,22 @@ README 里这些图也是脚本出的，改完界面重跑一次就换新：
 python tools/capture_readme_shots.py
 ```
 
-## 六、打包分发
+## 七、打包分发
 
-`LuckyDraw.spec` 按 2.x 的入口和资源路径配好了，路径取 spec 所在目录，换机器也能打包：
+`XinfeiLottery.spec` 按 3.x 的入口和资源路径配好了，路径取 spec 所在目录，换机器也能打包：
 
 ```bash
 pip install pyinstaller
-pyinstaller LuckyDraw.spec
+pyinstaller --noconfirm XinfeiLottery.spec
 ```
 
-产物是 `dist/Yaoguang/` 整个目录，里面是 `Yaoguang.exe` 加依赖。分发时把整个目录打包带走（U 盘、压缩包都行），双击 exe 就能跑，目标机器不需要装 Python，也不需要联网。
+产物是 `dist/XinfeiLottery/` 整个目录，里面是 `XinfeiLottery.exe` 加依赖。分发时把整个目录打包带走（U 盘、压缩包都行），双击 exe 就能跑，目标机器不需要装 Python，也不需要联网。
 
 **为什么不是单文件**：单文件模式每次启动都要把几十 MB 解压到临时目录，冷启明显更慢，杀软也更容易对「自己解压自己运行」的程序报毒。目录模式只在首次拷过去时占一次时间，之后启动就是直接加载。
 
-打包时容易漏的是资源：QSS 模板和 SVG 图标必须一起进包，否则下拉箭头、上下按钮、复选框的勾都会露白底。spec 里这两条已经写好了，`PySide6.QtSvg` 也放进了 `hiddenimports`。
+打包时容易漏的是资源：QSS 模板和 SVG 图标必须一起进包，否则下拉箭头、上下按钮、复选框的勾都会露白底；内置品牌图标也必须一起进，否则顶栏会退成一块字。spec 里这几条已经写好了，`PySide6.QtSvg` 也放进了 `hiddenimports`。
 
-## 七、项目结构
+## 八、项目结构
 
 ```
 choujiang/
@@ -237,9 +275,11 @@ choujiang/
 │   ├── context.py          # 应用上下文，仓库与会话的单例入口
 │   ├── core/               # 领域层：数据模型、抽奖引擎、仓库、设置模型
 │   ├── services/           # 导入导出、音效合成与播放、隐私处理
+│   ├── resources/          # 内置品牌图标：logo.png / app.ico / 设计源图
 │   └── ui/
 │       ├── main_window.py  # 主控窗口
 │       ├── stage_window.py # 大屏窗口（独立窗口、独立皮肤）
+│       ├── brand.py        # 软件名、出品方、图标的统一出口
 │       ├── stage_paint.py  # 大屏背景与贴图的公共绘制
 │       ├── vector.py       # SVG / 位图按目标像素重渲染
 │       ├── theme_manager.py# 五套配色 token 与 QSS 注入
@@ -250,19 +290,23 @@ choujiang/
 ├── tools/
 │   ├── ui_audit/           # 界面巡检，逐按钮点检
 │   ├── audit_settings_wiring.py
-│   └── capture_readme_shots.py
-├── docs/screenshots/       # README 引用的界面图
+│   ├── capture_readme_shots.py
+│   └── make_icon.py        # 源图 → 512 png + 256 ico
+├── docs/
+│   ├── screenshots/        # README 引用的界面图
+│   ├── assets/             # 图标方案留档
+│   └── SCENARIOS.md        # 各类场子的配置方案
 ├── design/                 # 改版前的设计稿与说明
 ├── legacy/                 # 1.x 的 tkinter 单文件实现，留作参考
 ├── data/                   # 运行期数据：JSON 配置与 lottery.db
-├── LuckyDraw.spec
+├── XinfeiLottery.spec
 ├── requirements.txt
 └── README.md
 ```
 
 1.x 那个零依赖的单文件版本没有删，`legacy/tkinter_main.py` 还能直接跑。留着是因为确实有人就要"U 盘拷过去双击"这种形态。
 
-## 八、常见问题
+## 九、常见问题
 
 **1、Linux 上启动报 `could not load the Qt platform plugin "xcb"`**
 
@@ -280,7 +324,7 @@ choujiang/
 
 **4、抽奖结果能作弊吗**
 
-程序不联网、没有后门、结果可复现，但它自证不了"我没动过名单"。要更硬的公信力，靠公开种子加现场监督，见「三、关于公平」。
+程序不联网、没有后门、结果可复现，但它自证不了"我没动过名单"。要更硬的公信力，靠公开种子加现场监督，见「四、关于公平」。
 
 **5、数据存在哪**
 
@@ -298,7 +342,11 @@ choujiang/
 
 先确认点的是「保存」不是「关闭」。如果确实保存了还不生效，跑一次 `python tools/audit_settings_wiring.py --unwired`，它会把"有字段但没人读"的地方列出来。
 
-## 九、开源协议
+**9、想换成自己公司的名字和图标**
+
+设置页「品牌」组里改，改完顶栏和大屏当场就换。想连安装包图标一起换，替换 `app/resources/logo-source.png` 后跑 `python tools/make_icon.py`，再重新打包。详见「三、换自己的名字和图标」。
+
+## 十、开源协议
 
 本项目采用 Business Source License 1.1（SPDX `BUSL-1.1`），源码可见，不属于 OSI 认证的开源许可证。
 
@@ -311,7 +359,9 @@ choujiang/
 
 未取得商业授权前，不得用于公司内部部署、客户项目交付或任何收费服务。本仓库此前的 MIT 版本仍按 MIT 授权，不追溯撤销；自本版本起适用 BUSL-1.1。
 
-## 十、交流与授权
+参与开发前看一眼 [CONTRIBUTING.md](CONTRIBUTING.md)：提交信息用中文 `type: 简述`，一个 PR 只做一件事。安全问题走 [SECURITY.md](SECURITY.md)。
+
+## 十一、交流与授权
 
 <p align="center">
   <a href="https://qm.qq.com/cgi-bin/qm/qr?k=0&group_code=661543188"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-661543188-blue.svg?logo=tencentqq&logoColor=white" alt="QQ群"></a>
@@ -321,7 +371,7 @@ choujiang/
 
 商业授权、定制开发、现场支持：QQ 747011882 ｜ 邮箱 747011882@qq.com ｜ 公众号「心飞为你飞」
 
-摇光属于「心飞」系列（Gitee `itxinfei`）。
+心飞抽奖属于「心飞」系列（Gitee `itxinfei`）。
 
 ---
 

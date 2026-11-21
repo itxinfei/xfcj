@@ -43,7 +43,7 @@ from app.ui.theme_manager import ThemeManager  # noqa: E402
 OUT = ROOT / "docs" / "screenshots"
 OUT.mkdir(parents=True, exist_ok=True)
 
-ThemeManager.apply(app, "xinfei")
+ThemeManager.apply(app, "light")
 AppContext.init()
 AppContext.settings = Settings()
 AppContext.load_default_session()
@@ -52,7 +52,7 @@ AppContext.load_default_session()
 def seed() -> None:
     """36 人 / 3 个奖项，够填满一屏表格和三张奖品卡。"""
     s = AppContext.session
-    s.name = "星海科技 2026 年度盛典"
+    s.name = "心飞为你飞 2026 年度盛典"
     s.description = "幸运抽奖 · 好运连连"
     s.results.clear()
     s.participants.clear()
@@ -107,9 +107,9 @@ win._select_page("prizes")
 settle(420)
 shot(win, "03_prizes.png")
 
-# 五套主题各来一张：暗黑已在 01 里，这里换另外四套。
+# 五套主题各来一张：明亮已在 01 里，这里换另外四套。
 # 走顶栏那个下拉真实切换，顺带验证下拉当前项和实际配色是同步的。
-for idx, theme_id in enumerate(("light", "cinnabar", "celadon", "ink"), start=1):
+for idx, theme_id in enumerate(("xinfei", "cinnabar", "celadon", "ink"), start=1):
     win._theme_select.setCurrentIndex(idx)
     win._select_page("lottery")
     settle(480)

@@ -4,10 +4,6 @@ from __future__ import annotations
 import logging
 from typing import Callable, Dict, Optional
 
-# 品牌名。改这里一处，窗口标题、顶栏、任务栏全跟着变。
-APP_NAME = "摇光"
-APP_NAME_EN = "Alkaid"
-
 from PySide6.QtCore import (
     QEasingCurve,
     QPropertyAnimation,
@@ -33,6 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from . import brand
 from .pages.lottery_page import LotteryPage
 from .pages.placeholder_page import PlaceholderPage
 from .pages.prizes_page import PrizesPage
@@ -106,7 +103,8 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("root")
-        self.setWindowTitle(f"{APP_NAME} · 现场抽奖")
+        self.setWindowTitle(f"{brand.app_name()} · 现场抽奖")
+        self.setWindowIcon(brand.app_icon())
         self._restore_geometry()
 
         # 容器
@@ -138,17 +136,14 @@ class MainWindow(QMainWindow):
         layout.setSpacing(10)
 
         # 品牌
-        brand = QFrame()
-        brand.setObjectName("topbar")  # 复用样式
-        brand_layout = QHBoxLayout(brand)
+        brand_bar = QFrame()
+        brand_bar.setObjectName("topbar")  # 复用样式
+        brand_layout = QHBoxLayout(brand_bar)
         brand_layout.setContentsMargins(0, 0, 0, 0)
         brand_layout.setSpacing(12)
 
-        logo = QLabel("福")
-        logo.setObjectName("brandLogo")
-        logo.setFixedSize(36, 36)
-        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo.setStyleSheet(self._logo_style())
+        logo = self._brand_logo(36)
+        self._logo_label = logo
         brand_layout.addWidget(logo)
 
         text_wrap = QFrame()
@@ -156,8 +151,9 @@ class MainWindow(QMainWindow):
         text_layout.setContentsMargins(0, 0, 0, 0)
         text_layout.setSpacing(2)
 
-        title = QLabel(APP_NAME)
+        title = QLabel(brand.app_name())
         title.setObjectName("brandTitle")
+        self._title_label = title
         text_layout.addWidget(title)
 
         self._sub_label = QLabel(self._event_name())
@@ -165,7 +161,7 @@ class MainWindow(QMainWindow):
         text_layout.addWidget(self._sub_label)
 
         brand_layout.addWidget(text_wrap)
-        layout.addWidget(brand)
+        layout.addWidget(brand_bar)
 
         layout.addStretch(1)
 
@@ -205,6 +201,28 @@ class MainWindow(QMainWindow):
         layout.addWidget(settings_btn)
 
         return bar
+
+    def _brand_logo(self, size: int) -> QLabel:
+        """左上角那块。有图标文件就显示图标，没有就显示一个字配红底。"""
+        label = QLabel()
+        label.setObjectName("brandLogo")
+        label.setFixedSize(size, size)
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._paint_brand_logo(label, size)
+        return label
+
+    def _paint_brand_logo(self, label: QLabel, size: int) -> None:
+        """设置里换了图标之后重新画一遍，不用重开窗口。"""
+        dpr = self.devicePixelRatioF()
+        pix = brand.logo_pixmap_for(size, dpr)
+        if pix is not None:
+            label.setText("")
+            label.setPixmap(pix)
+            label.setStyleSheet("QLabel#brandLogo { background: transparent; border: none; }")
+        else:
+            label.clear()
+            label.setText(brand.logo_text())
+            label.setStyleSheet(self._logo_style())
 
     def _logo_style(self) -> str:
         """品牌块就是一块实色红，配一圈浅边。
@@ -355,7 +373,8 @@ class MainWindow(QMainWindow):
         if page is None:
             return
         self._stack.setCurrentWidget(page)
-        self.setWindowTitle(f"{PAGE_LABELS.get(page_id, '')} · {APP_NAME}")
+        self._page_id = page_id
+        self.setWindowTitle(f"{PAGE_LABELS.get(page_id, '')} · {brand.app_name()}")
 
         # 进页即刷新：别的页面改了数据（导入名单、作废重抽、重置库存）后，
         # 切回来必须看到最新内容，而不是切过去前那一眼的旧表格。
@@ -463,6 +482,14 @@ class MainWindow(QMainWindow):
             self._status_chip.setText(self._count_text())
         if self.statusBar() is not None:
             self.statusBar().showMessage(self._status_text())
+        # 品牌这几项跟设置走：改完名字不用重开程序
+        name = brand.app_name()
+        if getattr(self, "_title_label", None) is not None:
+            self._title_label.setText(name)
+        if getattr(self, "_logo_label", None) is not None:
+            self._paint_brand_logo(self._logo_label, 36)
+        self.setWindowIcon(brand.app_icon())
+        self.setWindowTitle(f"{PAGE_LABELS.get(self._page_id, '')} · {name}" if getattr(self, "_page_id", "") else f"{name} · 现场抽奖")
 
     # ---------------- 窗口项（置顶 / 记住尺寸 / 无障碍） ----------------
 
