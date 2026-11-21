@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/python-3.10+-3776AB.svg?logo=python&logoColor=white" alt="python">
   <img src="https://img.shields.io/badge/GUI-PySide6-41CD52.svg" alt="PySide6">
   <img src="https://img.shields.io/badge/storage-JSON%20%2B%20SQLite-003B57.svg?logo=sqlite&logoColor=white" alt="SQLite">
-  <img src="https://img.shields.io/badge/tests-150%20passed-success.svg" alt="tests">
+  <img src="https://img.shields.io/badge/tests-160%20passed-success.svg" alt="tests">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="license">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg" alt="platform">
 </p>
@@ -227,7 +227,7 @@ Linux 上如果报 Qt 平台插件加载失败（`xcb` 相关），补两个系�
 
 ## 六、开发与测试
 
-150 个单元测试，覆盖数据模型校验、抽样引擎、导入导出、音效、主题、大屏文字渲染：
+160 个单元测试，覆盖数据模型校验、抽样引擎、导入导出、音效、主题、大屏文字渲染：
 
 ```bash
 pytest tests -q
