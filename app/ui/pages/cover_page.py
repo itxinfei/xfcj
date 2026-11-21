@@ -117,8 +117,8 @@ class CoverPage(QWidget):
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(40, 32, 40, 32)
-        outer.setSpacing(24)
+        outer.setContentsMargins(32, 24, 32, 24)
+        outer.setSpacing(16)
 
         # 顶栏
         head = QHBoxLayout()
@@ -134,9 +134,9 @@ class CoverPage(QWidget):
         outer.addLayout(head)
 
         body = QHBoxLayout()
-        body.setSpacing(28)
-        # 两张卡各自按内容高度落地，页面下方留白交给外层：
-        # 之前把卡拉满 920，左卡空下半截、预览块孤零零浮在上半。
+        body.setSpacing(24)
+        # 两张卡各自按内容高度落地，页面下方留白交给外层。
+        # 不给 AlignTop：同一行里的两个控件会被拉到齐平，左右卡底边才能对上。
         card_settings = self._build_settings()
         card_settings.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum
@@ -145,8 +145,8 @@ class CoverPage(QWidget):
         card_preview.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum
         )
-        body.addWidget(card_settings, 3, Qt.AlignmentFlag.AlignTop)
-        body.addWidget(card_preview, 2, Qt.AlignmentFlag.AlignTop)
+        body.addWidget(card_settings, 3)
+        body.addWidget(card_preview, 2)
         outer.addLayout(body)
         outer.addStretch(1)
 
@@ -166,8 +166,8 @@ class CoverPage(QWidget):
         panel = QFrame()
         panel.setObjectName("panel")
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(28, 24, 28, 24)
-        layout.setSpacing(18)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(14)
 
         layout.addWidget(self._setting_label("活动信息"))
         layout.addWidget(self._divider())
@@ -182,7 +182,7 @@ class CoverPage(QWidget):
         self._subtitle_edit.textChanged.connect(self._on_preview_changed)
         layout.addWidget(self._group("副标题", self._subtitle_edit))
 
-        layout.addSpacing(6)
+        layout.addSpacing(4)
         layout.addWidget(self._setting_label("开场与画面"))
         layout.addWidget(self._divider())
 
@@ -333,8 +333,11 @@ class CoverPage(QWidget):
         # 预览块不能直接贴卡边：留 20px 内边距，红底和卡片描边之间才有一条呼吸缝。
         holder = QWidget()
         hold = QVBoxLayout(holder)
-        hold.setContentsMargins(20, 8, 20, 20)
+        hold.setContentsMargins(20, 8, 20, 16)
         hold.setSpacing(10)
+        # 预览块按 16:9 定高，右卡比左卡矮是定局。以前多出来的高度全堆在卡底，
+        # 看着像内容没渲染完；现在上下各分一半，预览块在卡里是居中的。
+        hold.addStretch(1)
         hold.addWidget(self._preview_frame)
         ratio_hint = QLabel("按 16:9 投屏比例预览")
         ratio_hint.setObjectName("pageSub")

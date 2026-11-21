@@ -40,14 +40,23 @@ def main() -> int:
         path = os.path.join(HERE, name)
         print("=" * 72)
         print(f"运行 {title}（{name}）")
-        proc = subprocess.run(
-            [PY, path],
-            cwd=REPO,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        try:
+            proc = subprocess.run(
+                [PY, path],
+                cwd=REPO,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=600,
+            )
+        except subprocess.TimeoutExpired as exc:
+            # 某个脚本停在模态框上不还手，整个巡检不该跟着一起挂死。
+            print(f"→ 超时未结束（600 秒）：{name}")
+            if exc.stdout:
+                print(str(exc.stdout)[-400:])
+            failures.append(f"{title}: 超时")
+            continue
         out = (proc.stdout or "") + (proc.stderr or "")
         for line in out.splitlines():
             if (line.startswith("[PASS]")

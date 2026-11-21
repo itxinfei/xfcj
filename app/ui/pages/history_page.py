@@ -37,7 +37,7 @@ class HistoryPage(QWidget):
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setContentsMargins(32, 24, 32, 24)
         outer.setSpacing(16)
 
         head = QHBoxLayout()
@@ -66,32 +66,38 @@ class HistoryPage(QWidget):
         self._sessions_table.setHorizontalHeaderLabels(
             ["活动名称", "模式", "创建时间", "结果数", "操作"]
         )
+        # 活动名称吃掉剩余宽度，其余按内容给死宽：按钮不会随文案抖动。
+        for col, mode, w in (
+            (1, QHeaderView.ResizeMode.Fixed, 96),
+            (2, QHeaderView.ResizeMode.Fixed, 168),
+            (3, QHeaderView.ResizeMode.Fixed, 88),
+            (4, QHeaderView.ResizeMode.Fixed, 196),
+        ):
+            self._sessions_table.horizontalHeader().setSectionResizeMode(col, mode)
+            self._sessions_table.setColumnWidth(col, w)
         self._sessions_table.horizontalHeader().setSectionResizeMode(
             0, QHeaderView.ResizeMode.Stretch
-        )
-        self._sessions_table.horizontalHeader().setSectionResizeMode(
-            1, QHeaderView.ResizeMode.ResizeToContents
-        )
-        # 操作列按内容撑开，否则「查看 / 删除」两个按钮会被默认 100px 压成一条
-        self._sessions_table.horizontalHeader().setSectionResizeMode(
-            2, QHeaderView.ResizeMode.ResizeToContents
-        )
-        self._sessions_table.horizontalHeader().setSectionResizeMode(
-            3, QHeaderView.ResizeMode.ResizeToContents
-        )
-        self._sessions_table.horizontalHeader().setSectionResizeMode(
-            4, QHeaderView.ResizeMode.ResizeToContents
         )
         self._sessions_table.verticalHeader().setVisible(False)
         self._sessions_table.verticalHeader().setDefaultSectionSize(46)
 
+        self._sessions_table.horizontalHeader().setDefaultAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
         self._sessions_table.horizontalHeader().setFixedHeight(32)
         self._sessions_table.setSelectionBehavior(self._sessions_table.SelectionBehavior.SelectRows)
         self._sessions_table.setEditTriggers(self._sessions_table.EditTrigger.NoEditTriggers)
-        # 一场活动只有一行记录时，表格拉满整页只剩白底；限个高度让它像清单，不像画布。
-        self._sessions_table.setMinimumHeight(200)
+        # 高度跟着行数走。以前固定 200~420，只开过一场活动时表格照样撑满 200，
+        # 底下留一大片白，看着像加载失败。
+        self._sessions_table.setMinimumHeight(78)
         self._sessions_table.setMaximumHeight(420)
         layout.addWidget(self._sessions_table)
+
+        # 表格下面跟一行小字：只有一场活动时页面空着大半个屏，
+        # 这一行能让「下面是空的」变成「就这么多」。
+        self._sessions_foot = QLabel("—")
+        self._sessions_foot.setObjectName("pageSub")
+        layout.addWidget(self._sessions_foot)
         layout.addStretch(1)
 
         return wrap
@@ -106,31 +112,48 @@ class HistoryPage(QWidget):
         self._current_log_table.setHorizontalHeaderLabels(
             ["#", "抽奖时间", "中奖者", "部门", "奖品", "状态"]
         )
-        self._current_log_table.horizontalHeader().setSectionResizeMode(
-            2, QHeaderView.ResizeMode.Stretch
-        )
-        self._current_log_table.horizontalHeader().setSectionResizeMode(
-            3, QHeaderView.ResizeMode.Stretch
-        )
-        self._current_log_table.horizontalHeader().setSectionResizeMode(
-            4, QHeaderView.ResizeMode.Stretch
-        )
+        # 时间、部门、状态是定长内容，给死宽；中奖者与奖品名长短不一，让它俩吸收剩余。
+        for col, w in ((1, 168), (3, 160), (5, 148)):
+            self._current_log_table.horizontalHeader().setSectionResizeMode(
+                col, QHeaderView.ResizeMode.Fixed
+            )
+            self._current_log_table.setColumnWidth(col, w)
+        for col in (2, 4):
+            self._current_log_table.horizontalHeader().setSectionResizeMode(
+                col, QHeaderView.ResizeMode.Stretch
+            )
         self._current_log_table.horizontalHeader().setSectionResizeMode(
             0, QHeaderView.ResizeMode.ResizeToContents
         )
         self._current_log_table.verticalHeader().setVisible(False)
 
+        self._current_log_table.horizontalHeader().setDefaultAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
         self._current_log_table.horizontalHeader().setFixedHeight(32)
         self._current_log_table.setSelectionBehavior(self._current_log_table.SelectionBehavior.SelectRows)
         self._current_log_table.setEditTriggers(self._current_log_table.EditTrigger.NoEditTriggers)
         self._current_log_table.setMinimumHeight(240)
         self._current_log_table.setMaximumHeight(560)
         layout.addWidget(self._current_log_table)
+
+        self._log_foot = QLabel("—")
+        self._log_foot.setObjectName("pageSub")
+        layout.addWidget(self._log_foot)
         layout.addStretch(1)
 
         return wrap
 
     # ---------------- Logic ----------------
+
+    @staticmethod
+    def _fit_height(table, min_h: int, max_h: int) -> None:
+        """表格高度 = 表头 + 实际行高之和，夹在 min/max 之间。
+
+        记录少的时候不留大块白底，记录多的时候到上限就出滚动条。
+        """
+        total = 32 + 2 + sum(table.rowHeight(r) for r in range(table.rowCount()))
+        table.setFixedHeight(max(min_h, min(max_h, total)))
 
     def _refresh(self) -> None:
         self._refresh_sessions()
@@ -149,6 +172,8 @@ class HistoryPage(QWidget):
             table.setItem(0, 0, item)
             table.setSpan(0, 0, 1, 5)
             table.setRowHeight(0, 96)
+            self._fit_height(table, 128, 420)
+            self._sessions_foot.setText("共 0 场活动")
             return
 
         table.setRowCount(len(sessions))
@@ -166,7 +191,10 @@ class HistoryPage(QWidget):
             btn_wrap = QWidget()
             btn_layout = QHBoxLayout(btn_wrap)
             btn_layout.setContentsMargins(4, 0, 4, 0)
-            btn_layout.setSpacing(4)
+            btn_layout.setSpacing(8)
+            # 按钮左贴边，跟表头「操作」两个字对齐；
+            # 之前两头挂 stretch，按钮落在格子中间，跟表头错开大半格。
+            btn_layout.setAlignment(Qt.AlignmentFlag.AlignLeft)
 
             btn_view = QPushButton("查看")
             btn_view.clicked.connect(lambda _c=False, sid=s["id"]: self._on_view_session(sid))
@@ -177,14 +205,21 @@ class HistoryPage(QWidget):
             btn_del.clicked.connect(lambda _c=False, sid=s["id"]: self._on_delete_session(sid))
             btn_layout.addWidget(btn_del)
 
-            btn_layout.addStretch(1)
             table.setCellWidget(i, 4, btn_wrap)
+
+        self._fit_height(table, 78, 420)
+        newest = max(sessions, key=lambda s: s["updated_at"])
+        last = newest["updated_at"].replace("T", " ")[:16]
+        self._sessions_foot.setText(
+            f"共 {len(sessions)} 场活动 · 最近一场 {last} · 点「查看」回顾现场记录"
+        )
 
     def _refresh_current_log(self) -> None:
         session = AppContext.session
         table = self._current_log_table
         if session is None:
             table.setRowCount(0)
+            self._log_foot.setText("未加载会话")
             return
 
         results = [r for r in session.results if not r.is_voided]
@@ -206,6 +241,10 @@ class HistoryPage(QWidget):
                 status_label = "有效"
             table.setItem(i, 5, QTableWidgetItem(status_label))
 
+        self._fit_height(table, 78, 560)
+        self._log_foot.setText(
+            f"共 {len(all_results)} 条 · 有效 {len(results)} · 已作废 {len(voided)}"
+        )
     def _on_view_session(self, session_id: str) -> None:
         s = AppContext.sqlite_repo.load_session(session_id)
         if s is None:

@@ -243,28 +243,28 @@ QComboBox:focus, QPlainTextEdit:focus, QTextEdit:focus {
     background: {{input_focus}};
 }
 
+/* 步进按钮：20px 的色块夹在输入框右侧，比输入框本身还抢眼。
+   收窄到 16，底色退回透明，只在鼠标悬停时露出一点灰 —— 和下拉框的箭头一个分量。 */
 QSpinBox, QDoubleSpinBox {
-    padding-right: 26px;
+    padding-right: 22px;
 }
 
 QSpinBox::up-button, QDoubleSpinBox::up-button {
     subcontrol-origin: border;
     subcontrol-position: top right;
-    width: 20px;
+    width: 16px;
     border: none;
-    border-left: 1px solid {{line}};
     border-top-right-radius: 7px;
-    background: {{spin_btn}};
+    background: transparent;
 }
 
 QSpinBox::down-button, QDoubleSpinBox::down-button {
     subcontrol-origin: border;
     subcontrol-position: bottom right;
-    width: 20px;
+    width: 16px;
     border: none;
-    border-left: 1px solid {{line}};
     border-bottom-right-radius: 7px;
-    background: {{spin_btn}};
+    background: transparent;
 }
 
 QSpinBox::up-button:hover, QSpinBox::down-button:hover,
@@ -501,11 +501,12 @@ QLabel#previewCountdown {
 }
 
 /* ── 进度条 ── */
+/* 6 像素的细条上再描一圈边框，看起来像根空心胶囊。
+   底色已经比卡片浅一档，边框去掉，圆角两边对齐 3。 */
 QProgressBar {
     background: {{progress_bg}};
-    border: 1px solid {{card_line}};
-    border-radius: 6px;
-    height: 8px;
+    border: none;
+    border-radius: 3px;
     text-align: center;
     color: {{text_dim}};
     font-size: 11px;
@@ -513,7 +514,7 @@ QProgressBar {
 
 QProgressBar::chunk {
     background: {{accent}};
-    border-radius: 5px;
+    border-radius: 3px;
 }
 
 /* ── 滚动条 ── */
@@ -658,7 +659,7 @@ QLabel#statLabel {
 }
 
 QLabel#statValue {
-    font-size: 22px;
+    font-size: 26px;
     font-weight: 600;
     color: {{text_strong}};
     font-family: "Cascadia Mono", "Consolas", monospace;

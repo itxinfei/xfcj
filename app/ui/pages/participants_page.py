@@ -47,7 +47,7 @@ class ParticipantsPage(QWidget):
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setContentsMargins(32, 24, 32, 24)
         outer.setSpacing(16)
 
         head = QHBoxLayout()
@@ -78,15 +78,20 @@ class ParticipantsPage(QWidget):
         )
         header = self._table.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        # 以前姓名是唯一的 Stretch 列，窗口一宽它吃掉几百像素，别的列挤成一团。
-        # 现在每列按内容定宽、允许手动拖，表格不再硬撑满整行 ——
-        # 剩下那点空白留在右侧，比让某一列虚胖成 500 宽好看得多。
+        # 以前姓名是唯一的 Stretch 列，窗口一宽它吃掉几百像素，别的列挤成一团；
+        # 改成全列定宽后，右侧又空出六十来像素的一条白边。
+        # 现在反过来：只有姓名 Stretch（姓名是最不齐、最需要长度的内容），
+        # 其余按内容定宽、允许手动拖 —— 表格铺满，又不会有哪一列虚胖。
         header.setStretchLastSection(False)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         widths = {0: 220, 1: 150, 2: 240, 3: 140, 4: 220, 5: 110, 6: 120}
         for i, w in widths.items():
             self._table.setColumnWidth(i, w)
         self._table.verticalHeader().setVisible(False)
 
+        header.setDefaultAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
         self._table.horizontalHeader().setFixedHeight(32)
         self._table.setSelectionBehavior(self._table.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(self._table.EditTrigger.NoEditTriggers)

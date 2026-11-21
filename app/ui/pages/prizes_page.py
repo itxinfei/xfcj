@@ -39,7 +39,7 @@ class PrizesPage(QWidget):
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setContentsMargins(32, 24, 32, 24)
         outer.setSpacing(16)
 
         head = QHBoxLayout()
@@ -75,11 +75,14 @@ class PrizesPage(QWidget):
         self._grid.setSpacing(14)
         wrap.addLayout(self._grid)
         wrap.addStretch(1)
-        outer.addWidget(self._grid_wrap, 1)
+        # 网格按内容高度落地，合计那行紧跟其后。以前这里给网格 1 的拉伸权重，
+        # 「合计 · 4 个奖项」被压到页面最底下，离最后一张卡两百个像素。
+        outer.addWidget(self._grid_wrap, 0)
 
         self._total_lbl = QLabel("—")
         self._total_lbl.setObjectName("pageSub")
         outer.addWidget(self._total_lbl)
+        outer.addStretch(1)
 
     def _refresh(self) -> None:
         # 清空（先摘父级，否则旧卡片和它的「编辑」「删除」按钮会继续留在页面上）
@@ -118,13 +121,12 @@ class PrizesPage(QWidget):
 
         card = QFrame()
         card.setObjectName("statCard")
-        # 两列布局下卡片变宽、行数减少，高度得给够：右上角数字 28px 占掉一行，
-        # 70 高的标题挤在剩下的空间里会被压成一条。
-        # 高度写死到内容需要的量，网格就不会把两行卡平摊整页。
-        card.setFixedHeight(240)
+        # 高度按内容定：原来的 240 在只有一行描述时，进度条和按钮被
+        # cl.addStretch 顶到卡片最底下，中间空出一大片。176 刚好收住。
+        card.setFixedHeight(176)
         cl = QVBoxLayout(card)
-        cl.setContentsMargins(18, 16, 18, 16)
-        cl.setSpacing(10)
+        cl.setContentsMargins(18, 14, 18, 14)
+        cl.setSpacing(8)
 
         top = QHBoxLayout()
         top.setSpacing(0)
@@ -140,16 +142,18 @@ class PrizesPage(QWidget):
         qty_box = QVBoxLayout()
         qty_box.setSpacing(0)
         qty_box.setAlignment(Qt.AlignmentFlag.AlignRight)
-        # 只有一个裸数字时，人得靠底部「已抽」反推它是什么；加个「剩」字省掉这一步。
+        # 「剩」和数字挤到同一行，原来三行叠着（剩 / 0 / 共 1 份），
+        # 右上角那一小块比左边的奖项名还高，视线先落在一个「剩」字上。
         lead = QLabel("剩")
-        lead.setAlignment(Qt.AlignmentFlag.AlignRight)
         lead.setStyleSheet(f"font-size: 10px; color: {t['text_mute']};")
-        qty_box.addWidget(lead)
         big = QLabel(str(prize.remaining_quantity))
-        big.setAlignment(Qt.AlignmentFlag.AlignRight)
         big.setStyleSheet(
-            f"font-size: 28px; font-weight: 700; color: {t['text_strong']};")
-        qty_box.addWidget(big)
+            f"font-size: 26px; font-weight: 700; color: {t['text_strong']};")
+        qty_row = QHBoxLayout()
+        qty_row.setSpacing(4)
+        qty_row.addWidget(lead, 0, Qt.AlignmentFlag.AlignBottom)
+        qty_row.addWidget(big, 0, Qt.AlignmentFlag.AlignBottom)
+        qty_box.addLayout(qty_row)
         small = QLabel(f"/ {prize.total_quantity} 份")
         small.setAlignment(Qt.AlignmentFlag.AlignRight)
         small.setStyleSheet(f"font-size: 11px; color: {t['text_mute']};")
@@ -160,7 +164,7 @@ class PrizesPage(QWidget):
         name = QLabel(prize.name)
         name.setObjectName("statValue")
         name.setStyleSheet("font-size: 18px;")
-        name.setMinimumHeight(28)
+        name.setMinimumHeight(26)
         cl.addWidget(name)
 
         if prize.description:
@@ -186,7 +190,7 @@ class PrizesPage(QWidget):
         pct = (drawn / prize.total_quantity * 100) if prize.total_quantity > 0 else 0
         progress.setValue(int(pct))
         progress.setTextVisible(False)
-        progress.setFixedHeight(4)
+        progress.setFixedHeight(6)
         cl.addWidget(progress)
 
         foot = QLabel(f"已抽 {drawn} 份")

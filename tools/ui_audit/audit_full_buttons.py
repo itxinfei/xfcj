@@ -24,6 +24,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
+    QDialog,
     QFileDialog,
     QInputDialog,
     QMessageBox,
@@ -64,6 +65,10 @@ QMessageBox.question = staticmethod(
 QMessageBox.information = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Ok)
 QMessageBox.warning = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Ok)
 QMessageBox.critical = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Ok)
+
+# 页面里自己搭的 QDialog（比如「参与范围」）走的是 exec()，没人点就会一直停在那儿。
+# 巡检里一律按「取消」返回，按钮点得下去，数据也不会被改花。
+QDialog.exec = lambda self, *a, **k: QDialog.DialogCode.Rejected
 
 _save_counter = {"n": 0}
 

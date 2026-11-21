@@ -53,8 +53,8 @@ class LotteryPage(QWidget):
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(32, 28, 32, 28)
-        outer.setSpacing(20)
+        outer.setContentsMargins(32, 24, 32, 24)
+        outer.setSpacing(12)
 
         outer.addLayout(self._build_header())
         outer.addLayout(self._build_stats())
@@ -67,7 +67,7 @@ class LotteryPage(QWidget):
         body = QWidget()
         body_layout = QVBoxLayout(body)
         body_layout.setContentsMargins(0, 0, 0, 0)
-        body_layout.setSpacing(16)
+        body_layout.setSpacing(10)
         body_layout.addWidget(self._build_params_panel())
         body_layout.addWidget(self._build_effects_panel())
         body_layout.addWidget(self._build_prizes_panel())
@@ -83,7 +83,7 @@ class LotteryPage(QWidget):
         sub.setObjectName("pageSub")
 
         title_wrap = QVBoxLayout()
-        title_wrap.setSpacing(4)
+        title_wrap.setSpacing(3)
         title_wrap.addWidget(title)
         title_wrap.addWidget(sub)
         h.addLayout(title_wrap)
@@ -113,11 +113,11 @@ class LotteryPage(QWidget):
     def _stat_card(self, label: str) -> dict:
         frame = QFrame()
         frame.setObjectName("statCard")
-        frame.setFixedHeight(100)
+        frame.setFixedHeight(92)
         frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         cl = QVBoxLayout(frame)
-        cl.setContentsMargins(18, 16, 18, 16)
-        cl.setSpacing(4)
+        cl.setContentsMargins(18, 14, 18, 14)
+        cl.setSpacing(2)
 
         lbl = QLabel(label)
         lbl.setObjectName("statLabel")
@@ -127,6 +127,9 @@ class LotteryPage(QWidget):
         val.setObjectName("statValue")
         cl.addWidget(val)
 
+        # 数字和下面这行留一点弹性，趋势文字才落在卡片底边，
+        # 不然整块内容黏在卡顶上，下半截空着。
+        cl.addStretch(1)
         trend = QLabel("")
         trend.setObjectName("statTrend")
         cl.addWidget(trend)
@@ -136,12 +139,12 @@ class LotteryPage(QWidget):
     def _build_launch_box(self) -> QFrame:
         box = QFrame()
         box.setObjectName("panel")
-        box.setMinimumHeight(96)
+        box.setMinimumHeight(76)
         h = QHBoxLayout(box)
-        h.setContentsMargins(24, 18, 24, 18)
+        h.setContentsMargins(24, 14, 24, 14)
 
         left = QVBoxLayout()
-        left.setSpacing(4)
+        left.setSpacing(3)
         self._launch_title = QLabel("下一奖项")
         self._launch_title.setStyleSheet(
             f"font-size: 18px; font-weight: 600; color: {ThemeManager.tokens()['text_strong']};")
@@ -199,7 +202,7 @@ class LotteryPage(QWidget):
 
         grid = QGridLayout()
         grid.setHorizontalSpacing(24)
-        grid.setVerticalSpacing(14)
+        grid.setVerticalSpacing(12)
         grid.addLayout(self._labeled("选择奖项", self._prize_combo), 0, 0)
         grid.addLayout(self._labeled("本轮中奖人数", self._winners_spin), 0, 1)
         grid.addLayout(self._labeled("抽奖模式", self._mode_combo), 0, 2)
@@ -210,7 +213,6 @@ class LotteryPage(QWidget):
         # 开抽前能一眼核对，不用再翻回「奖品管理」。
         self._scope_lbl = QLabel("全部参与者")
         self._scope_lbl.setObjectName("pageSub")
-        self._scope_lbl.setWordWrap(True)
         grid.addLayout(self._labeled("本奖项参与范围", self._scope_lbl), 1, 2)
         for c in range(3):
             grid.setColumnStretch(c, 1)
@@ -231,10 +233,10 @@ class LotteryPage(QWidget):
         for name, hint, key in effects:
             card = QFrame()
             card.setObjectName("statCard")
-            card.setFixedHeight(92)
+            card.setFixedHeight(68)
             card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             cl = QVBoxLayout(card)
-            cl.setContentsMargins(14, 12, 14, 12)
+            cl.setContentsMargins(14, 10, 14, 10)
             cl.setSpacing(2)
             n = QLabel(name)
             n.setObjectName("statValue")
@@ -272,7 +274,7 @@ class LotteryPage(QWidget):
 
         head = QFrame()
         hl = QHBoxLayout(head)
-        hl.setContentsMargins(24, 18, 24, 4)
+        hl.setContentsMargins(24, 14, 24, 0)
         t = QLabel(title)
         t.setObjectName("panelTitle")
         hl.addWidget(t)
@@ -281,18 +283,24 @@ class LotteryPage(QWidget):
 
         body = QFrame()
         bl = QVBoxLayout(body)
-        bl.setContentsMargins(24, 4, 24, 24)
-        bl.setSpacing(14)
+        bl.setContentsMargins(24, 8, 24, 20)
+        bl.setSpacing(12)
         outer.addWidget(body)
 
         return panel, bl
 
     def _labeled(self, label: str, control: QWidget) -> QVBoxLayout:
+        """一个字段：11px 标签 + 36 高的控件。
+
+        控件高度固定成 36，行与行之间才对得上 —— 以前下拉是 34、
+        复选框只有 20，两行摆在一起，标签一个高一个低。
+        """
         wrap = QVBoxLayout()
-        wrap.setSpacing(6)
+        wrap.setSpacing(4)
         lbl = QLabel(label)
         lbl.setStyleSheet(f"font-size: 11px; color: {ThemeManager.tokens()['text_dim']};")
         wrap.addWidget(lbl)
+        control.setMinimumHeight(36)
         wrap.addWidget(control)
         return wrap
 
@@ -401,6 +409,27 @@ class LotteryPage(QWidget):
         # 奖项网格
         self._render_prizes_grid(session.prizes, drawn)
 
+    def _cols_for_width(self, width: int) -> int:
+        """奖项卡的单张最小宽按 268 算：宽屏并排四张，窄下来自己退回三张、两张。
+
+        以前写死 3 列，四个奖项摆成两行，第二行正好被视口切掉半截。
+        """
+        usable = width - 64  # 页面左右 32 的边距
+        return max(2, min(4, usable // 268))
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        # 控件还没建完时也会走这里，先确认网格在不在。
+        if not hasattr(self, "_prizes_grid"):
+            return
+        cols = self._cols_for_width(self.width())
+        if cols == getattr(self, "_prizes_cols", None):
+            return
+        session = AppContext.session
+        if session is None:
+            return
+        self._render_prizes_grid(session.prizes, 0)
+
     def _render_prizes_grid(self, prizes, drawn_total: int) -> None:
         # 清空旧 grid（先摘父级，否则旧卡片会留在页面上直到事件循环回收）
         while self._prizes_grid.count():
@@ -414,21 +443,23 @@ class LotteryPage(QWidget):
             hint.setObjectName("pageSub")
             self._prizes_grid.addWidget(hint, 0, 0)
             return
+        cols = self._cols_for_width(self.width())
+        self._prizes_cols = cols
         for i, p in enumerate(prizes):
             card = QFrame()
             card.setObjectName("statCard")
-            card.setMinimumHeight(100)
+            card.setMinimumHeight(76)
             cl = QVBoxLayout(card)
-            cl.setContentsMargins(16, 12, 16, 12)
-            cl.setSpacing(4)
+            cl.setContentsMargins(16, 10, 16, 10)
+            cl.setSpacing(3)
 
             t = QLabel(category_label(p.category))
-            t.setStyleSheet("font-size: 10px; letter-spacing: 2px; font-weight: 600;")
+            t.setStyleSheet("font-size: 9px; letter-spacing: 2px; font-weight: 600;")
             cl.addWidget(t)
 
             n = QLabel(p.name)
             n.setObjectName("statValue")
-            n.setStyleSheet("font-size: 16px;")
+            n.setStyleSheet("font-size: 15px;")
             cl.addWidget(n)
 
             pct = ((p.total_quantity - p.remaining_quantity) / p.total_quantity * 100) \
@@ -437,7 +468,7 @@ class LotteryPage(QWidget):
             q.setObjectName("pageSub")
             cl.addWidget(q)
 
-            self._prizes_grid.addWidget(card, i // 3, i % 3)
+            self._prizes_grid.addWidget(card, i // cols, i % cols)
 
     # ---------------- 交互 ----------------
 

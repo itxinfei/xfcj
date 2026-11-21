@@ -39,7 +39,7 @@ class StatsPage(QWidget):
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setContentsMargins(32, 24, 32, 24)
         outer.setSpacing(16)
 
         head = QHBoxLayout()
@@ -88,6 +88,18 @@ class StatsPage(QWidget):
         winner_frame.layout().addLayout(self._winner_grid)
         winner_frame.layout().addStretch(1)
         left.addWidget(winner_frame)
+
+        # 左列原来只有两张卡，底部空出半屏。补一张活动信息卡：
+        # 这几项是复现结果的凭据（模式、每人中几次、创建时间），
+        # 放在这里比藏进设置页有用。
+        info_frame = self._panel("活动信息")
+        self._info_grid = QGridLayout()
+        self._info_grid.setHorizontalSpacing(16)
+        self._info_grid.setVerticalSpacing(10)
+        self._info_grid.setColumnStretch(1, 1)
+        info_frame.layout().addLayout(self._info_grid)
+        info_frame.layout().addStretch(1)
+        left.addWidget(info_frame)
         left.addStretch(1)
 
         body.addLayout(left, 1)
@@ -110,12 +122,12 @@ class StatsPage(QWidget):
         outer.addWidget(scroll, 1)
 
     def _panel(self, title: str) -> QFrame:
-        """带标题的卡片。内容区留 20/24 的边，和另外几个页面同一套尺寸。"""
+        """带标题的卡片。内容区留 24/16 的边，和另外几个页面同一套尺寸。"""
         frame = QFrame()
         frame.setObjectName("panel")
         box = QVBoxLayout(frame)
-        box.setContentsMargins(24, 20, 24, 20)
-        box.setSpacing(14)
+        box.setContentsMargins(24, 16, 24, 18)
+        box.setSpacing(12)
         head = QLabel(title)
         head.setObjectName("panelTitle")
         box.addWidget(head)
@@ -168,11 +180,11 @@ class StatsPage(QWidget):
         for i, (label, val, trend, digits, suffix) in enumerate(cards):
             frame = QFrame()
             frame.setObjectName("statCard")
-            frame.setMinimumHeight(100)
+            frame.setFixedHeight(92)
             frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             cl = QVBoxLayout(frame)
             cl.setContentsMargins(18, 14, 18, 14)
-            cl.setSpacing(4)
+            cl.setSpacing(2)
 
             lbl = QLabel(label)
             lbl.setObjectName("statLabel")
@@ -185,6 +197,7 @@ class StatsPage(QWidget):
             self._last_numbers[label] = float(val)
             cl.addWidget(v)
 
+            cl.addStretch(1)
             t = QLabel(trend)
             t.setObjectName("statTrend")
             cl.addWidget(t)
@@ -193,7 +206,30 @@ class StatsPage(QWidget):
 
         self._render_departments(session)
         self._render_winners(session)
+        self._render_info(session)
         self._render_prizes(session)
+
+    def _render_info(self, session) -> None:
+        """活动的几个固定事实：复现结果时全靠这几行。"""
+        self._clear(self._info_grid)
+        cfg = getattr(getattr(AppContext, "settings", None), "draw", None)
+        modes = {"random": "随机", "weighted": "按权重", "sequential": "按顺序"}
+        rows = [
+            ("活动名称", session.name),
+            ("抽奖模式", modes.get(str(session.mode), str(session.mode))),
+            ("每人最多中", f"{cfg.max_win_per_person} 次" if cfg else "—"),
+            ("允许重复中奖", "是" if session.allow_repeat_winners else "否"),
+            ("创建时间", session.created_at.strftime("%Y-%m-%d %H:%M")),
+        ]
+        for r, (label, value) in enumerate(rows):
+            k = QLabel(label)
+            k.setObjectName("pageSub")
+            k.setFixedWidth(88)
+            v = QLabel(value)
+            v.setStyleSheet("font-size: 12.5px;")
+            v.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            self._info_grid.addWidget(k, r, 0)
+            self._info_grid.addWidget(v, r, 1)
 
     def _render_departments(self, session) -> None:
         """一个部门一行：名字 / 条形 / 人数占比。同一根左基线，长短可直接比。"""
@@ -217,13 +253,14 @@ class StatsPage(QWidget):
             row.setSpacing(12)
 
             name = QLabel(dept)
-            name.setFixedWidth(72)
+            name.setFixedWidth(76)
             name.setStyleSheet("font-size: 12.5px;")
+            name.setToolTip(dept)
             row.addWidget(name)
 
             bar = QProgressBar()
             bar.setTextVisible(False)
-            bar.setFixedHeight(8)
+            bar.setFixedHeight(6)
             bar.setRange(0, total)
             bar.setValue(count)
             row.addWidget(bar, 1)
@@ -294,7 +331,7 @@ class StatsPage(QWidget):
             bar = QProgressBar()
             bar.setObjectName("prizeProgress")
             bar.setTextVisible(False)
-            bar.setFixedHeight(8)
+            bar.setFixedHeight(6)
             bar.setRange(0, 100)
             bar.setValue(int(drawn / total * 100) if total > 0 else 0)
             box.addWidget(bar)

@@ -48,7 +48,7 @@ class ImportPage(QWidget):
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(32, 28, 32, 28)
+        outer.setContentsMargins(32, 24, 32, 24)
         outer.setSpacing(16)
 
         head = QHBoxLayout()
@@ -96,15 +96,26 @@ class ImportPage(QWidget):
         self._preview_table.setHorizontalHeaderLabels(
             ["姓名", "工号", "部门", "手机号", "权重"]
         )
-        self._preview_table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.Stretch
-        )
+        # 五列均分时「权重」能占到 220 宽，一格数字孤零零挂在中间。
+        # 按内容给宽，姓名和部门两列分掉剩余 —— 只给一列的话它能宽到 500。
+        for col, w in ((1, 132), (3, 172), (4, 88)):
+            self._preview_table.horizontalHeader().setSectionResizeMode(
+                col, QHeaderView.ResizeMode.Fixed
+            )
+            self._preview_table.setColumnWidth(col, w)
+        for col in (0, 2):
+            self._preview_table.horizontalHeader().setSectionResizeMode(
+                col, QHeaderView.ResizeMode.Stretch
+            )
         self._preview_table.verticalHeader().setVisible(False)
 
+        self._preview_table.horizontalHeader().setDefaultAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
         self._preview_table.horizontalHeader().setFixedHeight(32)
         self._preview_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         # 预览是「前 50 条」的抽检，不需要占满整页 —— 拉满反而让人以为下面还有内容。
-        self._preview_table.setMinimumHeight(240)
+        self._preview_table.setMinimumHeight(128)
         self._preview_table.setMaximumHeight(360)
         layout.addWidget(self._preview_table)
 
@@ -140,7 +151,8 @@ class ImportPage(QWidget):
         item.setFlags(Qt.ItemFlag.NoItemFlags)
         table.setItem(0, 0, item)
         table.setSpan(0, 0, 1, 5)
-        table.setRowHeight(0, 160)
+        table.setRowHeight(0, 96)
+        self._fit_height(table, 128, 360)
 
     def _build_prizes_tab(self) -> QWidget:
         wrap = QWidget()
@@ -172,14 +184,23 @@ class ImportPage(QWidget):
         self._prize_preview_table.setHorizontalHeaderLabels(
             ["奖品名称", "数量", "类别", "价值"]
         )
-        self._prize_preview_table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.Stretch
-        )
+        for col, w in ((1, 96), (3, 96)):
+            self._prize_preview_table.horizontalHeader().setSectionResizeMode(
+                col, QHeaderView.ResizeMode.Fixed
+            )
+            self._prize_preview_table.setColumnWidth(col, w)
+        for col in (0, 2):
+            self._prize_preview_table.horizontalHeader().setSectionResizeMode(
+                col, QHeaderView.ResizeMode.Stretch
+            )
         self._prize_preview_table.verticalHeader().setVisible(False)
 
+        self._prize_preview_table.horizontalHeader().setDefaultAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
         self._prize_preview_table.horizontalHeader().setFixedHeight(32)
         self._prize_preview_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self._prize_preview_table.setMinimumHeight(240)
+        self._prize_preview_table.setMinimumHeight(128)
         self._prize_preview_table.setMaximumHeight(360)
         layout.addWidget(self._prize_preview_table)
 
@@ -199,6 +220,12 @@ class ImportPage(QWidget):
         return wrap
 
     # ---------------- Participants ----------------
+
+    @staticmethod
+    def _fit_height(table, min_h: int, max_h: int) -> None:
+        """表格高度跟行数走，别在预览下面留一块空白的表格底。"""
+        total = 32 + 2 + sum(table.rowHeight(r) for r in range(table.rowCount()))
+        table.setFixedHeight(max(min_h, min(max_h, total)))
 
     def _on_browse(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
@@ -235,6 +262,8 @@ class ImportPage(QWidget):
             self._preview_count.setText(f"共 {len(items)} 条 · 仅预览前 50 条")
         else:
             self._preview_count.setText(f"共 {len(items)} 条")
+
+        self._fit_height(table, 128, 360)
 
     def _on_import(self) -> None:
         if not self._preview_items:
@@ -302,6 +331,7 @@ class ImportPage(QWidget):
             table.setItem(r, 2, QTableWidgetItem(category_label(p.category)))
             table.setItem(r, 3, QTableWidgetItem(str(p.value) if p.value else ""))
         self._prize_preview_count.setText(f"共 {len(prizes)} 条")
+        self._fit_height(table, 128, 360)
 
     def _on_export_template(self) -> None:
         path, _ = QFileDialog.getSaveFileName(

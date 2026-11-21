@@ -63,7 +63,12 @@ class VoidRedrawPage(QWidget):
         action_row.addWidget(reason_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
         self._reason_edit = QLineEdit()
         self._reason_edit.setPlaceholderText("可留空；例：填写错误 / 重复中奖 / 主动弃权")
-        action_row.addWidget(self._reason_edit, 1)
+        # 一行 1400 宽的输入框，光标在最左、眼睛要扫到最右才看见边框；
+        # 但只给最大宽度不顶用 —— 布局按 sizeHint 只分它 135 宽，提示文字直接被截。
+        self._reason_edit.setMinimumWidth(320)
+        self._reason_edit.setMaximumWidth(560)
+        action_row.addWidget(self._reason_edit, 0)
+        action_row.addStretch(1)
         outer.addLayout(action_row)
 
         # 表格
@@ -71,12 +76,12 @@ class VoidRedrawPage(QWidget):
         self._table.setHorizontalHeaderLabels(
             ["#", "时间", "中奖者", "奖品", "状态", "作废", "补抽"]
         )
-        self._table.horizontalHeader().setSectionResizeMode(
-            1, QHeaderView.ResizeMode.Stretch
-        )
-        self._table.horizontalHeader().setSectionResizeMode(
-            2, QHeaderView.ResizeMode.Stretch
-        )
+        # 时间、中奖者按内容给固定宽；奖品名长短差得最多，让它吃掉剩余宽度。
+        for col, w in ((1, 180), (2, 160)):
+            self._table.horizontalHeader().setSectionResizeMode(
+                col, QHeaderView.ResizeMode.Fixed
+            )
+            self._table.setColumnWidth(col, w)
         self._table.horizontalHeader().setSectionResizeMode(
             3, QHeaderView.ResizeMode.Stretch
         )
@@ -94,6 +99,9 @@ class VoidRedrawPage(QWidget):
             self._table.setColumnWidth(col, 88)
         self._table.verticalHeader().setVisible(False)
 
+        self._table.horizontalHeader().setDefaultAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
         self._table.horizontalHeader().setFixedHeight(32)
         self._table.setSelectionBehavior(self._table.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(self._table.EditTrigger.NoEditTriggers)
