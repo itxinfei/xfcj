@@ -517,8 +517,21 @@ class LotteryPage(QWidget):
             QMessageBox.warning(self, "提示", "没有可参与抽奖的活跃人员")
             return
 
-        # 人数与奖项是现场的硬信息，勾了确认就先问一句
+        # 名额比可抽人数还多，抽到一半池子就空了，台上会僵住。
+        # 这里先拦一次，问清楚再降名额；不降就只能回去改人或者改名额。
         winners = self._winners_spin.value()
+        if eligible and winners > len(eligible):
+            ans = QMessageBox.question(
+                self, "名额超过可抽人数",
+                f"「{prize.name}」要抽 {winners} 位，但当前只有 {len(eligible)} 人可抽。\n"
+                f"改为抽 {len(eligible)} 位继续？",
+            )
+            if ans != QMessageBox.StandardButton.Yes:
+                return
+            winners = len(eligible)
+            self._winners_spin.setValue(winners)
+
+        # 人数与奖项是现场的硬信息，勾了确认就先问一句
         if bool(getattr(draw_cfg, "confirm_before_draw", False)):
             ans = QMessageBox.question(
                 self, "确认开抽",
@@ -544,7 +557,6 @@ class LotteryPage(QWidget):
         subtitle = (getattr(w, "event_subtitle", "") or "").strip()
         self._stage.set_event(title, subtitle)
         self._stage.set_session(session, prize, winners, privacy_mode=privacy_mode, department=dept)
-        self._stage.draw_finished.connect(self._on_stage_finished)
 
         # 全屏
         self._stage.enter_fullscreen()
