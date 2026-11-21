@@ -4,6 +4,7 @@ from .models import (
     category_label,
     Participant,
     Prize,
+    PrizeEligibility,
     LotteryResult,
     LotterySession,
     LotteryMode,
@@ -20,7 +21,7 @@ from .repository import JsonRepository, SqliteRepository
 
 __all__ = [
     "CATEGORY_LABELS", "category_label",
-    "Participant", "Prize", "LotteryResult", "LotterySession",
+    "Participant", "Prize", "PrizeEligibility", "LotteryResult", "LotterySession",
     "LotteryMode", "PrizeCategory", "ParticipantStatus",
     "LotteryEngine", "EngineError",
     "NoEligibleParticipant", "NoAvailablePrize",

@@ -81,7 +81,7 @@ DARK = _tokens(
 LIGHT = _tokens(
     key="light", name="明亮", on_dark=False,
     bg_base="#F2F4F7", text="#1B1F27", text_dim="#5A6272",
-    text_strong="#10131A", text_mute="#8A91A0",
+    text_strong="#10131A", text_mute="#6E7686",
     topbar_a="#FFFFFF", topbar_b="#F4F6F9", line_hair="#E3E6EC",
     accent="#C0272D", accent_hi="#E5484D", accent_deep="#8E1218",
     accent_ring="#F0A9AC", accent_text=ACCENT_TEXT_LIGHT,
@@ -89,7 +89,7 @@ LIGHT = _tokens(
     accent2_soft="rgba(14, 140, 127, 7%)",
     accent2_soft2="rgba(14, 140, 127, 13%)",
     accent2_line="rgba(14, 140, 127, 30%)",
-    input="#FFFFFF", input_focus="#FFFFFF", line="#D7DBE3", line_strong="#BFC5D1",
+    input="#FFFFFF", input_focus="#FFFFFF", line="#D2D7E0", line_strong="#B4BBC8",
     sidebar_a="#FFFFFF", sidebar_b="#F7F8FA", nav_text="#4C5364",
     nav_sel_a="rgba(192, 39, 45, 12%)", nav_sel_b="rgba(192, 39, 45, 4%)",
     nav_sel_c="rgba(192, 39, 45, 0%)", nav_hover="rgba(192, 39, 45, 7%)",
@@ -101,13 +101,13 @@ LIGHT = _tokens(
     accent_btn_a="#C93036", accent_btn_b="#96161C", accent_btn_press="#7C1016",
     spin_btn="#F5F7FA", menu_bg="#FFFFFF", tap_line="#A8AFBC",
     icon_check="check-dark.svg",
-    table_bg="#FFFFFF", table_alt="#F8F9FB", table_grid="#E7EAF0",
+    table_bg="#FFFFFF", table_alt="#F6F8FA", table_grid="#DEE3EA",
     sel_bg="#EAEDF2", sel_text="#14171E",
-    thead_a="#F6F7F9", thead_b="#EDF0F4", thead_text="#4A5262",
-    card_line="#E0E4EB", card_line_top="#FFFFFF", card_line_hover="#C9CFDA",
-    panel_mid="#FFFFFF", panel_a="#FFFFFF", panel_b="#FCFDFE", panel_c="#F5F7FA",
+    thead_a="#F3F5F8", thead_b="#E8ECF2", thead_text="#3C4453",
+    card_line="#D3D9E3", card_line_top="#FFFFFF", card_line_hover="#B7BFCB",
+    panel_mid="#FFFFFF", panel_a="#FFFFFF", panel_b="#FBFCFD", panel_c="#F4F6F9",
     preview_a="#8E1A21", preview_b="#741116", preview_c="#4E0A0E",
-    gold="#B4801F", progress_bg="#EEF1F5", scroll="#C9CFDA", status_bg="#FFFFFF",
+    gold="#B4801F", progress_bg="#E4E8EF", scroll="#C9CFDA", status_bg="#FFFFFF",
     accent_off="#F3E9E9", accent_off_text="#B08C8C",
     stage_fallback="#6E1015", stage_btn="#8E1F26",
     stage_btn_line="#B04A50", stage_btn_hover="#A8303A",
@@ -239,6 +239,10 @@ class Theme:
         return THEMES_DIR / "base.qss"
 
 
+# 默认主题。开会现场多是亮着灯的会议室、宴会厅，投屏前自己盯着看的那块屏
+# 用亮色更省眼；暗色留给关灯的舞台层。
+DEFAULT_THEME_ID = "light"
+
 REGISTRY: Dict[str, Theme] = {
     t["key"]: Theme(
         id=t["key"], name=t["name"], on_dark=t["on_dark"], tokens=t,
@@ -246,20 +250,21 @@ REGISTRY: Dict[str, Theme] = {
     for t in (DARK, LIGHT, CINNABAR, CELADON, INK)
 }
 
-# 旧配置里还留着 ocean / violet / ember / dark，读到时统一落到暗黑，不报错
+# 旧配置里还留着 ocean / violet / ember / dark，读到时统一落到暗黑，不报错。
+# default 是更早的"没选过"，按新默认走亮色。
 LEGACY = {
     "ocean": "xinfei", "violet": "xinfei", "ember": "xinfei",
-    "dark": "xinfei", "default": "xinfei",
+    "dark": "xinfei", "default": DEFAULT_THEME_ID,
 }
 
 
 def all_themes() -> List[Theme]:
-    return [REGISTRY[k] for k in ("xinfei", "light", "cinnabar", "celadon", "ink")]
+    return [REGISTRY[k] for k in (DEFAULT_THEME_ID, "xinfei", "cinnabar", "celadon", "ink")]
 
 
 def get_theme(theme_id: str) -> Theme:
     tid = LEGACY.get(theme_id, theme_id)
-    return REGISTRY.get(tid, REGISTRY["xinfei"])
+    return REGISTRY.get(tid, REGISTRY[DEFAULT_THEME_ID])
 
 
 def palette_for(tokens: Dict[str, str]) -> QPalette:
@@ -307,7 +312,7 @@ def palette_for(tokens: Dict[str, str]) -> QPalette:
 class ThemeManager:
     """应用级单例，记录当前主题。"""
 
-    _current_id: str = "xinfei"
+    _current_id: str = DEFAULT_THEME_ID
 
     @classmethod
     def current(cls) -> Theme:
@@ -328,7 +333,7 @@ class ThemeManager:
 
     @classmethod
     def load_preference(cls) -> str:
-        """上次用哪套主题。读不到就回暗黑，绝不因为一个配色让程序起不来。"""
+        """上次用哪套主题。读不到就回默认亮色，绝不因为一个配色让程序起不来。"""
         try:
             import json
             raw = json.loads(cls._pref_path().read_text(encoding="utf-8"))
@@ -359,7 +364,7 @@ class ThemeManager:
         return qss
 
     @classmethod
-    def apply(cls, app: QApplication, theme_id: str = "xinfei") -> None:
+    def apply(cls, app: QApplication, theme_id: str = DEFAULT_THEME_ID) -> None:
         theme = get_theme(theme_id)
         # Fusion 是纯色方案的前提：原生样式会和 QSS 打架，
         # 复选框、数字框、表头会各画各的

@@ -116,11 +116,58 @@ class Participant(BaseModel):
 # Prize
 # ============================================================
 
+class PrizeEligibility(BaseModel):
+    """单个奖项的参与范围。
+
+    三个条件全是空，就是全公司一起抽，跟以前一样。
+    这里只做「收窄范围」，不做「指定到人」——后者在国内的促销场景里
+    属于法定禁止的内定中奖（反不正当竞争法第十一条），代码里不留这个口子。
+    """
+
+    departments: List[str] = Field(
+        default_factory=list, description="只抽这些部门/组别，空表示不限")
+    employee_id_prefix: str = Field(
+        "", max_length=20, description="工号以此开头，空表示不限")
+    only_unwon: bool = Field(
+        False, description="只抽本次还没中过任何奖的人，福利轮常用")
+
+    @field_validator("departments")
+    @classmethod
+    def _strip_depts(cls, v: List[str]) -> List[str]:
+        seen: List[str] = []
+        for d in v:
+            d = (d or "").strip()
+            if d and d not in seen:
+                seen.append(d)
+        return seen
+
+    @field_validator("employee_id_prefix")
+    @classmethod
+    def _strip_prefix(cls, v: str) -> str:
+        return (v or "").strip()
+
+    @property
+    def is_empty(self) -> bool:
+        return not self.departments and not self.employee_id_prefix and not self.only_unwon
+
+    def label(self) -> str:
+        """给人看的一句话，奖品卡和抽奖页用同一个。"""
+        parts: List[str] = []
+        if self.departments:
+            parts.append("限 " + "、".join(self.departments))
+        if self.employee_id_prefix:
+            parts.append(f"工号 {self.employee_id_prefix} 开头")
+        if self.only_unwon:
+            parts.append("仅未中奖者")
+        return "，".join(parts)
+
+
 class Prize(BaseModel):
     """奖品。
 
     total_quantity 是总数，remaining_quantity 是剩余。
     priority 越大越靠前抽（GRAND > FIRST > ... > CUSTOM）。
+    eligibility 是这一个奖项自己的参与范围，空着就是全员。
     """
 
     id: str = Field(default_factory=lambda: str(uuid4()))
@@ -133,6 +180,7 @@ class Prize(BaseModel):
     image_path: Optional[str] = None
     priority: int = 0
     metadata: Dict[str, Any] = Field(default_factory=dict)
+    eligibility: PrizeEligibility = Field(default_factory=PrizeEligibility)
     created_at: datetime = Field(default_factory=datetime.now)
 
     model_config = ConfigDict(use_enum_values=True)

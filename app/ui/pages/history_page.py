@@ -45,7 +45,7 @@ class HistoryPage(QWidget):
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
-        btn_refresh = QPushButton("刷新")
+        btn_refresh = QPushButton("刷新数据")
         btn_refresh.clicked.connect(self._refresh)
         head.addWidget(btn_refresh)
         outer.addLayout(head)
@@ -88,7 +88,11 @@ class HistoryPage(QWidget):
         self._sessions_table.horizontalHeader().setFixedHeight(32)
         self._sessions_table.setSelectionBehavior(self._sessions_table.SelectionBehavior.SelectRows)
         self._sessions_table.setEditTriggers(self._sessions_table.EditTrigger.NoEditTriggers)
-        layout.addWidget(self._sessions_table, 1)
+        # 一场活动只有一行记录时，表格拉满整页只剩白底；限个高度让它像清单，不像画布。
+        self._sessions_table.setMinimumHeight(200)
+        self._sessions_table.setMaximumHeight(420)
+        layout.addWidget(self._sessions_table)
+        layout.addStretch(1)
 
         return wrap
 
@@ -119,7 +123,10 @@ class HistoryPage(QWidget):
         self._current_log_table.horizontalHeader().setFixedHeight(32)
         self._current_log_table.setSelectionBehavior(self._current_log_table.SelectionBehavior.SelectRows)
         self._current_log_table.setEditTriggers(self._current_log_table.EditTrigger.NoEditTriggers)
-        layout.addWidget(self._current_log_table, 1)
+        self._current_log_table.setMinimumHeight(240)
+        self._current_log_table.setMaximumHeight(560)
+        layout.addWidget(self._current_log_table)
+        layout.addStretch(1)
 
         return wrap
 
@@ -152,7 +159,7 @@ class HistoryPage(QWidget):
             table.setItem(i, 0, QTableWidgetItem(s["name"]))
             mode_label = labels.get(s["mode"], s["mode"])
             table.setItem(i, 1, QTableWidgetItem(mode_label))
-            table.setItem(i, 2, QTableWidgetItem(s["updated_at"][:19]))
+            table.setItem(i, 2, QTableWidgetItem(s["updated_at"].replace("T", " ")[:16]))
             table.setItem(i, 3, QTableWidgetItem(str(s["result_count"])))
 
             # 操作按钮
@@ -166,6 +173,7 @@ class HistoryPage(QWidget):
             btn_layout.addWidget(btn_view)
 
             btn_del = QPushButton("删除")
+            btn_del.setObjectName("btnDangerGhost")
             btn_del.clicked.connect(lambda _c=False, sid=s["id"]: self._on_delete_session(sid))
             btn_layout.addWidget(btn_del)
 
@@ -186,7 +194,7 @@ class HistoryPage(QWidget):
 
         for i, r in enumerate(all_results):
             table.setItem(i, 0, QTableWidgetItem(str(i + 1)))
-            dt_str = r.draw_time.strftime("%Y-%m-%d %H:%M:%S")
+            dt_str = r.draw_time.strftime("%Y-%m-%d %H:%M")
             table.setItem(i, 1, QTableWidgetItem(dt_str))
             table.setItem(i, 2, QTableWidgetItem(r.participant.name))
             table.setItem(i, 3, QTableWidgetItem(r.participant.department or ""))

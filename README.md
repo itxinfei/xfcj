@@ -222,9 +222,9 @@ pip install pyinstaller
 pyinstaller LuckyDraw.spec
 ```
 
-产物是 `dist/Yaoguang.exe`，一个文件。拷到目标机器双击就能跑，不需要装 Python，也不需要联网。
+产物是 `dist/Yaoguang/` 整个目录，里面是 `Yaoguang.exe` 加依赖。分发时把整个目录打包带走（U 盘、压缩包都行），双击 exe 就能跑，目标机器不需要装 Python，也不需要联网。
 
-onefile 模式启动时先把资源解到临时目录，双击后等两三秒才出窗口，这是正常的，不是没反应。
+**为什么不是单文件**：单文件模式每次启动都要把几十 MB 解压到临时目录，冷启明显更慢，杀软也更容易对「自己解压自己运行」的程序报毒。目录模式只在首次拷过去时占一次时间，之后启动就是直接加载。
 
 打包时容易漏的是资源：QSS 模板和 SVG 图标必须一起进包，否则下拉箭头、上下按钮、复选框的勾都会露白底。spec 里这两条已经写好了，`PySide6.QtSvg` 也放进了 `hiddenimports`。
 

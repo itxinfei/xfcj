@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -61,6 +62,11 @@ class PreviewFrame(QFrame):
     def resizeEvent(self, event) -> None:  # noqa: N802
         # 尺寸变了图得重栅格化，不然放大就糊
         self._pix = None
+        # 投屏是 16:9，预览块也必须锁在这个比例 —— 拉成方形的话，
+        # 按预览调好的字号投到现场会全错。
+        h = int(self.width() * 9 / 16)
+        if h > 0 and self.height() != h:
+            self.setFixedHeight(h)
         super().resizeEvent(event)
 
     def _pixmap(self) -> QPixmap | None:
@@ -129,9 +135,20 @@ class CoverPage(QWidget):
 
         body = QHBoxLayout()
         body.setSpacing(28)
-        body.addWidget(self._build_settings(), 3)
-        body.addWidget(self._build_preview(), 2)
+        # 两张卡各自按内容高度落地，页面下方留白交给外层：
+        # 之前把卡拉满 920，左卡空下半截、预览块孤零零浮在上半。
+        card_settings = self._build_settings()
+        card_settings.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum
+        )
+        card_preview = self._build_preview()
+        card_preview.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum
+        )
+        body.addWidget(card_settings, 3, Qt.AlignmentFlag.AlignTop)
+        body.addWidget(card_preview, 2, Qt.AlignmentFlag.AlignTop)
         outer.addLayout(body)
+        outer.addStretch(1)
 
     def _setting_label(self, text: str) -> QLabel:
         """统一的设置标签样式。"""
@@ -149,87 +166,98 @@ class CoverPage(QWidget):
         panel = QFrame()
         panel.setObjectName("panel")
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(28, 28, 28, 28)
-        layout.setSpacing(20)
+        layout.setContentsMargins(28, 24, 28, 24)
+        layout.setSpacing(18)
 
-        # ── 主题设置 ──
-        row = QHBoxLayout()
-        row.addWidget(self._setting_label("主题设置"))
-        row.addStretch(1)
-        layout.addLayout(row)
+        layout.addWidget(self._setting_label("活动信息"))
+        layout.addWidget(self._divider())
 
-        # 分割线
-        divider1 = QFrame()
-        divider1.setFrameShape(QFrame.Shape.HLine)
-        divider1.setObjectName("panelTitle")
-        divider1.setFixedHeight(1)
-        divider1.setStyleSheet(f"background: {ThemeManager.tokens()['line_hair']};")
-        layout.addWidget(divider1)
-
-        layout.addWidget(self._field_label("活动名称"))
         self._event_name_edit = QLineEdit()
         self._event_name_edit.setPlaceholderText("例如：XX 公司 2026 年度盛典")
         self._event_name_edit.textChanged.connect(self._on_preview_changed)
-        layout.addWidget(self._event_name_edit)
+        layout.addWidget(self._group("活动名称", self._event_name_edit))
 
-        layout.addWidget(self._field_label("副标题"))
         self._subtitle_edit = QLineEdit()
         self._subtitle_edit.setPlaceholderText("例如：幸运抽奖 · 好运连连")
         self._subtitle_edit.textChanged.connect(self._on_preview_changed)
-        layout.addWidget(self._subtitle_edit)
+        layout.addWidget(self._group("副标题", self._subtitle_edit))
 
-        # ── 开场效果 ──
-        row2 = QHBoxLayout()
-        row2.addWidget(self._setting_label("开场效果"))
-        row2.addStretch(1)
-        layout.addLayout(row2)
+        layout.addSpacing(6)
+        layout.addWidget(self._setting_label("开场与画面"))
+        layout.addWidget(self._divider())
 
-        divider2 = QFrame()
-        divider2.setFrameShape(QFrame.Shape.HLine)
-        divider2.setFixedHeight(1)
-        divider2.setStyleSheet(f"background: {ThemeManager.tokens()['line_hair']};")
-        layout.addWidget(divider2)
-
-        # 倒计时
-        countdown_row = QHBoxLayout()
-        countdown_row.addWidget(self._field_label("倒计时秒数"))
         self._countdown_spin = QSpinBox()
         self._countdown_spin.setRange(0, 10)
         self._countdown_spin.setValue(3)
         self._countdown_spin.setSuffix(" 秒")
         self._countdown_spin.setFixedWidth(104)
         self._countdown_spin.valueChanged.connect(self._on_countdown_changed)
-        countdown_row.addWidget(self._countdown_spin)
-        countdown_row.addStretch(1)
-        layout.addLayout(countdown_row)
+        countdown_row = QWidget()
+        ch = QHBoxLayout(countdown_row)
+        ch.setContentsMargins(0, 0, 0, 0)
+        ch.setSpacing(12)
+        ch.addWidget(self._field_label("倒计时秒数"))
+        ch.addWidget(self._countdown_spin, 0, Qt.AlignmentFlag.AlignVCenter)
+        ch.addStretch(1)
+        layout.addWidget(countdown_row)
 
-        # 显示 Logo
+        # 两个开关合成一组，中间 10px：它们都是"开不开启"的同级选项。
+        switches = QWidget()
+        sv = QVBoxLayout(switches)
+        sv.setContentsMargins(0, 0, 0, 0)
+        sv.setSpacing(10)
         self._show_logo_chk = QCheckBox("显示品牌 Logo")
         self._show_logo_chk.setChecked(True)
-        layout.addWidget(self._show_logo_chk)
+        sv.addWidget(self._show_logo_chk)
 
-        # 隐私模式
         self._privacy_chk = QCheckBox("抽奖大屏姓名脱敏（隐私保护）")
         self._privacy_chk.setChecked(False)
-        layout.addWidget(self._privacy_chk)
+        sv.addWidget(self._privacy_chk)
+        layout.addWidget(switches)
 
-        # 背景图
-        layout.addWidget(self._field_label("背景图片"))
-        bg_row = QHBoxLayout()
-        self._bg_label = QLabel("未选择")
-        self._bg_label.setObjectName("pageSub")
-        bg_row.addWidget(self._bg_label)
-        bg_row.addStretch(1)
+        # 背景图：路径框 + 两个按钮排一行，别让"未选择"孤零零挂在左边。
+        self._bg_edit = QLineEdit()
+        self._bg_edit.setReadOnly(True)
+        self._bg_edit.setPlaceholderText("未选择图片")
+        self._bg_edit.setText("未选择")
+        bg_row = QWidget()
+        bh = QHBoxLayout(bg_row)
+        bh.setContentsMargins(0, 0, 0, 0)
+        bh.setSpacing(8)
+        bh.addWidget(self._bg_edit, 1)
         btn_browse = QPushButton("浏览…")
         btn_browse.clicked.connect(self._on_browse_bg)
-        bg_row.addWidget(btn_browse)
+        bh.addWidget(btn_browse)
         btn_clear = QPushButton("清除")
         btn_clear.clicked.connect(self._on_clear_bg)
-        bg_row.addWidget(btn_clear)
-        layout.addLayout(bg_row)
+        bh.addWidget(btn_clear)
+        layout.addWidget(self._group("背景图片", bg_row))
+
+        tip = QLabel("投屏建议用 16:9 的横图，字压在上面才不糊；不选也能用，大屏铺纯色底。")
+        tip.setObjectName("pageSub")
+        tip.setWordWrap(True)
+        layout.addWidget(tip)
 
         layout.addStretch(1)
         return panel
+
+    @staticmethod
+    def _divider() -> QFrame:
+        line = QFrame()
+        line.setFrameShape(QFrame.Shape.HLine)
+        line.setFixedHeight(1)
+        line.setStyleSheet(f"background: {ThemeManager.tokens()['line_hair']};")
+        return line
+
+    def _group(self, label: str, control: QWidget) -> QWidget:
+        """标签压着控件，间距 6。字段之间靠外层 18 拉开，不再四处漏空白。"""
+        wrap = QWidget()
+        box = QVBoxLayout(wrap)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(6)
+        box.addWidget(self._field_label(label))
+        box.addWidget(control)
+        return wrap
 
     def _build_preview(self) -> QFrame:
         panel = QFrame()
@@ -239,14 +267,17 @@ class CoverPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        header = QLabel(" 实时预览")
+        header = QLabel("实时预览")
         header.setObjectName("panelTitle")
         header.setContentsMargins(28, 20, 28, 6)
         layout.addWidget(header)
 
         # ── 预览容器 ──
         self._preview_frame = PreviewFrame()
-        self._preview_frame.setMinimumHeight(340)
+        self._preview_frame.setMinimumWidth(280)
+        self._preview_frame.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
         pl = QVBoxLayout(self._preview_frame)
         pl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         pl.setSpacing(10)
@@ -255,7 +286,7 @@ class CoverPage(QWidget):
         glow_wrap = QHBoxLayout()
         glow_wrap.addStretch(1)
         glow = QFrame()
-        glow.setFixedSize(120, 120)
+        glow.setFixedSize(76, 76)
         glow.setObjectName("logoGlow")
         glow_layout = QVBoxLayout(glow)
         glow_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -296,7 +327,18 @@ class CoverPage(QWidget):
         self._preview_countdown.setAlignment(Qt.AlignmentFlag.AlignCenter)
         pl.addWidget(self._preview_countdown)
 
-        layout.addWidget(self._preview_frame, 1)
+        # 预览块不能直接贴卡边：留 20px 内边距，红底和卡片描边之间才有一条呼吸缝。
+        holder = QWidget()
+        hold = QVBoxLayout(holder)
+        hold.setContentsMargins(20, 8, 20, 20)
+        hold.setSpacing(10)
+        hold.addWidget(self._preview_frame)
+        ratio_hint = QLabel("按 16:9 投屏比例预览")
+        ratio_hint.setObjectName("pageSub")
+        ratio_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hold.addWidget(ratio_hint)
+        hold.addStretch(1)
+        layout.addWidget(holder, 1)
         return panel
 
     # ---------------- Logic ----------------
@@ -326,7 +368,7 @@ class CoverPage(QWidget):
 
         bg = cover.get("background_image")
         self._cover_bg = bg if bg and Path(bg).exists() else None
-        self._bg_label.setText(Path(self._cover_bg).name if self._cover_bg else "未选择")
+        self._bg_edit.setText(Path(self._cover_bg).name if self._cover_bg else "未选择")
 
         self._on_preview_changed()
         self._on_countdown_changed(self._countdown_spin.value())
@@ -380,12 +422,12 @@ class CoverPage(QWidget):
         )
         if path:
             self._cover_bg = path
-            self._bg_label.setText(Path(path).name)
+            self._bg_edit.setText(Path(path).name)
             self._apply_bg_preview()
 
     def _on_clear_bg(self) -> None:
         self._cover_bg = None
-        self._bg_label.setText("未选择")
+        self._bg_edit.setText("未选择")
         self._apply_bg_preview()
 
     def _on_save(self) -> None:
@@ -408,3 +450,4 @@ class CoverPage(QWidget):
         AppContext.save_session()
         self._apply_bg_preview()
         QMessageBox.information(self, "已保存", "封面配置已保存")
+

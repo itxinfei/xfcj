@@ -45,9 +45,10 @@ def _contrast(a: str, b: str) -> float:
 # ---------- 注册表 ----------
 def test_five_themes_with_stable_ids():
     ids = [t.id for t in all_themes()]
-    assert ids == ["xinfei", "light", "cinnabar", "celadon", "ink"]
+    # 亮色排第一：主题下拉的首项就是默认项
+    assert ids == ["light", "xinfei", "cinnabar", "celadon", "ink"]
     names = [t.name for t in all_themes()]
-    assert names == ["暗黑", "明亮", "朱砂", "青瓷", "徽墨"]
+    assert names == ["明亮", "暗黑", "朱砂", "青瓷", "徽墨"]
 
 
 def test_each_theme_is_dark_or_light_consistently():
@@ -131,10 +132,12 @@ def test_primary_button_text_contrast():
 
 # ---------- 回退与持久化 ----------
 def test_legacy_and_unknown_ids_fall_back():
-    for old in ("ocean", "violet", "ember", "dark", "default"):
+    for old in ("ocean", "violet", "ember", "dark"):
         assert LEGACY[old] == "xinfei"
     assert get_theme("ocean").id == "xinfei"
-    assert get_theme("没有这套").id == "xinfei"
+    # 没写过主题的老配置落到默认（亮色）
+    assert LEGACY["default"] == "light"
+    assert get_theme("没有这套").id == "light"
 
 
 def test_preference_roundtrip(tmp_path, monkeypatch):
@@ -145,12 +148,12 @@ def test_preference_roundtrip(tmp_path, monkeypatch):
     assert ThemeManager.load_preference() == "cinnabar"
 
     ThemeManager.save_preference("不存在的主题")   # 写进来也要能读回合法主题
-    assert ThemeManager.load_preference() == "xinfei"
+    assert ThemeManager.load_preference() == "light"
 
 
 def test_preference_missing_file_is_safe(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    assert ThemeManager.load_preference() == "xinfei"
+    assert ThemeManager.load_preference() == "light"
 
 
 def test_preference_broken_file_is_safe(tmp_path, monkeypatch):
@@ -158,4 +161,4 @@ def test_preference_broken_file_is_safe(tmp_path, monkeypatch):
     d = tmp_path / "data"
     d.mkdir()
     (d / "ui_theme.json").write_text("{ 这不是 json ", encoding="utf-8")
-    assert ThemeManager.load_preference() == "xinfei"
+    assert ThemeManager.load_preference() == "light"

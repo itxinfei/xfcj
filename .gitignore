@@ -49,4 +49,8 @@ desktop.ini
 # 自己用的截图与临时脚本，不进仓库
 _screenshots/
 _shot*.py
+_crop*.py
+_msg.txt
+_perf.py
+_prof.py
 _smoke_test.py

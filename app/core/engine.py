@@ -69,13 +69,40 @@ class LotteryEngine:
         self.draw_cfg = draw_cfg
 
     # ---------------- 规则过滤 ----------------
-    def eligible(self) -> List[Participant]:
+    def eligible(self, prize: Optional[Prize] = None) -> List[Participant]:
         """当前真正能被抽中的人（已套上设置里的规矩）。
 
         界面上「还有几个人能抽」「预览名单」都要看这个，
         而不是看 session 的原始活跃人数。
+
+        传了 prize 就会再套一层这个奖项自己的范围。不传＝只看全局规矩，
+        用于「全场还剩多少人能抽」这类问题。
         """
-        return self._eligible()
+        return self._apply_prize_rule(self._eligible(), prize)
+
+    def _apply_prize_rule(
+        self, people: List[Participant], prize: Optional[Prize]
+    ) -> List[Participant]:
+        """奖项级限定：部门、工号段、只抽未中过的人。
+
+        现场问得最多的三句就是「一等奖只给正式工」「资深员工奖只给老工号」
+        「福利轮不算之前中过的」，对应这里三条。
+        """
+        rule = getattr(prize, "eligibility", None) if prize is not None else None
+        if rule is None or rule.is_empty:
+            return people
+
+        out = people
+        if rule.departments:
+            allowed = set(rule.departments)
+            out = [p for p in out if (p.department or "").strip() in allowed]
+        if rule.employee_id_prefix:
+            prefix = rule.employee_id_prefix
+            out = [p for p in out if (p.employee_id or "").startswith(prefix)]
+        if rule.only_unwon:
+            won = {r.participant.id for r in self.session.results if not r.is_voided}
+            out = [p for p in out if p.id not in won]
+        return out
 
     def _eligible(self) -> List[Participant]:
         """先按 session 状态筛，再按设置里的规矩筛。
@@ -160,7 +187,8 @@ class LotteryEngine:
         """抽 1 名。返回 LotteryResult，已自动写入 session。"""
         prize = self._select_prize(prize_id)
 
-        eligible = self.eligible()
+        # 奖项自己的范围也在里面：滚动里出现的人，一定是能抽给这个奖的人
+        eligible = self.eligible(prize)
         if not eligible:
             raise NoEligibleParticipant("没有符合条件（活跃、未中奖）的参与者")
 

@@ -1,7 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
 # 摇光（Alkaid）打包配置
 # 打包命令：pyinstaller LuckyDraw.spec
-# 产物在 dist/Yaoguang/ 下，目标机器无需安装 Python。
+# 产物在 dist/Yaoguang/ 目录下（exe + 依赖 DLL），目标机器无需安装 Python。
+#
+# 为什么用目录模式而不是单文件：
+# 单文件在每次启动时都要把几十 MB 解包到临时目录，冷启能多出十几秒，
+# 而且杀软对「自己解压自己运行」的单文件最敏感。目录模式一次解压到位，
+# 之后启动就是直接加载；拷 U 盘时把整个目录一起拷。
 
 import os
 
@@ -42,10 +47,8 @@ pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.zipfiles,
-    a.datas,
     [],
+    exclude_binaries=True,
     name='Yaoguang',
     debug=False,
     bootloader_ignore_signals=False,
@@ -60,4 +63,13 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=None,
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    name='Yaoguang',
 )

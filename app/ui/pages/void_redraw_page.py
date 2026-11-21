@@ -44,7 +44,7 @@ class VoidRedrawPage(QWidget):
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
-        btn_refresh = QPushButton("刷新")
+        btn_refresh = QPushButton("刷新数据")
         btn_refresh.clicked.connect(self._refresh)
         head.addWidget(btn_refresh)
         outer.addLayout(head)
@@ -57,9 +57,12 @@ class VoidRedrawPage(QWidget):
 
         # 操作行
         action_row = QHBoxLayout()
-        action_row.addWidget(QLabel("原因（可选）："))
+        action_row.setSpacing(12)
+        reason_lbl = QLabel("作废原因")
+        reason_lbl.setObjectName("pageSub")
+        action_row.addWidget(reason_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
         self._reason_edit = QLineEdit()
-        self._reason_edit.setPlaceholderText("例：填写错误 / 重复中奖 / 主动弃权")
+        self._reason_edit.setPlaceholderText("可留空；例：填写错误 / 重复中奖 / 主动弃权")
         action_row.addWidget(self._reason_edit, 1)
         outer.addLayout(action_row)
 
@@ -83,6 +86,12 @@ class VoidRedrawPage(QWidget):
         self._table.horizontalHeader().setSectionResizeMode(
             4, QHeaderView.ResizeMode.ResizeToContents
         )
+        # 两列按钮固定宽度：跟着内容自动算，按钮会被挤到放不下「作废」两个字。
+        for col in (5, 6):
+            self._table.horizontalHeader().setSectionResizeMode(
+                col, QHeaderView.ResizeMode.Fixed
+            )
+            self._table.setColumnWidth(col, 88)
         self._table.verticalHeader().setVisible(False)
 
         self._table.horizontalHeader().setFixedHeight(32)
@@ -116,8 +125,8 @@ class VoidRedrawPage(QWidget):
         text = getattr(w, "text_void_note", "") if w is not None else ""
         if isinstance(text, str) and text.strip():
             return text.strip()
-        return ("「作废」将恢复奖品库存与参与者抽奖资格；"
-                "「补抽」先作废该记录，然后用同一奖项再抽一名。")
+        return ("「作废」把奖品名额退回当前奖项，中奖者也回到可抽名单；"
+                "「补抽」先作废该记录，再用同一奖项补一名。")
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -144,7 +153,8 @@ class VoidRedrawPage(QWidget):
 
         for i, r in enumerate(results):
             table.setItem(i, 0, QTableWidgetItem(str(i + 1)))
-            dt_str = r.draw_time.strftime("%Y-%m-%d %H:%M:%S")
+            # 秒对追溯没意义，去掉能让时间列窄三分之一，奖品名才有地方展开。
+            dt_str = r.draw_time.strftime("%Y-%m-%d %H:%M")
             table.setItem(i, 1, QTableWidgetItem(dt_str))
             table.setItem(i, 2, QTableWidgetItem(r.participant.name))
             table.setItem(i, 3, QTableWidgetItem(r.prize.name))
@@ -152,8 +162,9 @@ class VoidRedrawPage(QWidget):
             status = f"已作废 ({r.void_reason})" if r.is_voided else "有效"
             table.setItem(i, 4, QTableWidgetItem(status))
 
-            # 作废按钮
+            # 作废按钮：这一行的红色只给它，补抽是补救不是销毁，别抢走注意力。
             btn_void = QPushButton("作废")
+            btn_void.setObjectName("btnDangerGhost")
             btn_void.setEnabled(not r.is_voided)
             btn_void.clicked.connect(lambda _c=False, rid=r.id: self._on_void(rid))
             table.setCellWidget(i, 5, btn_void)

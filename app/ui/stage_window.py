@@ -769,8 +769,9 @@ class StageWindow(QWidget):
         self._current_prize_id = prize.id
         self._winners_count = winners_count
         # 按部门筛选活跃参与者。这里走引擎的规则过滤，
-        # 滚动里出现的人，一定是真能抽出来的人。
-        eligible = self._engine.eligible()
+        # 滚动里出现的人，一定是真能抽出来的人。奖项自己的范围也一起套上，
+        # 不然「一等奖只给正式工」的场子里会滚出不该出现的人。
+        eligible = self._engine.eligible(prize)
         if department:
             eligible = [p for p in eligible if p.department == department]
         raw_names = [p.name for p in eligible]

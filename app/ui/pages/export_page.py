@@ -59,7 +59,7 @@ class ExportPage(QWidget):
         title.setObjectName("pageTitle")
         head.addWidget(title)
         head.addStretch(1)
-        btn_refresh = QPushButton("刷新")
+        btn_refresh = QPushButton("刷新数据")
         btn_refresh.clicked.connect(self._refresh)
         head.addWidget(btn_refresh)
         outer.addLayout(head)
@@ -92,16 +92,35 @@ class ExportPage(QWidget):
         tabs.addTab(self._build_prizes_tab(), "导出奖品清单")
         outer.addWidget(tabs, 1)
 
+    def _export_panel(self):
+        """三个 tab 用同一张卡。
+
+        原来每一页只有三四个控件，摊在整页上左边一列、右边全是空的；
+        收进一张 680 宽的卡里，视线范围小，按钮也落了地。
+        """
+        card = QFrame()
+        card.setObjectName("panel")
+        # 680 只是上限，AlignLeft 不会把卡撑到上限，于是文字被挤成两行。
+        # 给个下限让它稳定在 560，一行说明刚好放得下。
+        card.setMinimumWidth(560)
+        card.setMaximumWidth(680)
+        card.setMinimumHeight(200)
+        body = QVBoxLayout(card)
+        body.setContentsMargins(24, 22, 24, 22)
+        body.setSpacing(16)
+        return card, body
+
     def _build_winners_tab(self) -> QWidget:
         wrap = QWidget()
         layout = QVBoxLayout(wrap)
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
 
+        card, body = self._export_panel()
         hint = QLabel("导出当前活动的所有中奖记录。支持 CSV / Excel 格式。")
         hint.setObjectName("pageSub")
         hint.setWordWrap(True)
-        layout.addWidget(hint)
+        body.addWidget(hint)
 
         row = QHBoxLayout()
         row.addWidget(QLabel("格式："))
@@ -115,17 +134,19 @@ class ExportPage(QWidget):
         self._winner_count = QLabel("")
         self._winner_count.setObjectName("pageSub")
         row.addWidget(self._winner_count)
-        layout.addLayout(row)
+        body.addLayout(row)
 
         btn = QPushButton("导出中奖名单")
         btn.setObjectName("btnPrimary")
         btn.clicked.connect(self._on_export_winners)
         btn.setFixedWidth(168)
         btn_row = QHBoxLayout()
-        btn_row.addWidget(btn)
         btn_row.addStretch(1)
-        layout.addLayout(btn_row)
+        btn_row.addWidget(btn)
+        body.addStretch(1)
+        body.addLayout(btn_row)
 
+        layout.addWidget(card, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
         return wrap
 
@@ -135,10 +156,11 @@ class ExportPage(QWidget):
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
 
+        card, body = self._export_panel()
         hint = QLabel("导出所有参与者名单（含状态：活跃 / 已中奖 / 已排除）。")
         hint.setObjectName("pageSub")
         hint.setWordWrap(True)
-        layout.addWidget(hint)
+        body.addWidget(hint)
 
         row = QHBoxLayout()
         row.addWidget(QLabel("格式："))
@@ -152,17 +174,19 @@ class ExportPage(QWidget):
         self._part_count = QLabel("")
         self._part_count.setObjectName("pageSub")
         row.addWidget(self._part_count)
-        layout.addLayout(row)
+        body.addLayout(row)
 
         btn = QPushButton("导出全部参与者")
         btn.setObjectName("btnPrimary")
         btn.clicked.connect(self._on_export_participants)
         btn.setFixedWidth(168)
         btn_row = QHBoxLayout()
-        btn_row.addWidget(btn)
         btn_row.addStretch(1)
-        layout.addLayout(btn_row)
+        btn_row.addWidget(btn)
+        body.addStretch(1)
+        body.addLayout(btn_row)
 
+        layout.addWidget(card, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
         return wrap
 
@@ -172,10 +196,11 @@ class ExportPage(QWidget):
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
 
+        card, body = self._export_panel()
         hint = QLabel("导出当前活动配置的奖品清单。")
         hint.setObjectName("pageSub")
         hint.setWordWrap(True)
-        layout.addWidget(hint)
+        body.addWidget(hint)
 
         row = QHBoxLayout()
         row.addWidget(QLabel("格式："))
@@ -189,17 +214,19 @@ class ExportPage(QWidget):
         self._prize_count = QLabel("")
         self._prize_count.setObjectName("pageSub")
         row.addWidget(self._prize_count)
-        layout.addLayout(row)
+        body.addLayout(row)
 
         btn = QPushButton("导出奖品清单")
         btn.setObjectName("btnPrimary")
         btn.clicked.connect(self._on_export_prizes)
         btn.setFixedWidth(168)
         btn_row = QHBoxLayout()
-        btn_row.addWidget(btn)
         btn_row.addStretch(1)
-        layout.addLayout(btn_row)
+        btn_row.addWidget(btn)
+        body.addStretch(1)
+        body.addLayout(btn_row)
 
+        layout.addWidget(card, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addStretch(1)
         return wrap
 

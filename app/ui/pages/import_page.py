@@ -103,7 +103,10 @@ class ImportPage(QWidget):
 
         self._preview_table.horizontalHeader().setFixedHeight(32)
         self._preview_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        layout.addWidget(self._preview_table, 1)
+        # 预览是「前 50 条」的抽检，不需要占满整页 —— 拉满反而让人以为下面还有内容。
+        self._preview_table.setMinimumHeight(240)
+        self._preview_table.setMaximumHeight(360)
+        layout.addWidget(self._preview_table)
 
         # 底部动作
         foot = QHBoxLayout()
@@ -121,6 +124,8 @@ class ImportPage(QWidget):
         btn_import.clicked.connect(self._on_import)
         foot.addWidget(btn_import)
         layout.addLayout(foot)
+        # 弹性空间放在动作行之后：表格按上限收住，按钮就在表格下沿，不再被推到屏幕底。
+        layout.addStretch(1)
 
         self._show_preview_empty()
         return wrap
@@ -135,7 +140,7 @@ class ImportPage(QWidget):
         item.setFlags(Qt.ItemFlag.NoItemFlags)
         table.setItem(0, 0, item)
         table.setSpan(0, 0, 1, 5)
-        table.setRowHeight(0, 88)
+        table.setRowHeight(0, 160)
 
     def _build_prizes_tab(self) -> QWidget:
         wrap = QWidget()
@@ -174,7 +179,9 @@ class ImportPage(QWidget):
 
         self._prize_preview_table.horizontalHeader().setFixedHeight(32)
         self._prize_preview_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        layout.addWidget(self._prize_preview_table, 1)
+        self._prize_preview_table.setMinimumHeight(240)
+        self._prize_preview_table.setMaximumHeight(360)
+        layout.addWidget(self._prize_preview_table)
 
         foot = QHBoxLayout()
         foot.addStretch(1)
@@ -187,6 +194,7 @@ class ImportPage(QWidget):
         btn_import.clicked.connect(self._on_import_prizes)
         foot.addWidget(btn_import)
         layout.addLayout(foot)
+        layout.addStretch(1)
 
         return wrap
 

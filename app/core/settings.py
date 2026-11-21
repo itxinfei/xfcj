@@ -123,7 +123,7 @@ class CopySettings(BaseModel):
     text_no_eligible: str = Field("没有可抽的人了", max_length=30)
     text_prize_empty: str = Field("这个奖项已经抽完", max_length=30)
     text_void_note: str = Field(
-        "作废后这些人回到可抽池，名额退回当前奖项。", max_length=80)
+        "作废后这些人回到可抽名单，奖品名额退回当前奖项。", max_length=80)
     text_stage_idle: str = Field("准备开始", max_length=20)
     text_fullscreen_exit: str = Field("ESC 退出全屏", max_length=20)
 
@@ -326,6 +326,8 @@ _SPACED_OLD_DEFAULTS = {
     "请 上 台": "请上台",
     "抽 下 一 位": "抽下一位",
     "抽 出 {n} 位": "抽出 {n} 位",
+    # v3.1 把作废说明从口语改成跟按钮对应的说法，老存档里存的是旧句子。
+    "作废后这些人回到可抽池，名额退回当前奖项。": "作废后这些人回到可抽名单，奖品名额退回当前奖项。",
 }
 
 def _migrate_audio_keys(raw: Dict[str, Any]) -> Dict[str, Any]:

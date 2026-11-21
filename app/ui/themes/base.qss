@@ -335,9 +335,15 @@ QCheckBox::indicator:checked {
     image: url("{{theme_dir}}/{{icon_check}}");
 }
 
+/* 禁用态也要看得见框：原来边框用的是最浅的那档 hair，白卡片上直接消失，
+   分不清「没勾」和「勾不上」。 */
 QCheckBox::indicator:disabled {
-    border: 1px solid {{line_hair}};
+    border: 1px solid {{line}};
     background: {{btn_disabled}};
+}
+
+QCheckBox:disabled, QRadioButton:disabled {
+    color: {{text_mute}};
 }
 
 QRadioButton::indicator {
@@ -408,9 +414,8 @@ QGroupBox::title {
 }
 
 QTabWidget::pane {
-    border: 1px solid {{card_line}};
-    border-radius: 12px;
-    background: {{panel_mid}};
+    border: none;
+    background: transparent;
     top: 0;
 }
 
@@ -419,28 +424,26 @@ QTabBar {
     border: none;
 }
 
+/* tab 只留一根底线：选中是品牌色 2px，其余透明。带底色的方块 tab
+   跟侧栏那套 1px 细框不搭，看着像两套皮肤拼在一起。 */
 QTabBar::tab {
-    background: {{input}};
+    background: transparent;
     color: {{text_dim}};
-    border: 1px solid {{card_line}};
-    border-bottom: none;
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
-    padding: 6px 16px;
-    margin-right: 2px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 8px 14px;
+    margin-right: 4px;
     min-width: 72px;
 }
 
 QTabBar::tab:selected {
-    background: {{thead_a}};
     color: {{text_strong}};
-    border-color: {{line_strong}};
+    border-bottom: 2px solid {{accent}};
     font-weight: 600;
 }
 
 QTabBar::tab:hover:!selected {
     color: {{text}};
-    background: {{btn_b}};
 }
 
 /* ── 封面预览 ── */
@@ -488,8 +491,10 @@ QLabel#previewSubHint {
     letter-spacing: 1px;
 }
 
+/* 预览框是在模拟大屏的深红底，所以这三行颜色不跟主题走：
+   主题里的 gold 是按浅底调的，压在红上只剩一团暗黄。 */
 QLabel#previewCountdown {
-    color: {{gold}};
+    color: #F0CB86;
     font-size: 30px;
     font-weight: 700;
     font-family: "Cascadia Mono", "Consolas", monospace;
@@ -690,6 +695,26 @@ QPushButton#btnPrimary:disabled, QPushButton#btnLaunch:disabled {
     background: {{accent_off}};
     color: {{accent_off_text}};
     border: 1px solid {{line_hair}};
+}
+
+/* 表格行内的销毁动作：不填底，只描一圈品牌色，避免和普通操作长得一样。 */
+QPushButton#btnDangerGhost {
+    background: transparent;
+    color: {{accent}};
+    border: 1px solid {{line}};
+    border-radius: 6px;
+    padding: 5px 14px;
+}
+
+QPushButton#btnDangerGhost:hover {
+    color: {{accent_hi}};
+    border: 1px solid {{accent_hi}};
+}
+
+QPushButton#btnDangerGhost:pressed {
+    color: {{accent_hi}};
+    border: 1px solid {{accent_hi}};
+    background: {{table_alt}};
 }
 
 QScrollArea > QWidget > QWidget {

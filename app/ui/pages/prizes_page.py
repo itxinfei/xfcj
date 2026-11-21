@@ -8,15 +8,21 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
+    QDialog,
+    QDialogButtonBox,
     QFileDialog,
+    QFormLayout,
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QInputDialog,
     QLabel,
+    QLineEdit,
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -58,6 +64,10 @@ class PrizesPage(QWidget):
         self._grid_wrap = QFrame()
         # 网格只管排版，不负责撑高。里面再套一层竖向布局并留一段弹性空间，
         # 否则三张卡会被拉到整页高，中间一大片空白 —— 看着像没加载完。
+        # 竖直方向封顶到内容高度：卡按自己的尺寸落地，整页下方留白由外层承担。
+        self._grid_wrap.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum
+        )
         wrap = QVBoxLayout(self._grid_wrap)
         wrap.setContentsMargins(0, 0, 0, 0)
         wrap.setSpacing(0)
@@ -92,9 +102,9 @@ class PrizesPage(QWidget):
             from app.ui.theme_manager import ThemeManager
             hint.setStyleSheet(
                 f"color: {ThemeManager.tokens()['text_mute']}; font-size: 13px; line-height: 200%;")
-            self._grid.addWidget(hint, 0, 0, 1, 3)
+            self._grid.addWidget(hint, 0, 0, 1, 2)
         for i, p in enumerate(prizes):
-            self._grid.addWidget(self._prize_card(p), i // 3, i % 3)
+            self._grid.addWidget(self._prize_card(p), i // 2, i % 2)
 
         total = sum(p.total_quantity for p in prizes)
         drawn = total - sum(p.remaining_quantity for p in prizes)
@@ -108,17 +118,20 @@ class PrizesPage(QWidget):
 
         card = QFrame()
         card.setObjectName("statCard")
-        card.setMinimumHeight(150)
+        # 两列布局下卡片变宽、行数减少，高度得给够：右上角数字 28px 占掉一行，
+        # 70 高的标题挤在剩下的空间里会被压成一条。
+        # 高度写死到内容需要的量，网格就不会把两行卡平摊整页。
+        card.setFixedHeight(240)
         cl = QVBoxLayout(card)
         cl.setContentsMargins(18, 16, 18, 16)
-        cl.setSpacing(6)
+        cl.setSpacing(10)
 
         top = QHBoxLayout()
         top.setSpacing(0)
         cat_lbl = QLabel(category_label(prize.category))
         cat_lbl.setStyleSheet(
             f"font-size: 10px; letter-spacing: 2px; font-weight: 600; color: {t['text_dim']};")
-        top.addWidget(cat_lbl, 0, Qt.AlignmentFlag.AlignTop)
+        top.addWidget(cat_lbl, 0, Qt.AlignmentFlag.AlignBottom)
         top.addStretch(1)
 
         # 剩余数量放到右上角当大数字，跟底部的「已抽」分工：
@@ -127,6 +140,11 @@ class PrizesPage(QWidget):
         qty_box = QVBoxLayout()
         qty_box.setSpacing(0)
         qty_box.setAlignment(Qt.AlignmentFlag.AlignRight)
+        # 只有一个裸数字时，人得靠底部「已抽」反推它是什么；加个「剩」字省掉这一步。
+        lead = QLabel("剩")
+        lead.setAlignment(Qt.AlignmentFlag.AlignRight)
+        lead.setStyleSheet(f"font-size: 10px; color: {t['text_mute']};")
+        qty_box.addWidget(lead)
         big = QLabel(str(prize.remaining_quantity))
         big.setAlignment(Qt.AlignmentFlag.AlignRight)
         big.setStyleSheet(
@@ -142,6 +160,7 @@ class PrizesPage(QWidget):
         name = QLabel(prize.name)
         name.setObjectName("statValue")
         name.setStyleSheet("font-size: 18px;")
+        name.setMinimumHeight(28)
         cl.addWidget(name)
 
         if prize.description:
@@ -149,6 +168,15 @@ class PrizesPage(QWidget):
             desc.setObjectName("pageSub")
             desc.setWordWrap(True)
             cl.addWidget(desc)
+
+        # 这个奖项只抽谁，一眼要看得到 —— 现场有人问「为什么没抽到我」的时候，
+        # 不用再点进编辑里翻设过什么
+        scope = prize.eligibility.label()
+        if scope:
+            scope_lbl = QLabel(scope)
+            scope_lbl.setStyleSheet(f"font-size: 11px; color: {t['accent_text']};")
+            scope_lbl.setWordWrap(True)
+            cl.addWidget(scope_lbl)
 
         cl.addStretch(1)
 
@@ -163,16 +191,20 @@ class PrizesPage(QWidget):
 
         foot = QLabel(f"已抽 {drawn} 份")
         foot.setStyleSheet(f"font-size: 11px; color: {t['text_mute']};")
-        cl.addWidget(foot)
 
-        # 按钮行
+        # 按钮行：进度说明和操作按钮放同一行，卡里少一排、也少一截空白。
         btn_row = QHBoxLayout()
         btn_row.setSpacing(6)
         b_edit = QPushButton("编辑")
         b_edit.clicked.connect(lambda _c=False, p=prize: self._on_edit(p))
+        b_scope = QPushButton("参与范围")
+        b_scope.clicked.connect(lambda _c=False, p=prize: self._on_edit_scope(p))
         b_del = QPushButton("删除")
+        b_del.setObjectName("btnDangerGhost")
         b_del.clicked.connect(lambda _c=False, p=prize: self._on_delete(p))
+        btn_row.addWidget(foot, 0, Qt.AlignmentFlag.AlignVCenter)
         btn_row.addStretch(1)
+        btn_row.addWidget(b_scope)
         btn_row.addWidget(b_edit)
         btn_row.addWidget(b_del)
         cl.addLayout(btn_row)
@@ -212,6 +244,54 @@ class PrizesPage(QWidget):
         prize.name = new_name.strip()
         prize.total_quantity = new_qty
         prize.remaining_quantity = max(0, new_qty - consumed)
+        AppContext.save_session()
+        self._refresh()
+
+    def _on_edit_scope(self, prize: Prize) -> None:
+        """改这个奖项的参与范围。
+
+        现场的三句话对应三个框：一等奖只给正式工（部门）、资深奖只给老工号
+        （前缀）、福利轮不算之前中过的（只抽未中奖者）。
+        """
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"参与范围 · {prize.name}")
+        dlg.setMinimumWidth(480)
+        form = QFormLayout(dlg)
+        form.setContentsMargins(20, 18, 20, 14)
+        form.setSpacing(10)
+
+        depts = QLineEdit("，".join(prize.eligibility.departments))
+        depts.setPlaceholderText("留空＝全部。多个用逗号隔开，如：技术部，市场部")
+        prefix = QLineEdit(prize.eligibility.employee_id_prefix)
+        prefix.setPlaceholderText("留空＝不限。如：A 表示只抽工号 A 开头的人")
+        unwon = QCheckBox("只抽本次还没中过任何奖的人")
+        unwon.setChecked(prize.eligibility.only_unwon)
+
+        form.addRow("限定部门/组别", depts)
+        form.addRow("工号前缀", prefix)
+        form.addRow("", unwon)
+
+        note = QLabel(
+            "只缩小可抽范围，不能指定某个人必中。"
+            "后者在有奖销售场景里属于明令禁止的内定中奖。"
+        )
+        note.setObjectName("settingsHint")
+        note.setWordWrap(True)
+        form.addRow(note)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+        form.addRow(buttons)
+
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        raw = (depts.text() or "").replace("，", ",")
+        prize.eligibility.departments = [d.strip() for d in raw.split(",") if d.strip()]
+        prize.eligibility.employee_id_prefix = prefix.text().strip()
+        prize.eligibility.only_unwon = unwon.isChecked()
         AppContext.save_session()
         self._refresh()
 

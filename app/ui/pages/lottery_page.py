@@ -93,8 +93,8 @@ class LotteryPage(QWidget):
         btn_refresh.clicked.connect(self._refresh)
         h.addWidget(btn_refresh)
 
+        # 一页只留一个主按钮：保存配置是收尾动作，主色给「打开抽奖大屏」。
         btn_save = QPushButton("保存配置")
-        btn_save.setObjectName("btnPrimary")
         btn_save.clicked.connect(self._on_save)
         h.addWidget(btn_save)
         return h
@@ -103,13 +103,10 @@ class LotteryPage(QWidget):
         self._stat_total = self._stat_card("参与者")
         self._stat_prizes = self._stat_card("奖品")
         self._stat_drawn = self._stat_card("已抽出")
-        self._stat_next = self._stat_card("下一奖项")
 
         grid = QGridLayout()
         grid.setSpacing(14)
-        for i, c in enumerate(
-            [self._stat_total, self._stat_prizes, self._stat_drawn, self._stat_next]
-        ):
+        for i, c in enumerate([self._stat_total, self._stat_prizes, self._stat_drawn]):
             grid.addWidget(c["frame"], 0, i)
         return grid
 
@@ -145,10 +142,10 @@ class LotteryPage(QWidget):
 
         left = QVBoxLayout()
         left.setSpacing(4)
-        title = QLabel("下一奖项")
-        title.setStyleSheet(
+        self._launch_title = QLabel("下一奖项")
+        self._launch_title.setStyleSheet(
             f"font-size: 18px; font-weight: 600; color: {ThemeManager.tokens()['text_strong']};")
-        left.addWidget(title)
+        left.addWidget(self._launch_title)
         self._launch_sub = QLabel("加载中...")
         self._launch_sub.setObjectName("pageSub")
         left.addWidget(self._launch_sub)
@@ -208,6 +205,13 @@ class LotteryPage(QWidget):
         grid.addLayout(self._labeled("抽奖模式", self._mode_combo), 0, 2)
         grid.addLayout(self._labeled("是否可重复中奖", self._repeat_chk), 1, 0)
         grid.addLayout(self._labeled("部门筛选", self._dept_combo), 1, 1)
+
+        # 第三列第二行空着像漏了一格；这里放当前奖项的真实参与范围，
+        # 开抽前能一眼核对，不用再翻回「奖品管理」。
+        self._scope_lbl = QLabel("全部参与者")
+        self._scope_lbl.setObjectName("pageSub")
+        self._scope_lbl.setWordWrap(True)
+        grid.addLayout(self._labeled("本奖项参与范围", self._scope_lbl), 1, 2)
         for c in range(3):
             grid.setColumnStretch(c, 1)
         layout.addLayout(grid)
@@ -217,9 +221,9 @@ class LotteryPage(QWidget):
         panel, layout = self._panel("大屏动效")
 
         effects = [
-            ("大字号滚动", "倒数三秒，名字减速停下", "scroll"),
+            ("大字号滚动", "名字一直滚，喊停后按空格停下", "scroll"),
             ("九宫格翻牌", "名字在九格里翻出来", "grid"),
-            ("老虎机", "三列滚轮，最后一格对齐", "slot"),
+            ("老虎机", "三列滚轮，最后一列对齐", "slot"),
         ]
         self._effect_btns = []
         h = QHBoxLayout()
@@ -227,7 +231,7 @@ class LotteryPage(QWidget):
         for name, hint, key in effects:
             card = QFrame()
             card.setObjectName("statCard")
-            card.setFixedHeight(104)
+            card.setFixedHeight(92)
             card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             cl = QVBoxLayout(card)
             cl.setContentsMargins(14, 12, 14, 12)
@@ -318,7 +322,7 @@ class LotteryPage(QWidget):
         # 统计
         stats = session.statistics()
         self._stat_total["value"].set_count(stats['total_participants'])
-        self._stat_total["trend"].setText(f"活跃 {stats['eligible_participants']}")
+        self._stat_total["trend"].setText(f"可抽 {stats['eligible_participants']} 人")
 
         prize_count = len(session.prizes)
         remaining = sum(p.remaining_quantity for p in session.prizes)
@@ -328,21 +332,23 @@ class LotteryPage(QWidget):
         drawn = stats["drawn_count"]
         self._stat_drawn["value"].set_count(drawn)
         self._stat_drawn["trend"].setText(
-            f"{stats['completion_rate'] * 100:.1f}%" if prize_count > 0 else "—"
+            f"完成 {stats['completion_rate'] * 100:.0f}%" if prize_count > 0 else "—"
         )
 
         # 下一奖项 = 第一个还有库存的奖品
         next_prize = next((p for p in session.prizes if p.is_available), None)
         if next_prize:
-            self._stat_next["value"].setText(category_label(next_prize.category))
-            self._stat_next["trend"].setText(f"剩 {next_prize.remaining_quantity} 名")
-            self._launch_sub.setText(
-                f"{next_prize.name} · 剩 {next_prize.remaining_quantity} 名"
-            )
+            self._launch_title.setText(next_prize.name)
+            dc = getattr(getattr(AppContext, "settings", None), "draw", None)
+            count = len(LotteryEngine(session, draw_cfg=dc).eligible(next_prize))
+            detail = f"剩 {next_prize.remaining_quantity} 份 · 可抽 {count} 人"
+            scope = next_prize.eligibility.label()
+            if scope:
+                detail += f" · {scope}"
+            self._launch_sub.setText(detail)
         else:
-            self._stat_next["value"].setText("—")
-            self._stat_next["trend"].setText("全部抽完")
-            self._launch_sub.setText("所有奖品已抽完")
+            self._launch_title.setText("全部抽完")
+            self._launch_sub.setText("所有奖品都已抽出，需要加码就去奖品管理加一条")
 
         # 奖品下拉
         prev_id = self._prize_combo.currentData() if self._prize_combo.count() else None
@@ -441,11 +447,25 @@ class LotteryPage(QWidget):
         if session is None:
             return
         prize_id = self._prize_combo.currentData()
-        if prize_id:
-            for p in session.prizes:
-                if p.id == prize_id:
-                    self._winners_spin.setMaximum(p.remaining_quantity)
-                    break
+        if not prize_id:
+            return
+        prize = next((p for p in session.prizes if p.id == prize_id), None)
+        if prize is None:
+            return
+        self._winners_spin.setMaximum(max(1, prize.remaining_quantity))
+
+        # 这个奖项到底几个人能抽 —— 现场问得最多的就是这一句。
+        # 限定部门/工号的奖项，这里的人数跟全场人数不是一个数。
+        draw_cfg = getattr(getattr(AppContext, "settings", None), "draw", None)
+        count = len(LotteryEngine(session, draw_cfg=draw_cfg).eligible(prize))
+        scope = prize.eligibility.label()
+        # 大卡上标题已经是奖项名，这里只补数量和范围，别再把名字说一遍。
+        self._launch_title.setText(prize.name)
+        detail = f"剩 {prize.remaining_quantity} 份 · 可抽 {count} 人"
+        if scope:
+            detail += f" · {scope}"
+        self._launch_sub.setText(detail)
+        self._scope_lbl.setText(scope or "全部参与者（未设限制）")
 
     def _on_mode_changed(self, _idx: int) -> None:
         session = AppContext.session
@@ -488,11 +508,20 @@ class LotteryPage(QWidget):
         if not session:
             return
         draw_cfg = getattr(getattr(AppContext, "settings", None), "draw", None)
-        eligible = LotteryEngine(session, draw_cfg=draw_cfg).eligible()
+        # 预览跟着当前选中的奖项走：限部门/工号的奖项，人数本来就不一样
+        prize = next(
+            (p for p in session.prizes if p.id == self._prize_combo.currentData()),
+            None,
+        )
+        engine = LotteryEngine(session, draw_cfg=draw_cfg)
+        eligible = engine.eligible(prize)
+        scope = prize.eligibility.label() if prize else ""
         names = "\n".join(p.name for p in eligible[:50])
         QMessageBox.information(
             self, "预览名单（前 50 名）",
-            f"共 {len(eligible)} 名可抽参与者\n\n{names}" + ("..." if len(eligible) > 50 else "")
+            f"{'「' + prize.name + '」' if prize else ''}"
+            f"共 {len(eligible)} 名可抽参与者" + (f"（{scope}）" if scope else "")
+            + f"\n\n{names}" + ("..." if len(eligible) > 50 else "")
         )
 
     def _launch_stage(self) -> None:
@@ -510,7 +539,9 @@ class LotteryPage(QWidget):
             return
 
         draw_cfg = getattr(getattr(AppContext, "settings", None), "draw", None)
-        eligible = LotteryEngine(session, draw_cfg=draw_cfg).eligible()
+        # 这个奖项自己限了部门/工号的话，可抽人数要按它算，
+        # 不然名额校验会拿全公司的人数去比，等于没校验
+        eligible = LotteryEngine(session, draw_cfg=draw_cfg).eligible(prize)
         # 「没人可抽就不让开」默认开着；关掉之后允许空池上大屏，
         # 现场有时候要先把屏打上去解释两句再抽。
         if not eligible and bool(getattr(draw_cfg, "block_on_empty", True)):

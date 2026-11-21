@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Dict, Optional
+from typing import Callable, Dict, Optional
 
 # 品牌名。改这里一处，窗口标题、顶栏、任务栏全跟着变。
 APP_NAME = "摇光"
@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QStackedWidget,
+    QTableView,
     QVBoxLayout,
     QWidget,
 )
@@ -121,8 +122,9 @@ class MainWindow(QMainWindow):
         root.addWidget(self._build_body(), 1)
         self.setStatusBar(self._build_statusbar())
 
-        # 默认选中抽奖中心
-        self._select_page("lottery")
+        # 首屏放到事件循环第一轮：窗口先亮出来，抽奖页随后补上。
+        # 原来在这里同步建首屏，要花一秒多，用户看到的是「点了没反应」。
+        QTimer.singleShot(0, lambda: self._select_page("lottery"))
         self._apply_window_settings()
 
     # ---------------- 顶栏 ----------------
@@ -274,27 +276,61 @@ class MainWindow(QMainWindow):
         self._stack.setObjectName("content")
         self._page_anims: list = []
 
-        # 注册所有页面
+        # 页面按需创建。十个页面在启动时全建一遍要两秒多，
+        # 而开场只用得到抽奖中心 —— 其余点进去再建，一页几十毫秒，
+        # 用户感觉不到，但首帧能快一大截。
+        self._page_factories: Dict[str, Callable[[], QWidget]] = {
+            "lottery": LotteryPage,
+            "cover": CoverPage,
+            "stage": StageControlPage,
+            "participants": ParticipantsPage,
+            "prizes": PrizesPage,
+            "history": HistoryPage,
+            "import": ImportPage,
+            "export": ExportPage,
+            "stats": StatsPage,
+            "void": VoidRedrawPage,
+        }
         self._pages: Dict[str, QWidget] = {}
-        self._pages["lottery"] = LotteryPage()
-        self._pages["cover"] = CoverPage()
-        self._pages["stage"] = StageControlPage()
-        self._pages["participants"] = ParticipantsPage()
-        self._pages["prizes"] = PrizesPage()
-        self._pages["history"] = HistoryPage()
-        self._pages["import"] = ImportPage()
-        self._pages["export"] = ExportPage()
-        self._pages["stats"] = StatsPage()
-        self._pages["void"] = VoidRedrawPage()
-
-        for pid, page in self._pages.items():
-            self._stack.addWidget(page)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self._stack)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         return scroll
+
+    def _ensure_page(self, page_id: str) -> Optional[QWidget]:
+        """取页面；第一次取时才真正构造并塞进内容区。"""
+        page = self._pages.get(page_id)
+        if page is not None:
+            return page
+        factory = self._page_factories.get(page_id)
+        if factory is None:
+            return None
+        try:
+            page = factory()
+        except Exception:  # noqa: BLE001 —— 一页建不出来不该拖死整窗
+            logging.exception("创建页面 %s 失败", page_id)
+            return None
+        self._pages[page_id] = page
+        self._stack.addWidget(page)
+        self._dress_tables(page)
+        return page
+
+    @staticmethod
+    def _dress_tables(page: QWidget) -> None:
+        """把所有表格对齐成一整套。
+
+        Qt 默认表头居中、单元格靠左，同一列上下两截字对不上；带按钮的表格
+        行高只有二十来像素，按钮里的字被裁掉一半。这两件事都在建页之后
+        统一处理，省得每个页面各写一遍、以后新加的页面又漏掉。
+        """
+        left = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        for table in page.findChildren(QTableView):
+            table.horizontalHeader().setDefaultAlignment(left)
+            vh = table.verticalHeader()
+            if vh.defaultSectionSize() < 38:
+                vh.setDefaultSectionSize(38)
 
     # ---------------- 状态栏 ----------------
 
@@ -307,15 +343,17 @@ class MainWindow(QMainWindow):
     # ---------------- 交互 ----------------
 
     def _select_page(self, page_id: str) -> None:
-        if page_id not in self._pages:
+        if page_id not in self._page_factories:
             return
         # 更新按钮状态
         for btn in self._menu_group.buttons():
             if btn.property("pageId") == page_id:
                 btn.setChecked(True)
                 break
-        # 切换页面
-        page = self._pages[page_id]
+        # 切换页面（第一次点进来时在这里建）
+        page = self._ensure_page(page_id)
+        if page is None:
+            return
         self._stack.setCurrentWidget(page)
         self.setWindowTitle(f"{PAGE_LABELS.get(page_id, '')} · {APP_NAME}")
 
