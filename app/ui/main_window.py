@@ -4,6 +4,10 @@ from __future__ import annotations
 import logging
 from typing import Dict, Optional
 
+# 品牌名。改这里一处，窗口标题、顶栏、任务栏全跟着变。
+APP_NAME = "摇光"
+APP_NAME_EN = "Alkaid"
+
 from PySide6.QtCore import (
     QEasingCurve,
     QPropertyAnimation,
@@ -101,7 +105,7 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("root")
-        self.setWindowTitle("心飞抽奖")
+        self.setWindowTitle(f"{APP_NAME} · 现场抽奖")
         self._restore_geometry()
 
         # 容器
@@ -150,7 +154,7 @@ class MainWindow(QMainWindow):
         text_layout.setContentsMargins(0, 0, 0, 0)
         text_layout.setSpacing(2)
 
-        title = QLabel("心飞抽奖")
+        title = QLabel(APP_NAME)
         title.setObjectName("brandTitle")
         text_layout.addWidget(title)
 
@@ -314,7 +318,7 @@ class MainWindow(QMainWindow):
         # 切换页面
         page = self._pages[page_id]
         self._stack.setCurrentWidget(page)
-        self.setWindowTitle(f"{PAGE_LABELS.get(page_id, '')} · 心飞抽奖")
+        self.setWindowTitle(f"{PAGE_LABELS.get(page_id, '')} · {APP_NAME}")
 
         # 进页即刷新：别的页面改了数据（导入名单、作废重抽、重置库存）后，
         # 切回来必须看到最新内容，而不是切过去前那一眼的旧表格。

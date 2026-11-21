@@ -10,7 +10,7 @@ Qt 6（PySide6）跨平台桌面应用，Windows / macOS / Linux 都跑。没有
 
 ## Stack
 
-老代码库，不是新起的项目。PySide6 6.11、pydantic 2.13、标准库 sqlite3、openpyxl，样式走 QSS 模板加配色注入，打包用 PyInstaller，测试用 pytest（97 个用例，界面另有 303 项巡检）。
+老代码库，不是新起的项目。PySide6 6.11、pydantic 2.13、标准库 sqlite3、openpyxl，样式走 QSS 模板加配色注入，打包用 PyInstaller，测试用 pytest（131 个用例，界面另有 306 项巡检）。
 
 ## Users
 
@@ -56,14 +56,16 @@ Qt 6（PySide6）跨平台桌面应用，Windows / macOS / Linux 都跑。没有
 
 ## Brand Commitments
 
-产品名「心飞抽奖」，属「心飞」系列（Gitee itxinfei）。系列共用署名与对外口径：公众号「心飞为你飞」、QQ 群 661543188、邮箱 747011882@qq.com。
+产品名「摇光」（Alkaid），北斗第七星的星名；仓库目录仍为 `choujiang`。属「心飞」系列（Gitee itxinfei），系列共用署名与对外口径：公众号「心飞为你飞」、QQ 群 661543188、邮箱 747011882@qq.com。
+
+名字取两层：抽奖的老话是"摇"，摇光带个摇字；它又是北斗七颗里最亮的一颗，对应投在墙上那一屏光。品牌名收在 `main_window.py` 的 `APP_NAME` 常量，窗口标题与顶栏共用一处。
 
 视觉基线这一轮一并立起来了：一份模板加五组配色，字号阶梯、间距节奏、圆角与描边规则都收在 `app/ui/themes/base.qss`，可以搬到心飞系列别的项目上去。
 
 ## Evidence on Hand
 
 - 九张真实界面图（`docs/screenshots/`）：五个页面、五套配色、大屏两态，全部由 `tools/capture_readme_shots.py` 跑出来。
-- 97 个通过的单测，303 项通过的界面巡检。
+- 131 个通过的单测，306 项通过的界面巡检。
 - 没有真实活动案例，没有客户证言，没有使用量数据。这些不能编。
 
 ## Product Principles

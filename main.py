@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""心飞抽奖 · 统一启动入口。
+"""摇光 · 现场抽奖 · 统一启动入口。
 
 三种方式等价，都启动 PySide6 桌面版：
     python main.py

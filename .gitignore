@@ -29,6 +29,8 @@ htmlcov/
 
 # 运行时数据与日志
 data/*.db
+data/*.db-shm
+data/*.db-wal
 data/*.db-journal
 data/*.json
 *.log

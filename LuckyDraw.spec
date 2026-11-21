@@ -1,6 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
+# 摇光（Alkaid）打包配置
 # 打包命令：pyinstaller LuckyDraw.spec
-# 产物在 dist/ 下，目标机器无需安装 Python。
+# 产物在 dist/Yaoguang/ 下，目标机器无需安装 Python。
 
 import os
 
@@ -14,9 +15,18 @@ a = Analysis(
     pathex=[base],
     binaries=[],
     datas=[
+        # QSS 模板与 SVG 图标必须一起进包：下拉箭头、上下键、复选框的勾
+        # 都是 QSS 里按 {{theme_dir}} 绝对路径取图，缺一个就露白底。
         (os.path.join(base, 'app', 'ui', 'themes', '*.qss'), 'app/ui/themes'),
+        (os.path.join(base, 'app', 'ui', 'themes', '*.svg'), 'app/ui/themes'),
     ],
-    hiddenimports=['PySide6.QtCore', 'PySide6.QtGui', 'PySide6.QtWidgets', 'pydantic'],
+    hiddenimports=[
+        'PySide6.QtCore',
+        'PySide6.QtGui',
+        'PySide6.QtWidgets',
+        'PySide6.QtSvg',   # 大屏背景与图标走 QSvgRenderer
+        'pydantic',
+    ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -36,7 +46,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='LuckyDraw',
+    name='Yaoguang',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
