@@ -470,6 +470,9 @@ class ParticipantsPage(QWidget):
         doomed = {p.id for p in targets}
         session.participants = [p for p in session.participants if p.id not in doomed]
         AppContext.save_session()
+        # 删完把选中一并收掉：表格重建后原来那两行位置已经换了人，
+        # 高亮还挂着就很容易顺手再删两个人。
+        self._table.clearSelection()
         self._refresh()
 
     def _on_context_menu(self, pos) -> None:

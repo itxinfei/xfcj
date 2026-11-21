@@ -103,6 +103,35 @@ check("落盘也改了",
       AppContext.json_repo.load_participants()[2].name == EDITED,
       "json 未更新")
 
+# ---------------- 1b. 参与者搜索与多选删除 ----------------
+page._search.setText("员工1")
+app.processEvents()
+check("搜索能过滤名单", tbl.rowCount() == 1, f"{tbl.rowCount()} 行")
+page._search.setText("查无此人")
+app.processEvents()
+check("搜不到时不给空名单", "没有匹配" in page._foot.text(), page._foot.text())
+page._search.setText("")
+app.processEvents()
+check("清空关键字后恢复全表", tbl.rowCount() == 6, f"{tbl.rowCount()} 行")
+
+from PySide6.QtCore import QItemSelectionModel  # noqa: E402
+sel = tbl.selectionModel()
+for r in (0, 1):
+    sel.select(tbl.model().index(r, 0),
+               QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows)
+app.processEvents()
+check("多选后删除按钮可用且带人数",
+      page._btn_delete.isEnabled() and "2" in page._btn_delete.text(),
+      page._btn_delete.text())
+before_n = len(AppContext.session.participants)
+page._on_delete_selected()
+app.processEvents()
+after_n = len(AppContext.session.participants)
+check("批量删除两个人", after_n == before_n - 2, f"{before_n} → {after_n}")
+check("删完不留选中态", not page._btn_delete.isEnabled(), page._btn_delete.text())
+check("删除已落盘", len(AppContext.json_repo.load_participants()) == after_n,
+      str(len(AppContext.json_repo.load_participants())))
+
 # ---------------- 2. 封面复选框落盘 ----------------
 win._select_page("cover")
 cover = win._pages["cover"]
