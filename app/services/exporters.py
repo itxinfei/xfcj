@@ -1,8 +1,11 @@
-"""导出器：把抽奖结果导出为 CSV / Excel。"""
+"""导出器：把抽奖结果导出为 CSV / Excel。
+
+手机号默认导出脱敏值，要看原文由调用方传 mask_sensitive=False
+（导出页那边对应「含手机号等敏感字段」这个开关）。
+"""
 from __future__ import annotations
 
 import csv
-from datetime import datetime
 from pathlib import Path
 from typing import List
 
@@ -10,35 +13,57 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
 from app.core.models import LotteryResult, category_label
+from app.services.privacy import mask_phone
+
+HEADERS = [
+    "抽奖时间", "中奖者", "工号", "部门", "手机号",
+    "奖品", "等级", "抽奖模式", "是否作废", "作废原因",
+]
 
 
-def export_csv(results: List[LotteryResult], path: str | Path) -> Path:
+def _phone(r: LotteryResult, mask_sensitive: bool) -> str:
+    phone = r.participant.phone or ""
+    if not phone:
+        return ""
+    return mask_phone(phone) if mask_sensitive else phone
+
+
+def _row(r: LotteryResult, mask_sensitive: bool) -> list:
+    return [
+        r.draw_time.strftime("%Y-%m-%d %H:%M:%S"),
+        r.participant.name,
+        r.participant.employee_id or "",
+        r.participant.department or "",
+        _phone(r, mask_sensitive),
+        r.prize.name,
+        category_label(r.prize.category),
+        r.draw_mode,
+        "是" if r.is_voided else "否",
+        r.void_reason or "",
+    ]
+
+
+def export_csv(
+    results: List[LotteryResult],
+    path: str | Path,
+    mask_sensitive: bool = True,
+) -> Path:
     p = Path(path)
     p.parent.mkdir(exist_ok=True, parents=True)
 
     with p.open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow([
-            "抽奖时间", "中奖者", "工号", "部门", "手机号",
-            "奖品", "等级", "抽奖模式", "是否作废", "作废原因",
-        ])
+        writer.writerow(HEADERS)
         for r in results:
-            writer.writerow([
-                r.draw_time.strftime("%Y-%m-%d %H:%M:%S"),
-                r.participant.name,
-                r.participant.employee_id or "",
-                r.participant.department or "",
-                r.participant.phone or "",
-                r.prize.name,
-                category_label(r.prize.category),
-                r.draw_mode,
-                "是" if r.is_voided else "否",
-                r.void_reason or "",
-            ])
+            writer.writerow(_row(r, mask_sensitive))
     return p
 
 
-def export_excel(results: List[LotteryResult], path: str | Path) -> Path:
+def export_excel(
+    results: List[LotteryResult],
+    path: str | Path,
+    mask_sensitive: bool = True,
+) -> Path:
     p = Path(path)
     p.parent.mkdir(exist_ok=True, parents=True)
 
@@ -51,11 +76,7 @@ def export_excel(results: List[LotteryResult], path: str | Path) -> Path:
     header_fill = PatternFill(start_color="D42424", end_color="D42424", fill_type="solid")
     center = Alignment(horizontal="center", vertical="center")
 
-    headers = [
-        "抽奖时间", "中奖者", "工号", "部门", "手机号",
-        "奖品", "等级", "抽奖模式", "是否作废", "作废原因",
-    ]
-    for col, h in enumerate(headers, start=1):
+    for col, h in enumerate(HEADERS, start=1):
         cell = ws.cell(row=1, column=col, value=h)
         cell.font = header_font
         cell.fill = header_fill
@@ -63,19 +84,7 @@ def export_excel(results: List[LotteryResult], path: str | Path) -> Path:
 
     # 数据
     for i, r in enumerate(results, start=2):
-        row = [
-            r.draw_time.strftime("%Y-%m-%d %H:%M:%S"),
-            r.participant.name,
-            r.participant.employee_id or "",
-            r.participant.department or "",
-            r.participant.phone or "",
-            r.prize.name,
-            category_label(r.prize.category),
-            r.draw_mode,
-            "是" if r.is_voided else "",
-            r.void_reason or "",
-        ]
-        for col, val in enumerate(row, start=1):
+        for col, val in enumerate(_row(r, mask_sensitive), start=1):
             ws.cell(row=i, column=col, value=val)
 
     # 列宽
@@ -86,16 +95,20 @@ def export_excel(results: List[LotteryResult], path: str | Path) -> Path:
     # 作废的行变灰
     for i, r in enumerate(results, start=2):
         if r.is_voided:
-            for col in range(1, len(headers) + 1):
+            for col in range(1, len(HEADERS) + 1):
                 ws.cell(row=i, column=col).font = Font(italic=True, color="999999")
 
     wb.save(p)
     return p
 
 
-def export_auto(results: List[LotteryResult], path: str | Path) -> Path:
+def export_auto(
+    results: List[LotteryResult],
+    path: str | Path,
+    mask_sensitive: bool = True,
+) -> Path:
     """根据后缀自动选 CSV / Excel。"""
     p = Path(path)
     if p.suffix.lower() == ".xlsx":
-        return export_excel(results, p)
-    return export_csv(results, p)
+        return export_excel(results, p, mask_sensitive=mask_sensitive)
+    return export_csv(results, p, mask_sensitive=mask_sensitive)

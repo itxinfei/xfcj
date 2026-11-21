@@ -78,9 +78,12 @@ class ParticipantsPage(QWidget):
         )
         header = self._table.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for i, w in ((1, 150), (2, 160), (3, 120), (4, 200), (5, 100), (6, 100)):
-            header.setSectionResizeMode(i, QHeaderView.ResizeMode.Fixed)
+        # 以前姓名是唯一的 Stretch 列，窗口一宽它吃掉几百像素，别的列挤成一团。
+        # 现在每列按内容定宽、允许手动拖，表格不再硬撑满整行 ——
+        # 剩下那点空白留在右侧，比让某一列虚胖成 500 宽好看得多。
+        header.setStretchLastSection(False)
+        widths = {0: 220, 1: 150, 2: 240, 3: 140, 4: 220, 5: 110, 6: 120}
+        for i, w in widths.items():
             self._table.setColumnWidth(i, w)
         self._table.verticalHeader().setVisible(False)
 

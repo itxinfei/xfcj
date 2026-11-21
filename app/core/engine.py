@@ -153,8 +153,17 @@ class LotteryEngine:
 
     @staticmethod
     def _weighted_pick(participants: List[Participant]) -> Participant:
-        weights = [max(0.001, p.weight) for p in participants]
-        return random.choices(participants, weights=weights, k=1)[0]
+        """按权重抽一个。
+
+        权重 0 表示「不参与加权」，不能拿 0.001 兜底硬塞进去 ——
+        那样填 0 的人还是有机会中，界面上的「权重」就成了假开关。
+        所有人都填 0 时退回等概率，否则一个人都抽不出来。
+        """
+        pool = [p for p in participants if p.weight and p.weight > 0]
+        if not pool:
+            return random.choice(participants)
+        weights = [p.weight for p in pool]
+        return random.choices(pool, weights=weights, k=1)[0]
 
     @staticmethod
     def _sequential_pick(participants: List[Participant]) -> Participant:
@@ -198,9 +207,11 @@ class LotteryEngine:
         if not prize.consume(1):
             raise NoAvailablePrize(f"奖品 {prize.name} 库存不足")
 
-        # 标记中奖
-        if not self.session.allow_repeat_winners:
-            winner.status = ParticipantStatus.WINNER
+        # 标记中奖。允许重复中奖时也照标 —— 能不能再被抽到由
+        # eligible_participants() 决定（那个模式压根不看 status），
+        # 跟这里标不标是两件事。不标的话参与者页状态列永远是「活跃」，
+        # 现场核对名单还以为没抽着。
+        winner.status = ParticipantStatus.WINNER
 
         # 写结果
         result = LotteryResult(
@@ -226,10 +237,8 @@ class LotteryEngine:
         for _ in range(count):
             try:
                 out.append(self.draw_one(prize_id))
-            except NoEligibleParticipant:
-                break  # 没有更多参与者
-            except NoAvailablePrize:
-                break  # 奖品抽完
+            except (NoEligibleParticipant, NoAvailablePrize):
+                break  # 人抽完或奖品抽完，把已抽到的原样交回去
         return out
 
     # ---------------- 作废 / 补抽 ----------------
@@ -247,10 +256,19 @@ class LotteryEngine:
                 raise EngineError(f"记录 {result_id} 已作废")
             r.is_voided = True
             r.void_reason = reason
-            # 恢复库存
-            r.prize.remaining_quantity += 1
-            # 恢复参与者
-            r.participant.status = ParticipantStatus.ACTIVE
+            # 恢复库存。总数量中途被改小过时，剩余不能反弹到总数之外，
+            # 否则「剩余 3 / 共 2」这种数字会直接印在界面上。
+            if r.prize.remaining_quantity < r.prize.total_quantity:
+                r.prize.remaining_quantity += 1
+            # 恢复参与者：只有他一条有效记录都不剩了才放回池子。
+            # 允许重复中奖 / 一人多奖的场子里，作废其中一条不代表他没中过，
+            # 之前无条件置 ACTIVE，会把已经中过奖的人重新丢进抽奖池。
+            still_won = any(
+                x.participant.id == r.participant.id and not x.is_voided
+                for x in self.session.results
+            )
+            if not still_won and r.participant.status == ParticipantStatus.WINNER:
+                r.participant.status = ParticipantStatus.ACTIVE
             return r
         raise EngineError(f"未找到中奖记录: {result_id}")
 
@@ -260,8 +278,10 @@ class LotteryEngine:
         reason: str = "",
     ) -> LotteryResult:
         """作废 + 补抽 1 名。返回新结果。"""
-        # 取原记录的奖品（在 void 之前取出，避免 void 后状态改变）
-        original = next(r for r in self.session.results if r.id == result_id)
+        original = next(
+            (r for r in self.session.results if r.id == result_id), None)
+        if original is None:
+            raise EngineError(f"未找到中奖记录: {result_id}")
         prize_id = original.prize.id
         # 仅当尚未作废时才执行 void（避免重复作废导致库存重复恢复）
         if not original.is_voided:
@@ -274,7 +294,11 @@ class LotteryEngine:
         s = self.session.statistics()
         s["active_prizes"] = sum(1 for p in self.session.prizes if p.is_available)
         s["voided_results"] = sum(1 for r in self.session.results if r.is_voided)
-        s["winners"] = sum(1 for p in self.session.participants if p.status == ParticipantStatus.WINNER)
+        # 按有效记录去重算人，不看 status。允许重复中奖的场子里中奖者状态
+        # 一直是 ACTIVE（他要留在池子里），照 status 数会恒等于 0。
+        s["winners"] = len({
+            r.participant.id for r in self.session.results if not r.is_voided
+        })
         return s
 
     # ---------------- 重置 ----------------

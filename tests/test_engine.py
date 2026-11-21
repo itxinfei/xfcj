@@ -123,3 +123,56 @@ class TestReset:
             assert p.status == ParticipantStatus.ACTIVE
         for prize in session.prizes:
             assert prize.remaining_quantity == prize.total_quantity
+
+
+class TestEngineRegressions:
+    """几条实测出来的边界，钉在这里防止再退回去。"""
+
+    def test_void_keeps_winner_status_when_other_record_still_valid(self, session):
+        """一人中两次，作废其中一条，他仍然算中过奖，不能被放回抽奖池。"""
+        session.allow_repeat_winners = True
+        engine = LotteryEngine(session, seed=2)
+        results = engine.draw_batch(2)
+        assert results[0].participant.id == results[1].participant.id
+        engine.void_result(results[0].id)
+        assert results[0].participant.status == ParticipantStatus.WINNER
+
+    def test_statistics_winners_ignores_status(self, session):
+        """允许重复中奖时中奖者状态留在 active，人数要按有效记录算。"""
+        session.allow_repeat_winners = True
+        engine = LotteryEngine(session, seed=2)
+        engine.draw_batch(2)
+        assert engine.statistics()["winners"] == 1
+        engine.void_result(session.results[0].id)
+        assert engine.statistics()["winners"] == 1
+
+    def test_weight_zero_never_wins(self, session):
+        session.mode = LotteryMode.WEIGHTED
+        session.allow_repeat_winners = True
+        session.prizes[0].total_quantity = session.prizes[0].remaining_quantity = 200
+        session.participants[0].weight = 1.0
+        for p in session.participants[1:]:
+            p.weight = 0.0
+        engine = LotteryEngine(session, seed=3)
+        for _ in range(100):
+            result = engine.draw_one(session.prizes[0].id)
+            assert result.participant.weight != 0.0
+
+    def test_all_weight_zero_falls_back_to_random(self, session):
+        session.mode = LotteryMode.WEIGHTED
+        for p in session.participants:
+            p.weight = 0.0
+        engine = LotteryEngine(session, seed=3)
+        result = engine.draw_one(session.prizes[0].id)
+        assert result.participant.weight == 0.0
+
+    def test_redraw_unknown_id_raises_engine_error(self, engine):
+        with pytest.raises(EngineError):
+            engine.redraw("no-such-id")
+
+    def test_void_does_not_exceed_total_after_shrink(self, engine, session):
+        prize = session.prizes[0]
+        result = engine.draw_one(prize.id)
+        prize.total_quantity = prize.remaining_quantity + 1  # 现场把总数改小
+        engine.void_result(result.id)
+        assert prize.remaining_quantity <= prize.total_quantity

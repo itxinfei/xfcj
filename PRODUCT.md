@@ -10,7 +10,7 @@ Qt 6（PySide6）跨平台桌面应用，Windows / macOS / Linux 都跑。没有
 
 ## Stack
 
-老代码库，不是新起的项目。PySide6 6.11、pydantic 2.13、标准库 sqlite3、openpyxl，样式走 QSS 模板加配色注入，打包用 PyInstaller，测试用 pytest（131 个用例，界面另有 306 项巡检）。
+老代码库，不是新起的项目。PySide6 6.11、pydantic 2.13、标准库 sqlite3、openpyxl，样式走 QSS 模板加配色注入，打包用 PyInstaller，测试用 pytest（160 个用例，界面另有 321 项巡检）。
 
 ## Users
 
@@ -67,7 +67,7 @@ Qt 6（PySide6）跨平台桌面应用，Windows / macOS / Linux 都跑。没有
 ## Evidence on Hand
 
 - 九张真实界面图（`docs/screenshots/`）：五个页面、五套配色、大屏两态，全部由 `tools/capture_readme_shots.py` 跑出来。
-- 150 个通过的单测，321 项通过的界面巡检。
+- 160 个通过的单测，321 项通过的界面巡检。
 - 没有真实活动案例，没有客户证言，没有使用量数据。这些不能编。
 
 ## Product Principles

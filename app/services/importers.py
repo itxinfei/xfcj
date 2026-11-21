@@ -155,12 +155,15 @@ def import_excel(path: str | Path, options: ImportOptions | None = None) -> List
 
     items: List[Participant] = []
     for row in rows_iter:
-        if not row or row[0] is None:
+        if not row:
             continue
         col = next((i for i, h in enumerate(header) if h == opt.col_name), None)
         if col is None:
             col = idx.get("name", idx.get("姓名", 0))
-        name = opt.clean(row[col] if col < len(row) else row[0])
+        # 只认姓名列。以前看的是第 0 列，碰上「序号、姓名、部门」这种
+        # 姓名不在首列的表格，会把整张表都当成空行扔干净。
+        name_cell = row[col] if col < len(row) else None
+        name = opt.clean(name_cell) if name_cell is not None else ""
         if not name:
             continue
         row_dict = {h: row[i] if i < len(row) else None for h, i in idx.items()}

@@ -35,6 +35,28 @@ class JsonRepository:
         self._participants_file = self.data_dir / "participants.json"
         self._prizes_file = self.data_dir / "prizes.json"
         self._settings_file = self.data_dir / "settings.json"
+        self._session_file = self.data_dir / "current_session.json"
+
+    # ----- 当前活动 -----
+
+    def load_session_meta(self) -> dict:
+        """当前活动的最小标识（id / name）。
+
+        LotterySession 一构造就是一个新 UUID。不把 id 落盘的话，
+        每次启动都算「另一场活动」，上次的中奖记录再也接不回来。
+        """
+        if not self._session_file.exists():
+            return {}
+        try:
+            with self._session_file.open("r", encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except (json.JSONDecodeError, OSError):
+            return {}
+
+    def save_session_meta(self, meta: dict) -> None:
+        with self._session_file.open("w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False, indent=2)
 
     # ----- 参与者 -----
 
@@ -237,6 +259,37 @@ class SqliteRepository:
                 (session_id,),
             ).fetchall()
         return [LotteryResult(**json.loads(r[0])) for r in rows]
+
+    def replace_results(self, session_id: str, results: List[LotteryResult]) -> None:
+        """整场结果一次写齐：先删这个会话的旧行，再逐条插。
+
+        只做 upsert 的话，界面上已经清掉/作废掉的行会一直留在库里，
+        历史页翻出来跟当前活动对不上。
+        """
+        with self._connect() as conn:
+            conn.execute("DELETE FROM results WHERE session_id=?", (session_id,))
+            for r in results:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO results
+                        (id, session_id, participant_name, prize_name, draw_time,
+                         is_voided, payload)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        r.id,
+                        session_id,
+                        r.participant.name,
+                        r.prize.name,
+                        r.draw_time.isoformat(),
+                        int(r.is_voided),
+                        json.dumps(r.model_dump(mode="json"), ensure_ascii=False),
+                    ),
+                )
+
+    def delete_results(self, session_id: str) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM results WHERE session_id=?", (session_id,))
 
     # ----- 备份 -----
 

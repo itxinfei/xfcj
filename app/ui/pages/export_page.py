@@ -95,16 +95,15 @@ class ExportPage(QWidget):
     def _export_panel(self):
         """三个 tab 用同一张卡。
 
-        原来每一页只有三四个控件，摊在整页上左边一列、右边全是空的；
-        收进一张 680 宽的卡里，视线范围小，按钮也落了地。
+        每页只有三四个控件，摊在整页上就是左边一列、右边全空。
+        收进一张卡里并居中摆，视线落在页面中间，按钮也落了地。
         """
         card = QFrame()
         card.setObjectName("panel")
-        # 680 只是上限，AlignLeft 不会把卡撑到上限，于是文字被挤成两行。
-        # 给个下限让它稳定在 560，一行说明刚好放得下。
-        card.setMinimumWidth(560)
-        card.setMaximumWidth(680)
-        card.setMinimumHeight(200)
+        # 给个下限让它稳定在 560，一行说明刚好放得下；上限 680 免得拉成一条。
+        card.setMinimumWidth(600)
+        card.setMaximumWidth(760)
+        card.setMinimumHeight(180)
         body = QVBoxLayout(card)
         body.setContentsMargins(24, 22, 24, 22)
         body.setSpacing(16)
@@ -146,7 +145,8 @@ class ExportPage(QWidget):
         body.addStretch(1)
         body.addLayout(btn_row)
 
-        layout.addWidget(card, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addStretch(1)
+        layout.addWidget(card, 0, Qt.AlignmentFlag.AlignHCenter)
         layout.addStretch(1)
         return wrap
 
@@ -186,7 +186,8 @@ class ExportPage(QWidget):
         body.addStretch(1)
         body.addLayout(btn_row)
 
-        layout.addWidget(card, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addStretch(1)
+        layout.addWidget(card, 0, Qt.AlignmentFlag.AlignHCenter)
         layout.addStretch(1)
         return wrap
 
@@ -226,7 +227,8 @@ class ExportPage(QWidget):
         body.addStretch(1)
         body.addLayout(btn_row)
 
-        layout.addWidget(card, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addStretch(1)
+        layout.addWidget(card, 0, Qt.AlignmentFlag.AlignHCenter)
         layout.addStretch(1)
         return wrap
 
@@ -279,9 +281,14 @@ class ExportPage(QWidget):
         )
         if not path:
             return
+        ext = _effective_ext(path, ext)
+        # 跟「含手机号等敏感字段」走同一口径：名单经常被转发，
+        # 开关没开就只能是脱敏号，不然设置里那个勾就是个摆设。
+        keep_sensitive = bool(getattr(cfg, "include_sensitive", False))
         try:
-            export_auto(results, path)
-            self._show_saved(f"已导出 {len(results)} 条中奖记录", path)
+            export_auto(results, path, mask_sensitive=not keep_sensitive)
+            note = "" if keep_sensitive else "（手机号已脱敏）"
+            self._show_saved(f"已导出 {len(results)} 条中奖记录{note}", path)
         except Exception as e:
             QMessageBox.critical(self, "导出失败", str(e))
 
@@ -329,13 +336,15 @@ class ExportPage(QWidget):
                 wb.save(path)
             else:
                 import csv
+                status_map = {"active": "活跃", "winner": "已中奖", "excluded": "已排除"}
                 with open(path, "w", encoding="utf-8-sig", newline="") as f:
                     w = csv.writer(f)
                     w.writerow(["姓名", "工号", "部门", "手机号", "权重", "状态"])
                     for p in session.participants:
+                        # 状态得给中文，直接写枚举会导出 participantstatus.active
                         w.writerow([p.name, p.employee_id or "", p.department or(),
                                     (p.phone or "") if keep_sensitive else _masked(p.phone),
-                                    p.weight, p.status])
+                                    p.weight, status_map.get(p.status, p.status)])
             note = "" if keep_sensitive else "（手机号已脱敏）"
             self._show_saved(f"已导出 {len(session.participants)} 位参与者{note}", path)
         except Exception as e:

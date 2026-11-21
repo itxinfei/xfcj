@@ -47,10 +47,15 @@ def test_conditions_stack(session):
 
 
 def test_only_unwon_ignores_already_won(session):
-    """允许重复中奖时，人不会被标成 WINNER，只能靠结果记录判断。"""
+    """「仅未中奖者」看的是结果记录，不是状态位。
+
+    允许重复中奖时中奖者状态也会标成 WINNER（否则名单上看不出他中过），
+    但他依然留在可抽池子里 —— 这两件事互不干扰。
+    """
     session.allow_repeat_winners = True
     first = LotteryEngine(session, seed=1).draw_one(session.prizes[0].id)
-    assert first.participant.status.name == "ACTIVE", "前置条件不成立：人应仍在活跃池里"
+    assert first.participant.status.name == "WINNER", "中奖者状态应被标记"
+    assert first.participant in session.eligible_participants(), "重复模式池子里还得有他"
 
     prize = _prize(only_unwon=True)
     names = [p.name for p in LotteryEngine(session, seed=1).eligible(prize)]

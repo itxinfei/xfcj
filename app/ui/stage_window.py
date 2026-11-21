@@ -854,11 +854,21 @@ class StageWindow(QWidget):
         if prize is not None and getattr(prize, "remaining_quantity", 1) <= 0:
             self._status_lbl.setText(self._copy("text_prize_empty", "这个奖项已经抽完"))
             return
+        # 现场把「本轮人数」调到比候选还多是很常见的操作失误：
+        # 真抽到一半没人才停，前面抽出来的人会卡在「抽奖失败」里不揭晓。
+        # 开抽之前先把人数压到实际够抽的位数。
+        cap = len(self._candidate_names)
+        if prize is not None:
+            cap = min(cap, max(0, getattr(prize, "remaining_quantity", cap)))
+        capped = self._winners_count > cap > 0
+        if capped:
+            self._winners_count = cap
         # 「抽出 {n} 位」这类模板能被用户改，占位符缺失时原样显示，不能崩
-        self._status_lbl.setText(
-            self._copy("text_draw_batch", "抽出 {n} 位").replace(
-                "{n}", str(max(1, self._winners_count)))
-        )
+        hint = self._copy("text_draw_batch", "抽出 {n} 位").replace(
+            "{n}", str(max(1, self._winners_count)))
+        if capped:
+            hint += f"（只够 {cap} 位）"
+        self._status_lbl.setText(hint)
         self._audio.play("start")
         # 新一轮开始：清掉上一轮累计，顺手取消可能还挂着的自动接续
         self._round_drawn = 0
@@ -884,9 +894,13 @@ class StageWindow(QWidget):
         try:
             result = self._engine.draw_one(self._current_prize_id)
         except EngineError as e:
-            # 抽不出来就别停在「抽奖中」，把半截状态收回，让用户能重试
-            self._pending_results.clear()
+            # 抽不出来就先停手。已经抽到手的人不能跟着一起丢 ——
+            # 引擎那边结果已经落库，界面这边清空的话就是「系统说没抽，
+            # 名单里却有他」，现场最难解释的那种。
             self._audio.release("rolling")
+            if self._pending_results:
+                self._finish_round()
+                return
             self._status_lbl.setText(f"抽奖失败：{e}")
             return
 

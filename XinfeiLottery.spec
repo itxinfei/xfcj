@@ -28,6 +28,9 @@ a = Analysis(
         # app.ico 同时被 PyInstaller 用于 exe 图标。
         (os.path.join(base, 'app', 'resources', 'logo.png'), 'app/resources'),
         (os.path.join(base, 'app', 'resources', 'app.ico'), 'app/resources'),
+        # Apache-2.0 要求分发时随附许可副本与 NOTICE，装在用户手里也算分发
+        (os.path.join(base, 'LICENSE'), '.'),
+        (os.path.join(base, 'NOTICE'), '.'),
     ],
     hiddenimports=[
         'PySide6.QtCore',

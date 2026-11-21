@@ -9,13 +9,13 @@
 <p align="center">
   <a href="https://gitee.com/itxinfei/choujiang/stargazers"><img src="https://gitee.com/itxinfei/choujiang/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/choujiang/members"><img src="https://gitee.com/itxinfei/choujiang/badge/fork.svg?theme=gvp" alt="fork"></a>
-  <img src="https://img.shields.io/badge/version-v3.0.0-brightgreen.svg" alt="version">
+  <img src="https://img.shields.io/badge/version-v3.0.1-brightgreen.svg" alt="version">
   <img src="https://img.shields.io/badge/release-2026.11-blue.svg" alt="release">
   <img src="https://img.shields.io/badge/python-3.10+-3776AB.svg?logo=python&logoColor=white" alt="python">
   <img src="https://img.shields.io/badge/GUI-PySide6-41CD52.svg" alt="PySide6">
   <img src="https://img.shields.io/badge/storage-JSON%20%2B%20SQLite-003B57.svg?logo=sqlite&logoColor=white" alt="SQLite">
   <img src="https://img.shields.io/badge/tests-150%20passed-success.svg" alt="tests">
-  <img src="https://img.shields.io/badge/license-BUSL--1.1-blue.svg" alt="license">
+  <img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="license">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg" alt="platform">
 </p>
 
@@ -348,16 +348,20 @@ choujiang/
 
 ## 十、开源协议
 
-本项目采用 Business Source License 1.1（SPDX `BUSL-1.1`），源码可见，不属于 OSI 认证的开源许可证。
+本项目采用 Apache License 2.0（SPDX `Apache-2.0`），全称见 [LICENSE](LICENSE)，第三方组件的许可清单见 [NOTICE](NOTICE)。
 
-| 项 | 内容 |
+简单说：商用、私有化部署、二次开发、改完再卖，都不用另外找我要授权 —— 只要保留版权声明和 NOTICE，改过的文件注明改动即可。
+
+| 你可以 | 你需要 |
 |---|---|
-| 免费范围 | 个人学习、研究、教学、毕业设计；自有开发／测试／演示环境的生产性使用 |
-| 商用范围 | 生产环境部署、商业运营、对外提供服务（含 SaaS、私有化交付、二次开发转售、替客户实施收费） |
-| 商用前提 | 须事先取得作者书面商业授权并购买商业许可 |
-| 变更许可 | Change Date 2030-12-31 或该版本首次发布满四年（取较早），届时转 GPL-2.0 |
+| 商用、内部部署、客户现场交付 | 保留 LICENSE 与 NOTICE，不得删掉版权声明 |
+| 修改源码、二次开发、换皮重发 | 改过的文件上注明「已修改」 |
+| 打包进自己的产品或服务里卖 | 附上 Apache-2.0 的许可副本 |
+| 再分发，包括商业再分发 | 用了专利商标的，不得暗示作者为你背书 |
 
-未取得商业授权前，不得用于公司内部部署、客户项目交付或任何收费服务。本仓库此前的 MIT 版本仍按 MIT 授权，不追溯撤销；自本版本起适用 BUSL-1.1。
+不提供任何担保。年会上抽错奖、名单导出错、电脑当场蓝屏，责任都在使用者这边 —— 正式场合请提前演练一遍，重要名单导出留档。
+
+本仓库早期版本曾在 MIT 与 BUSL-1.1 下发布，那些版本的权利按当时各自的许可证继续有效，不因本版本改变而回收；自本版本起适用 Apache-2.0。
 
 参与开发前看一眼 [CONTRIBUTING.md](CONTRIBUTING.md)：提交信息用中文 `type: 简述`，一个 PR 只做一件事。安全问题走 [SECURITY.md](SECURITY.md)。
 
