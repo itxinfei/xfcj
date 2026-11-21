@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QMessageBox,
     QPushButton,
     QTabWidget,
     QTableWidget,
@@ -27,6 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.ui import dialogs
 from app.context import AppContext
 from app.core import Participant, Prize, category_label
 from app.ui.theme_manager import ThemeManager
@@ -238,7 +238,7 @@ class ImportPage(QWidget):
         try:
             items = import_any(path)
         except Exception as e:
-            QMessageBox.critical(self, "导入失败", str(e))
+            dialogs.error(self, "导入失败", str(e))
             return
 
         self._preview_items = items
@@ -267,7 +267,7 @@ class ImportPage(QWidget):
 
     def _on_import(self) -> None:
         if not self._preview_items:
-            QMessageBox.information(self, "提示", "请先选择文件")
+            dialogs.info(self, "提示", "请先选择文件")
             return
         items = self._preview_items
         if self._dedupe_chk.isChecked():
@@ -277,7 +277,7 @@ class ImportPage(QWidget):
         session.participants.extend(items)
         AppContext.save_session()
         after = len(session.participants)
-        QMessageBox.information(
+        dialogs.info(
             self, "导入完成",
             f"新增 {after - before} 人（去重后 {len(items)} 条）\n"
             f"当前总数 {after} 人"
@@ -285,14 +285,14 @@ class ImportPage(QWidget):
 
     def _on_import_prizes(self) -> None:
         if not hasattr(self, '_prize_preview_items') or not self._prize_preview_items:
-            QMessageBox.information(self, "提示", "请先选择奖品文件")
+            dialogs.info(self, "提示", "请先选择奖品文件")
             return
         items = self._prize_preview_items
         session = AppContext.session
         before = len(session.prizes)
         session.prizes.extend(items)
         AppContext.save_session()
-        QMessageBox.information(
+        dialogs.info(
             self, "导入完成",
             f"新增 {len(session.prizes) - before} 个奖项\n当前总数 {len(session.prizes)} 个"
         )
@@ -308,10 +308,10 @@ class ImportPage(QWidget):
         try:
             prizes = import_prizes(path)
         except Exception as e:
-            QMessageBox.critical(self, "导入失败", str(e))
+            dialogs.error(self, "导入失败", str(e))
             return
         if not prizes:
-            QMessageBox.warning(
+            dialogs.warn(
                 self, "导入失败",
                 "表里没读到奖品。至少要有「奖品名称」一列，"
                 "可选「数量」「类别」「价值」。",
@@ -347,4 +347,4 @@ class ImportPage(QWidget):
             writer.writerow(["姓名", "工号", "部门", "手机号", "权重"])
             writer.writerow(["张三", "P001", "技术部", "13800138000", "1.0"])
             writer.writerow(["李四", "P002", "市场部", "", "1.0"])
-        QMessageBox.information(self, "提示", f"模板已保存到 {path}")
+        dialogs.info(self, "提示", f"模板已保存到 {path}")

@@ -10,22 +10,28 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
+    QDoubleSpinBox,
+    QFileDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QMessageBox,
+    QLineEdit,
+    QMenu,
+    QPlainTextEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
-    QFileDialog,
 )
 
+from app.ui import dialogs
 from app.context import AppContext
 from app.core import Participant
 from app.services import (
@@ -54,6 +60,15 @@ class ParticipantsPage(QWidget):
         title = QLabel("参与者")
         title.setObjectName("pageTitle")
         head.addWidget(title)
+
+        # 名单上千人时，靠翻页找一个人比重新导入还慢。搜索框直接过滤姓名/工号/部门/小组。
+        self._search = QLineEdit()
+        self._search.setPlaceholderText("搜索姓名 / 工号 / 部门")
+        self._search.setClearButtonEnabled(True)
+        self._search.setFixedWidth(220)
+        self._search.textChanged.connect(self._on_search)
+        head.addSpacing(20)
+        head.addWidget(self._search)
         head.addStretch(1)
         for name, slot in [
             ("去重", self._on_dedupe),
@@ -65,6 +80,15 @@ class ParticipantsPage(QWidget):
             btn = QPushButton(name)
             btn.clicked.connect(slot)
             head.addWidget(btn)
+        # 选中一行才能点：编辑 / 删除。没选中时点下去只会弹一句「请先选中」，
+        # 不如直接灰掉。
+        self._btn_edit = QPushButton("编辑")
+        self._btn_edit.clicked.connect(lambda: self._on_edit(None))
+        self._btn_delete = QPushButton("删除")
+        self._btn_delete.clicked.connect(self._on_delete_selected)
+        for w in (self._btn_edit, self._btn_delete):
+            w.setEnabled(False)
+            head.addWidget(w)
         btn_new = QPushButton("新增")
         btn_new.setObjectName("btnPrimary")
         btn_new.clicked.connect(self._on_add)
@@ -94,8 +118,13 @@ class ParticipantsPage(QWidget):
         )
         self._table.horizontalHeader().setFixedHeight(32)
         self._table.setSelectionBehavior(self._table.SelectionBehavior.SelectRows)
+        self._table.setSelectionMode(self._table.SelectionMode.ExtendedSelection)
         self._table.setEditTriggers(self._table.EditTrigger.NoEditTriggers)
         self._table.doubleClicked.connect(self._on_edit)
+        self._table.itemSelectionChanged.connect(self._sync_actions)
+        # 右键：编辑 / 复制 / 删除。表格里改数据，鼠标右键是最顺手的那一下。
+        self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self._table.customContextMenuRequested.connect(self._on_context_menu)
         outer.addWidget(self._table, 1)
 
         foot_row = QHBoxLayout()
@@ -120,11 +149,12 @@ class ParticipantsPage(QWidget):
         from app.ui.theme_manager import ThemeManager
         t = ThemeManager.tokens()
         self._empty = QLabel(self._table.viewport())
-        self._empty.setText(
+        self._empty_html = (
             f'<div style="color:{t["text"]};font-size:14px;">还没有名单</div>'
             f'<div style="color:{t["text_mute"]};font-size:12px;margin-top:6px;">'
             "点右上角「导入」读 Excel，或「新增」手加一个人</div>"
         )
+        self._empty.setText(self._empty_html)
         self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._empty.setStyleSheet("background: transparent;")
         self._empty.hide()
@@ -147,6 +177,9 @@ class ParticipantsPage(QWidget):
 
         cfg = self._data_settings()
         items = _sorted_items(list(session.participants), cfg)
+        kw = (self._search.text() if getattr(self, "_search", None) else "").strip().lower()
+        if kw:
+            items = [p for p in items if self._match(p, kw)]
         per_page = max(10, int(getattr(cfg, "rows_per_page", 50) or 50))
         total = len(items)
         pages = max(1, (total + per_page - 1) // per_page)
@@ -189,12 +222,16 @@ class ParticipantsPage(QWidget):
         if items:
             self._empty.hide()
             note = "手机号明文显示" if not mask_phone else "手机号默认脱敏显示（如 138****8001）"
-            self._foot.setText(f"共 {len(items)} 人 · 活跃 {active} · {note}")
+            if kw:
+                self._foot.setText(f"匹配 {len(items)} 人 · 活跃 {active} · 关键字「{kw}」")
+            else:
+                self._foot.setText(f"共 {len(items)} 人 · 活跃 {active} · {note}")
         else:
+            self._empty.setText(self._empty_text(kw))
             self._empty.setGeometry(self._table.viewport().rect())
             self._empty.raise_()
             self._empty.show()
-            self._foot.setText("共 0 人 · 名单为空")
+            self._foot.setText(f"没有匹配「{kw}」的人" if kw else "共 0 人 · 名单为空")
 
         # 分页只在放不下时出现
         paged = pages > 1
@@ -204,6 +241,51 @@ class ParticipantsPage(QWidget):
             self._page_lbl.setText(f"第 {self._page + 1} / {pages} 页")
             self._btn_prev_page.setEnabled(self._page > 0)
             self._btn_next_page.setEnabled(self._page < pages - 1)
+
+        self._sync_actions()
+
+    def _sync_actions(self) -> None:
+        if getattr(self, "_btn_edit", None) is None:
+            return
+        n = len(self._selected_rows())
+        self._btn_edit.setEnabled(n == 1)
+        self._btn_delete.setEnabled(n >= 1)
+        self._btn_delete.setText(f"删除（{n}）" if n > 1 else "删除")
+
+    def _selected_rows(self) -> list:
+        """选中的行号，从小到大。中间隔几行多选也算选了几个人。"""
+        rows = sorted({i.row() for i in self._table.selectedIndexes()})
+        return [r for r in rows if 0 <= r < len(self._rows)]
+
+    def _selected_participants(self) -> list:
+        return [self._rows[r] for r in self._selected_rows()]
+
+    def _on_search(self, _text: str) -> None:
+        # 换了关键字就回第一页，否则停在第三页会看到一片空
+        self._page = 0
+        self._refresh()
+
+    def _empty_text(self, kw: str = "") -> str:
+        from app.ui.theme_manager import ThemeManager
+        t = ThemeManager.tokens()
+        if kw:
+            return (
+                f'<div style="color:{t["text"]};font-size:14px;">没有匹配「{kw}」的人</div>'
+                f'<div style="color:{t["text_mute"]};font-size:12px;margin-top:6px;">'
+                "换个姓名、工号或部门再试一次</div>"
+            )
+        return self._empty_html
+
+    @staticmethod
+    def _match(p, kw: str) -> bool:
+        hay = " ".join([
+            p.name or "",
+            p.employee_id or "",
+            p.department or "",
+            str(p.metadata.get("g2", "") or ""),
+            p.phone or "",
+        ]).lower()
+        return kw in hay
 
     def _turn_page(self, delta: int) -> None:
         self._page += delta
@@ -223,11 +305,11 @@ class ParticipantsPage(QWidget):
             items = import_any(path, ImportOptions.from_settings(
                 getattr(AppContext, "settings", None)))
         except Exception as e:
-            QMessageBox.critical(self, "导入失败", str(e))
+            dialogs.error(self, "导入失败", str(e))
             return
 
         if not items:
-            QMessageBox.information(self, "导入", "文件内未发现有效数据")
+            dialogs.info(self, "导入", "文件内未发现有效数据")
             return
 
         session = AppContext.session
@@ -240,7 +322,7 @@ class ParticipantsPage(QWidget):
             session.participants = deduplicate(session.participants)
         added = len(session.participants) - before
         AppContext.save_session()
-        QMessageBox.information(
+        dialogs.info(
             self, "导入成功",
             f"新增 {added} 人（文件里 {len(items)} 条）\n当前总数 {len(session.participants)}"
         )
@@ -250,7 +332,7 @@ class ParticipantsPage(QWidget):
     def _on_export(self) -> None:
         session = AppContext.session
         if not session.participants:
-            QMessageBox.information(self, "提示", "无参与者可导出")
+            dialogs.info(self, "提示", "无参与者可导出")
             return
         path, _ = QFileDialog.getSaveFileName(
             self, "导出参与者",
@@ -268,9 +350,9 @@ class ParticipantsPage(QWidget):
                 for p in session.participants:
                     w.writerow([p.name, p.employee_id or "", p.department or "",
                                 p.phone or "", p.weight, p.status])
-            QMessageBox.information(self, "导出", f"已保存到 {path}")
+            dialogs.info(self, "导出", f"已保存到 {path}")
         except Exception as e:
-            QMessageBox.critical(self, "导出失败", str(e))
+            dialogs.error(self, "导出失败", str(e))
 
     def _on_dedupe(self) -> None:
         session = AppContext.session
@@ -278,7 +360,7 @@ class ParticipantsPage(QWidget):
         session.participants = deduplicate(session.participants)
         after = len(session.participants)
         AppContext.save_session()
-        QMessageBox.information(self, "去重", f"移除 {before - after} 条重复")
+        dialogs.info(self, "去重", f"移除 {before - after} 条重复")
         self._refresh()
 
     def _on_shuffle(self) -> None:
@@ -286,29 +368,34 @@ class ParticipantsPage(QWidget):
         session.participants = shuffle(session.participants)
         AppContext.save_session()
         self._refresh()
-        QMessageBox.information(self, "打乱", "名单已重新打乱")
+        dialogs.info(self, "打乱", "名单已重新打乱")
 
     def _on_clear(self) -> None:
         session = AppContext.session
         if not session.participants:
             return
-        ans = QMessageBox.question(
-            self, "清空",
-            f"确认清空全部 {len(session.participants)} 名参与者？",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-        )
-        if ans == QMessageBox.StandardButton.Yes:
+        if dialogs.confirm(
+            self, "清空名单",
+            f"确认清空全部 {len(session.participants)} 名参与者？清空后名单需要重新导入。",
+            ok="清空",
+        ):
             session.participants.clear()
             AppContext.save_session()
             self._refresh()
 
     def _on_add(self) -> None:
-        name, ok = _input_dialog(self, "新增参与者", "请输入姓名（多行分隔）", "")
-        if not ok or not name.strip():
+        dlg = dialogs.FormDialog(self, "新增参与者", "一行一个姓名，整段粘进来也行")
+        box = dlg.add_field("姓名", QPlainTextEdit(), "")
+        box.setPlaceholderText("张三\n李四\n王五")
+        box.setMinimumHeight(150)
+        if not dlg.run():
+            return
+        text = box.toPlainText()
+        if not text.strip():
             return
         session = AppContext.session
         added = 0
-        for line in name.splitlines():
+        for line in text.splitlines():
             line = line.strip()
             if not line:
                 continue
@@ -316,19 +403,95 @@ class ParticipantsPage(QWidget):
             added += 1
         AppContext.save_session()
         self._refresh()
-        QMessageBox.information(self, "新增", f"已新增 {added} 人")
+        dialogs.info(self, "新增", f"已新增 {added} 人")
 
     def _on_edit(self, index) -> None:
         r = index.row() if index is not None and index.isValid() else self._table.currentRow()
         if r < 0 or r >= len(self._rows):
             return
         p = self._rows[r]
-        # 简单编辑：直接弹输入框改姓名
-        new_name, ok = _input_dialog(self, "编辑参与者", "姓名", p.name)
-        if ok and new_name.strip():
-            p.name = new_name.strip()
-            AppContext.save_session()
-            self._refresh()
+        dlg = dialogs.FormDialog(self, "编辑参与者", p.name)
+        name = dlg.add_field("姓名", QLineEdit(), "")
+        name.setText(p.name)
+        code = dlg.add_field("工号", QLineEdit(), "")
+        code.setText(p.employee_id or "")
+        dept = dlg.add_field("部门", QLineEdit(), "")
+        dept.setText(p.department or "")
+        group = dlg.add_field("小组", QLineEdit(), "")
+        group.setText(str(p.metadata.get("g2", "") or ""))
+        phone = dlg.add_field("手机号", QLineEdit(), "留空就不显示")
+        phone.setText(p.phone or "")
+        weight = QDoubleSpinBox()
+        weight.setRange(0.0, 10.0)
+        weight.setSingleStep(0.5)
+        weight.setDecimals(2)
+        weight.setValue(float(p.weight or 1.0))
+        dlg.add_row(("姓名", name, ""), ("工号", code, ""))
+        dlg.add_row(("部门", dept, ""), ("小组", group, ""))
+        dlg.add_row(("手机号", phone, "留空就不显示"), ("权重", weight, "0–10，越高越容易被抽中"))
+        if not dlg.run():
+            return
+        text = name.text().strip()
+        if not text:
+            dialogs.warn(self, "没填姓名", "姓名可以改，但不能清空。")
+            return
+        raw_phone = phone.text().strip()
+        # 手机号字段是严格校验的：空字符串存进去，下次读出来整份名单都会报错
+        if raw_phone and not re.fullmatch(r"1[3-9]\d{9}", raw_phone):
+            dialogs.warn(self, "手机号不对", "手机号要么留空，要么填 11 位、1 开头的号码。")
+            return
+        p.name = text
+        p.employee_id = code.text().strip() or None
+        p.department = dept.text().strip() or None
+        if not isinstance(p.metadata, dict):
+            p.metadata = {}
+        p.metadata["g2"] = group.text().strip()
+        p.phone = raw_phone or None
+        p.weight = weight.value()
+        AppContext.save_session()
+        self._refresh()
+
+    def _on_delete_selected(self) -> None:
+        targets = self._selected_participants()
+        if not targets:
+            dialogs.info(self, "删除", "先在表格里选中要删的人。")
+            return
+        if len(targets) == 1:
+            tip = f"确认删除「{targets[0].name}」？"
+        else:
+            names = "、".join(p.name for p in targets[:3])
+            tip = f"确认删除选中的 {len(targets)} 人（{names} 等）？"
+        if not dialogs.confirm(
+                self, "删除参与者",
+                f"{tip}删掉的人不在可抽名单里，需要的话再导入一次。",
+                ok="删除"):
+            return
+        session = AppContext.session
+        doomed = {p.id for p in targets}
+        session.participants = [p for p in session.participants if p.id not in doomed]
+        AppContext.save_session()
+        self._refresh()
+
+    def _on_context_menu(self, pos) -> None:
+        idx = self._table.indexAt(pos)
+        if not idx.isValid():
+            return
+        if idx.row() not in self._selected_rows():
+            self._table.selectRow(idx.row())
+        n = len(self._selected_rows())
+        menu = QMenu(self)
+        act_edit = menu.addAction("编辑")
+        act_copy = menu.addAction("复制姓名")
+        menu.addSeparator()
+        act_del = menu.addAction("删除" + (f"（{n} 人）" if n > 1 else ""))
+        chosen = menu.exec(self._table.viewport().mapToGlobal(pos))
+        if chosen == act_edit:
+            self._on_edit(None)
+        elif chosen == act_copy:
+            QGuiApplication.clipboard().setText(
+                "\n".join(p.name for p in self._selected_participants()))
+        elif chosen == act_del:
+            self._on_delete_selected()
 
 
 # ============================================================
@@ -398,9 +561,3 @@ def _mask_phone_display(s: str) -> str:
     if len(s) == 11 and s.startswith("1"):
         return f"{s[:3]}****{s[7:]}"
     return s
-
-
-def _input_dialog(parent, title: str, label: str, default: str):
-    """简单的输入对话框。"""
-    from PySide6.QtWidgets import QInputDialog
-    return QInputDialog.getText(parent, title, label, text=default)

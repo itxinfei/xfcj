@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QMessageBox,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -23,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.ui import dialogs
 from app.context import AppContext
 from app.core import LotterySession
 
@@ -71,7 +71,7 @@ class HistoryPage(QWidget):
             (1, QHeaderView.ResizeMode.Fixed, 96),
             (2, QHeaderView.ResizeMode.Fixed, 168),
             (3, QHeaderView.ResizeMode.Fixed, 88),
-            (4, QHeaderView.ResizeMode.Fixed, 196),
+            (4, QHeaderView.ResizeMode.Fixed, 276),
         ):
             self._sessions_table.horizontalHeader().setSectionResizeMode(col, mode)
             self._sessions_table.setColumnWidth(col, w)
@@ -200,6 +200,11 @@ class HistoryPage(QWidget):
             btn_view.clicked.connect(lambda _c=False, sid=s["id"]: self._on_view_session(sid))
             btn_layout.addWidget(btn_view)
 
+            btn_rename = QPushButton("重命名")
+            btn_rename.clicked.connect(
+                lambda _c=False, sid=s["id"], nm=s["name"]: self._on_rename_session(sid, nm))
+            btn_layout.addWidget(btn_rename)
+
             btn_del = QPushButton("删除")
             btn_del.setObjectName("btnDangerGhost")
             btn_del.clicked.connect(lambda _c=False, sid=s["id"]: self._on_delete_session(sid))
@@ -248,7 +253,7 @@ class HistoryPage(QWidget):
     def _on_view_session(self, session_id: str) -> None:
         s = AppContext.sqlite_repo.load_session(session_id)
         if s is None:
-            QMessageBox.warning(self, "提示", "无法加载该会话")
+            dialogs.warn(self, "提示", "无法加载该会话")
             return
         results = AppContext.sqlite_repo.list_results(session_id)
         msg = (
@@ -258,14 +263,34 @@ class HistoryPage(QWidget):
             f"奖项数: {len(s.prizes)}\n"
             f"抽奖记录: {len(results)} 条\n"
         )
-        QMessageBox.information(self, "活动详情", msg)
+        dialogs.info(self, "活动详情", msg)
+
+    def _on_rename_session(self, session_id: str, current: str) -> None:
+        text, ok = dialogs.ask_text(
+            self, "重命名活动", "活动名称", text=current, ok="保存")
+        if not ok:
+            return
+        name = text.strip()
+        if not name or name == current:
+            return
+        AppContext.sqlite_repo.rename_session(session_id, name)
+        session = AppContext.session
+        if session is not None and session.id == session_id:
+            session.name = name
+            AppContext.save_session()
+            # 顶部副标题、封面页都读这个名字，改完马上同步过去
+            win = self.window()
+            refresher = getattr(win, "_refresh_top", None)
+            if callable(refresher):
+                refresher()
+        self._refresh()
 
     def _on_delete_session(self, session_id: str) -> None:
-        ans = QMessageBox.question(
+        if not dialogs.confirm(
             self, "删除活动",
             "确认删除该活动及其全部抽奖记录？此操作不可撤销。",
-        )
-        if ans != QMessageBox.StandardButton.Yes:
+            ok="删除",
+        ):
             return
         AppContext.sqlite_repo.delete_session(session_id)
         self._refresh()

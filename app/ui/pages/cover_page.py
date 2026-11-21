@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QPushButton,
     QSizePolicy,
     QSpinBox,
@@ -25,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.ui import dialogs
 from app.context import AppContext
 from app.ui.theme_manager import ThemeManager
 
@@ -476,5 +476,5 @@ class CoverPage(QWidget):
         AppContext.json_repo.save_settings(settings)
         AppContext.save_session()
         self._apply_bg_preview()
-        QMessageBox.information(self, "已保存", "封面配置已保存")
+        dialogs.info(self, "已保存", "封面配置已保存")
 

@@ -15,13 +15,13 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
-    QMessageBox,
     QPushButton,
     QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from app.ui import dialogs
 from app.context import AppContext
 from app.core import category_label
 from app.services import export_auto, export_csv, export_excel
@@ -261,7 +261,7 @@ class ExportPage(QWidget):
     def _on_export_winners(self) -> None:
         session = AppContext.session
         if session is None or not session.results:
-            QMessageBox.information(self, "提示", "暂无中奖记录")
+            dialogs.info(self, "提示", "暂无中奖记录")
             return
         cfg = self._export_settings()
         # 作废的记录默认不导：它们不代表"谁拿到了奖"
@@ -270,7 +270,7 @@ class ExportPage(QWidget):
         else:
             results = [r for r in session.results if not r.is_voided]
         if not results:
-            QMessageBox.information(self, "提示", "暂无有效中奖记录")
+            dialogs.info(self, "提示", "暂无有效中奖记录")
             return
 
         ext = self._winner_fmt.currentData()
@@ -290,7 +290,7 @@ class ExportPage(QWidget):
             note = "" if keep_sensitive else "（手机号已脱敏）"
             self._show_saved(f"已导出 {len(results)} 条中奖记录{note}", path)
         except Exception as e:
-            QMessageBox.critical(self, "导出失败", str(e))
+            dialogs.error(self, "导出失败", str(e))
 
     def _on_export_participants(self) -> None:
         session = AppContext.session
@@ -348,12 +348,12 @@ class ExportPage(QWidget):
             note = "" if keep_sensitive else "（手机号已脱敏）"
             self._show_saved(f"已导出 {len(session.participants)} 位参与者{note}", path)
         except Exception as e:
-            QMessageBox.critical(self, "导出失败", str(e))
+            dialogs.error(self, "导出失败", str(e))
 
     def _on_export_prizes(self) -> None:
         session = AppContext.session
         if session is None or not session.prizes:
-            QMessageBox.information(self, "提示", "暂无奖品数据")
+            dialogs.info(self, "提示", "暂无奖品数据")
             return
         ext = self._prize_fmt.currentData()
         path, _ = QFileDialog.getSaveFileName(
@@ -397,7 +397,7 @@ class ExportPage(QWidget):
                                     p.remaining_quantity, p.value or ""])
             self._show_saved(f"已导出 {len(session.prizes)} 个奖项", path)
         except Exception as e:
-            QMessageBox.critical(self, "导出失败", str(e))
+            dialogs.error(self, "导出失败", str(e))
 
 
 def _masked(phone: str) -> str:

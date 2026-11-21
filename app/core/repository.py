@@ -229,6 +229,22 @@ class SqliteRepository:
         with self._connect() as conn:
             conn.execute("DELETE FROM sessions WHERE id=?", (session_id,))
 
+    def rename_session(self, session_id: str, name: str) -> None:
+        """只改名字。payload 里也存了一份，两处一起改，不然重新载入会打回旧名。"""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT payload FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()
+            if not row:
+                return
+            payload = json.loads(row[0])
+            payload["name"] = name
+            conn.execute(
+                "UPDATE sessions SET name=?, updated_at=?, payload=? WHERE id=?",
+                (name, datetime.now().isoformat(), json.dumps(payload, ensure_ascii=False),
+                 session_id),
+            )
+
     # ----- 结果 -----
 
     def insert_result(self, result: LotteryResult) -> None:

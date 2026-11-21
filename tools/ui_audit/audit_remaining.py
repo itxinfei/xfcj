@@ -38,6 +38,20 @@ QInputDialog.getText = staticmethod(lambda *a, **k: (EDITED, True))
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
 QMessageBox.information = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Ok)
 QMessageBox.warning = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Ok)
+
+from app.ui import dialogs as dlg_mod  # noqa: E402
+
+
+def _fake_form_run(self):
+    """参与者编辑现在是自绘表单：填姓名（第一个输入框）后当成点了保存。"""
+    from PySide6.QtWidgets import QLineEdit
+    edits = self.findChildren(QLineEdit)
+    if edits:
+        edits[0].setText(EDITED)
+    return True
+
+
+dlg_mod.FormDialog.run = _fake_form_run
 QFileDialog.getSaveFileName = staticmethod(
     lambda *a, **k: (os.path.join(TMP, "out.xlsx"), "")
 )

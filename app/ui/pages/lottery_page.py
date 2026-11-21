@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QMessageBox,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -26,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.ui import dialogs
 from app.context import AppContext
 from app.ui.theme_manager import ThemeManager
 from app.core import (
@@ -324,7 +324,7 @@ class LotteryPage(QWidget):
             AppContext.init()
             session = AppContext.load_default_session()
         except Exception as e:
-            QMessageBox.warning(self, "加载失败", str(e))
+            dialogs.warn(self, "加载失败", str(e))
             return
 
         # 统计
@@ -530,9 +530,9 @@ class LotteryPage(QWidget):
                 repo = getattr(AppContext, "json_repo", None)
                 if repo is not None:
                     settings.save(repo)
-            QMessageBox.information(self, "保存", "配置已保存")
+            dialogs.info(self, "保存", "配置已保存")
         except Exception as e:
-            QMessageBox.critical(self, "保存失败", str(e))
+            dialogs.error(self, "保存失败", str(e))
 
     def _preview_names(self) -> None:
         session = AppContext.session
@@ -548,7 +548,7 @@ class LotteryPage(QWidget):
         eligible = engine.eligible(prize)
         scope = prize.eligibility.label() if prize else ""
         names = "\n".join(p.name for p in eligible[:50])
-        QMessageBox.information(
+        dialogs.info(
             self, "预览名单（前 50 名）",
             f"{'「' + prize.name + '」' if prize else ''}"
             f"共 {len(eligible)} 名可抽参与者" + (f"（{scope}）" if scope else "")
@@ -558,15 +558,15 @@ class LotteryPage(QWidget):
     def _launch_stage(self) -> None:
         session = AppContext.session
         if session is None:
-            QMessageBox.warning(self, "提示", "未加载数据，请先刷新")
+            dialogs.warn(self, "提示", "未加载数据，请先刷新")
             return
         prize_id = self._prize_combo.currentData()
         if not prize_id:
-            QMessageBox.warning(self, "提示", "请先添加奖品")
+            dialogs.warn(self, "提示", "请先添加奖品")
             return
         prize = next((p for p in session.prizes if p.id == prize_id), None)
         if prize is None or not prize.is_available:
-            QMessageBox.warning(self, "提示", "所选奖品已抽完，请选择其他奖项")
+            dialogs.warn(self, "提示", "所选奖品已抽完，请选择其他奖项")
             return
 
         draw_cfg = getattr(getattr(AppContext, "settings", None), "draw", None)
@@ -576,30 +576,30 @@ class LotteryPage(QWidget):
         # 「没人可抽就不让开」默认开着；关掉之后允许空池上大屏，
         # 现场有时候要先把屏打上去解释两句再抽。
         if not eligible and bool(getattr(draw_cfg, "block_on_empty", True)):
-            QMessageBox.warning(self, "提示", "没有可参与抽奖的活跃人员")
+            dialogs.warn(self, "提示", "没有可参与抽奖的活跃人员")
             return
 
         # 名额比可抽人数还多，抽到一半池子就空了，台上会僵住。
         # 这里先拦一次，问清楚再降名额；不降就只能回去改人或者改名额。
         winners = self._winners_spin.value()
         if eligible and winners > len(eligible):
-            ans = QMessageBox.question(
+            if not dialogs.confirm(
                 self, "名额超过可抽人数",
                 f"「{prize.name}」要抽 {winners} 位，但当前只有 {len(eligible)} 人可抽。\n"
                 f"改为抽 {len(eligible)} 位继续？",
-            )
-            if ans != QMessageBox.StandardButton.Yes:
+                ok="改为抽 " + str(len(eligible)) + " 位",
+            ):
                 return
             winners = len(eligible)
             self._winners_spin.setValue(winners)
 
         # 人数与奖项是现场的硬信息，勾了确认就先问一句
         if bool(getattr(draw_cfg, "confirm_before_draw", False)):
-            ans = QMessageBox.question(
+            if not dialogs.confirm(
                 self, "确认开抽",
                 f"即将抽「{prize.name}」{winners} 位，可抽 {len(eligible)} 人。\n确认开始？",
-            )
-            if ans != QMessageBox.StandardButton.Yes:
+                ok="开始抽奖",
+            ):
                 return
 
         if self._stage is None:

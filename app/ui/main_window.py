@@ -270,6 +270,8 @@ class MainWindow(QMainWindow):
         for grp in MENU_GROUPS:
             label = QLabel(grp["label"])
             label.setObjectName("groupLabel")
+            # 分组标题跟着菜单条目一起居中，两边才不会一左一右。
+            label.setAlignment(Qt.AlignmentFlag.AlignHCenter)
             layout.addWidget(label)
 
             for page_id, name, icon in grp["items"]:
@@ -384,6 +386,9 @@ class MainWindow(QMainWindow):
                 refresher()
             except Exception:
                 logging.exception("刷新页面 %s 失败", page_id)
+
+        # 页面里可能改了活动名（历史页重命名），切页时把顶部跟着带走
+        self._refresh_top()
 
         self._fade_in_page(page)
 

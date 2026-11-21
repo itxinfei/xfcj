@@ -9,26 +9,30 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
-    QDialog,
-    QDialogButtonBox,
+    QComboBox,
     QFileDialog,
-    QFormLayout,
     QFrame,
     QGridLayout,
     QHBoxLayout,
-    QInputDialog,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QProgressBar,
     QPushButton,
     QSizePolicy,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
+from app.ui import dialogs
 from app.context import AppContext
-from app.core import ParticipantStatus, Prize, PrizeCategory, category_label
+from app.core import (
+    CATEGORY_LABELS,
+    ParticipantStatus,
+    Prize,
+    PrizeCategory,
+    category_label,
+)
 
 
 class PrizesPage(QWidget):
@@ -139,26 +143,21 @@ class PrizesPage(QWidget):
         # 剩余数量放到右上角当大数字，跟底部的「已抽」分工：
         # 上面看还能发几份，下面看已经发了几份，不再两处都写「剩 x/y」。
         drawn = prize.total_quantity - prize.remaining_quantity
-        qty_box = QVBoxLayout()
-        qty_box.setSpacing(0)
-        qty_box.setAlignment(Qt.AlignmentFlag.AlignRight)
-        # 「剩」和数字挤到同一行，原来三行叠着（剩 / 0 / 共 1 份），
-        # 右上角那一小块比左边的奖项名还高，视线先落在一个「剩」字上。
+        # 一行读完：剩 [0] / 1 份。原来拆成两行时，大数字下面那行
+        # 「/ 1 份」贴着右边缘往回缩，跟上面的数字对不齐。
         lead = QLabel("剩")
         lead.setStyleSheet(f"font-size: 10px; color: {t['text_mute']};")
         big = QLabel(str(prize.remaining_quantity))
         big.setStyleSheet(
             f"font-size: 26px; font-weight: 700; color: {t['text_strong']};")
+        small = QLabel(f"/ {prize.total_quantity} 份")
+        small.setStyleSheet(f"font-size: 11px; color: {t['text_mute']};")
         qty_row = QHBoxLayout()
-        qty_row.setSpacing(4)
+        qty_row.setSpacing(3)
         qty_row.addWidget(lead, 0, Qt.AlignmentFlag.AlignBottom)
         qty_row.addWidget(big, 0, Qt.AlignmentFlag.AlignBottom)
-        qty_box.addLayout(qty_row)
-        small = QLabel(f"/ {prize.total_quantity} 份")
-        small.setAlignment(Qt.AlignmentFlag.AlignRight)
-        small.setStyleSheet(f"font-size: 11px; color: {t['text_mute']};")
-        qty_box.addWidget(small)
-        top.addLayout(qty_box)
+        qty_row.addWidget(small, 0, Qt.AlignmentFlag.AlignBottom)
+        top.addLayout(qty_row)
         cl.addLayout(top)
 
         name = QLabel(prize.name)
@@ -218,16 +217,27 @@ class PrizesPage(QWidget):
     # ---------------- 交互 ----------------
 
     def _on_add(self) -> None:
-        name, ok = QInputDialog.getText(self, "新增奖项", "奖项名称：")
-        if not ok or not name.strip():
+        dlg = dialogs.FormDialog(self, "新增奖项", "名称、数量、类别一次填完")
+        name = dlg.add_field("奖项名称", QLineEdit(), "现场念出来的名字，如「一等奖 · 智能手表」")
+        qty = QSpinBox()
+        qty.setRange(1, 99999)
+        qty.setValue(1)
+        cat = QComboBox()
+        for item in PrizeCategory:
+            cat.addItem(CATEGORY_LABELS[item], item.value)
+        cat.setCurrentIndex(cat.findData(PrizeCategory.CUSTOM.value))
+        dlg.add_row(("数量", qty, ""), ("类别", cat, ""))
+        if not dlg.run():
             return
-        qty, ok = QInputDialog.getInt(self, "新增奖项", "数量：", min=1, value=1)
-        if not ok:
+        text = name.text().strip()
+        if not text:
+            dialogs.warn(self, "没填名称", "奖项名称不能为空。")
             return
         prize = Prize(
-            name=name.strip(),
-            total_quantity=qty,
-            remaining_quantity=qty,
+            name=text,
+            total_quantity=qty.value(),
+            remaining_quantity=qty.value(),
+            category=PrizeCategory(cat.currentData()),
         )
         session = AppContext.session
         session.prizes.append(prize)
@@ -235,19 +245,34 @@ class PrizesPage(QWidget):
         self._refresh()
 
     def _on_edit(self, prize: Prize) -> None:
-        new_name, ok = QInputDialog.getText(self, "编辑奖项", "名称：", text=prize.name)
-        if not ok or not new_name.strip():
-            return
-        new_qty, ok = QInputDialog.getInt(
-            self, "编辑奖项", f"总数量（原 {prize.total_quantity}）：",
-            min=1, value=prize.total_quantity,
+        dlg = dialogs.FormDialog(self, "编辑奖项", f"当前已抽出 {prize.total_quantity - prize.remaining_quantity} 份")
+        name = dlg.add_field("奖项名称", QLineEdit())
+        name.setText(prize.name)
+        qty = QSpinBox()
+        qty.setRange(1, 99999)
+        qty.setValue(prize.total_quantity)
+        cat = QComboBox()
+        for item in PrizeCategory:
+            cat.addItem(CATEGORY_LABELS[item], item.value)
+        idx = cat.findData(getattr(prize.category, "value", prize.category))
+        if idx >= 0:
+            cat.setCurrentIndex(idx)
+        # 改数量不会把已经抽出去的份退回池子，剩余按差额重算
+        dlg.add_row(
+            ("总数量", qty, "改小到低于已抽数量时，剩余按 0 处理"),
+            ("类别", cat, ""),
         )
-        if not ok:
+        if not dlg.run():
+            return
+        text = name.text().strip()
+        if not text:
+            dialogs.warn(self, "没填名称", "奖项名称不能为空。")
             return
         consumed = prize.total_quantity - prize.remaining_quantity
-        prize.name = new_name.strip()
-        prize.total_quantity = new_qty
-        prize.remaining_quantity = max(0, new_qty - consumed)
+        prize.name = text
+        prize.total_quantity = qty.value()
+        prize.remaining_quantity = max(0, qty.value() - consumed)
+        prize.category = PrizeCategory(cat.currentData())
         AppContext.save_session()
         self._refresh()
 
@@ -257,40 +282,22 @@ class PrizesPage(QWidget):
         现场的三句话对应三个框：一等奖只给正式工（部门）、资深奖只给老工号
         （前缀）、福利轮不算之前中过的（只抽未中奖者）。
         """
-        dlg = QDialog(self)
-        dlg.setWindowTitle(f"参与范围 · {prize.name}")
-        dlg.setMinimumWidth(480)
-        form = QFormLayout(dlg)
-        form.setContentsMargins(20, 18, 20, 14)
-        form.setSpacing(10)
-
-        depts = QLineEdit("，".join(prize.eligibility.departments))
-        depts.setPlaceholderText("留空＝全部。多个用逗号隔开，如：技术部，市场部")
-        prefix = QLineEdit(prize.eligibility.employee_id_prefix)
-        prefix.setPlaceholderText("留空＝不限。如：A 表示只抽工号 A 开头的人")
+        dlg = dialogs.FormDialog(self, f"参与范围 · {prize.name}", "只缩小可抽范围")
+        depts = dlg.add_field(
+            "限定部门 / 组别", QLineEdit(),
+            "留空＝全部。多个用逗号隔开，如：技术部，市场部",
+        )
+        depts.setText("，".join(prize.eligibility.departments))
+        prefix = dlg.add_field(
+            "工号前缀", QLineEdit(),
+            "留空＝不限。如填 A，则只抽工号 A 开头的人",
+        )
+        prefix.setText(prize.eligibility.employee_id_prefix)
         unwon = QCheckBox("只抽本次还没中过任何奖的人")
         unwon.setChecked(prize.eligibility.only_unwon)
-
-        form.addRow("限定部门/组别", depts)
-        form.addRow("工号前缀", prefix)
-        form.addRow("", unwon)
-
-        note = QLabel(
-            "只缩小可抽范围，不能指定某个人必中。"
-            "后者在有奖销售场景里属于明令禁止的内定中奖。"
-        )
-        note.setObjectName("settingsHint")
-        note.setWordWrap(True)
-        form.addRow(note)
-
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(dlg.accept)
-        buttons.rejected.connect(dlg.reject)
-        form.addRow(buttons)
-
-        if dlg.exec() != QDialog.DialogCode.Accepted:
+        dlg.add_field("候选条件", unwon, "")
+        dlg.add_note("只缩小可抽范围，不能指定某个人必中。后者在有奖销售场景里属于明令禁止的内定中奖。")
+        if not dlg.run():
             return
         raw = (depts.text() or "").replace("，", ",")
         prize.eligibility.departments = [d.strip() for d in raw.split(",") if d.strip()]
@@ -300,22 +307,22 @@ class PrizesPage(QWidget):
         self._refresh()
 
     def _on_delete(self, prize: Prize) -> None:
-        ans = QMessageBox.question(
+        if dialogs.confirm(
             self, "删除奖项",
-            f"确认删除奖项「{prize.name}」？",
-        )
-        if ans == QMessageBox.StandardButton.Yes:
+            f"确认删除奖项「{prize.name}」？删除后该奖项的抽奖记录也会一并失效。",
+            ok="删除",
+        ):
             session = AppContext.session
             session.prizes = [p for p in session.prizes if p.id != prize.id]
             AppContext.save_session()
             self._refresh()
 
     def _on_reset(self) -> None:
-        ans = QMessageBox.question(
+        if not dialogs.confirm(
             self, "重置库存",
-            "确认重置所有奖品的库存到初始状态？",
-        )
-        if ans != QMessageBox.StandardButton.Yes:
+            "所有奖品数量回到初始值，本场抽奖记录清空，中奖者重新回到可抽名单。确定吗？",
+            ok="重置",
+        ):
             return
         session = AppContext.session
         for p in session.prizes:
@@ -352,14 +359,14 @@ class PrizesPage(QWidget):
                 added += 1
             AppContext.save_session()
             self._refresh()
-            QMessageBox.information(self, "导入", f"新增 {added} 个奖项（每人 1 份）")
+            dialogs.info(self, "导入", f"新增 {added} 个奖项（每人 1 份）")
         except Exception as e:
-            QMessageBox.critical(self, "导入失败", str(e))
+            dialogs.error(self, "导入失败", str(e))
 
     def _on_export(self) -> None:
         session = AppContext.session
         if not session.prizes:
-            QMessageBox.information(self, "提示", "无奖项可导出")
+            dialogs.info(self, "提示", "无奖项可导出")
             return
         path, _ = QFileDialog.getSaveFileName(
             self, "导出奖品",
@@ -376,6 +383,6 @@ class PrizesPage(QWidget):
                 for p in session.prizes:
                     w.writerow([p.name, category_label(p.category), p.total_quantity,
                                 p.remaining_quantity, p.value or ""])
-            QMessageBox.information(self, "导出", f"已保存到 {path}")
+            dialogs.info(self, "导出", f"已保存到 {path}")
         except Exception as e:
-            QMessageBox.critical(self, "导出失败", str(e))
+            dialogs.error(self, "导出失败", str(e))

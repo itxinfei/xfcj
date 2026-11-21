@@ -29,7 +29,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -38,6 +37,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.ui import dialogs
 from app.core.settings import OrgType, Settings
 
 # ============================================================
@@ -662,7 +662,7 @@ class SettingsDialog(QDialog):
         )
         ok = audio.preview(name)
         if not ok:
-            QMessageBox.information(
+            dialogs.info(
                 self, "试听",
                 "这一声没能播放：文件不存在、格式不支持，或者这台机器没有音频输出。",
             )
@@ -689,8 +689,11 @@ class SettingsDialog(QDialog):
         self.changed.emit()
 
     def _reset(self) -> None:
-        if QMessageBox.question(self, "恢复默认", "所有设置回到出厂值，确定吗？") \
-                != QMessageBox.StandardButton.Yes:
+        if not dialogs.confirm(
+            self, "恢复默认",
+            "所有设置回到出厂值，确定吗？已经保存的配置会被覆盖。",
+            ok="恢复默认",
+        ):
             return
         fresh = Settings()
         self._settings.__dict__.update(fresh.__dict__)
@@ -726,7 +729,7 @@ class SettingsDialog(QDialog):
             try:
                 self._settings.save(self._repo)
             except Exception as e:
-                QMessageBox.warning(self, "保存失败", f"设置没写进去：\n{e}")
+                dialogs.warn(self, "保存失败", f"设置没写进去：\n{e}")
                 return
         self.saved.emit()
         self.accept()

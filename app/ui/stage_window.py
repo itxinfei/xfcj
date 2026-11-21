@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
     QGraphicsDropShadowEffect,
 )
 
+from app.ui import dialogs
 from app.core import LotteryEngine, LotterySession, Prize, Participant
 from app.context import AppContext
 from app.core.engine import EngineError

@@ -48,13 +48,31 @@ s0.results.clear()
 
 from app.ui.main_window import MainWindow  # noqa: E402
 import app.ui.pages.participants_page as pp  # noqa: E402
+from app.ui import dialogs as dlg_mod  # noqa: E402
 
-pp._input_dialog = lambda *a, **k: ("张三\n李四", True)
 QInputDialog.getText = staticmethod(lambda *a, **k: ("三等奖", True))
 QInputDialog.getInt = staticmethod(lambda *a, **k: (5, True))
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
 QMessageBox.information = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Ok)
 QMessageBox.warning = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Ok)
+
+
+def _fake_form_run(self):
+    """表单弹窗没有鼠标可点：按字段类型填值，然后直接当作点了保存。"""
+    from PySide6.QtWidgets import QComboBox, QLineEdit, QPlainTextEdit, QSpinBox
+    for label, w in self._fields:
+        if isinstance(w, QPlainTextEdit):
+            w.setPlainText("张三\n李四")
+        elif isinstance(w, QLineEdit) and not w.text():
+            w.setText("三等奖" if label == "奖项名称" else "张三")
+        elif isinstance(w, QSpinBox):
+            w.setValue(5)
+        elif isinstance(w, QComboBox):
+            w.setCurrentIndex(0)
+    return True
+
+
+dlg_mod.FormDialog.run = _fake_form_run
 
 CSV_PATH = os.path.join(TMP, "名单.csv")
 with open(CSV_PATH, "w", encoding="utf-8-sig", newline="") as f:

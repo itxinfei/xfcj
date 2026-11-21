@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -21,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.ui import dialogs
 from app.context import AppContext
 from app.core import LotteryEngine
 from app.core.engine import EngineError
@@ -91,12 +91,12 @@ class VoidRedrawPage(QWidget):
         self._table.horizontalHeader().setSectionResizeMode(
             4, QHeaderView.ResizeMode.ResizeToContents
         )
-        # 两列按钮固定宽度：跟着内容自动算，按钮会被挤到放不下「作废」两个字。
+        # 两列按钮宽度跟按钮走：写死 88 时表格右端会剩一条空档，
+        # 让最后一列去吸收余量，按钮又被拉成一条。按内容定宽两头都对上。
         for col in (5, 6):
             self._table.horizontalHeader().setSectionResizeMode(
-                col, QHeaderView.ResizeMode.Fixed
+                col, QHeaderView.ResizeMode.ResizeToContents
             )
-            self._table.setColumnWidth(col, 88)
         self._table.verticalHeader().setVisible(False)
 
         self._table.horizontalHeader().setDefaultAlignment(
@@ -125,6 +125,15 @@ class VoidRedrawPage(QWidget):
         outer.addWidget(self._foot)
 
     # ---------------- Logic ----------------
+
+    @staticmethod
+    def _cell_holder(btn: QPushButton) -> QWidget:
+        """表格格子里的按钮：宽度写死，自己在格子里居中。"""
+        box = QWidget()
+        h = QHBoxLayout(box)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.addWidget(btn, 0, Qt.AlignmentFlag.AlignCenter)
+        return box
 
     @staticmethod
     def _void_note() -> str:
@@ -173,15 +182,17 @@ class VoidRedrawPage(QWidget):
             # 作废按钮：这一行的红色只给它，补抽是补救不是销毁，别抢走注意力。
             btn_void = QPushButton("作废")
             btn_void.setObjectName("btnDangerGhost")
+            btn_void.setFixedWidth(72)
             btn_void.setEnabled(not r.is_voided)
             btn_void.clicked.connect(lambda _c=False, rid=r.id: self._on_void(rid))
-            table.setCellWidget(i, 5, btn_void)
+            table.setCellWidget(i, 5, self._cell_holder(btn_void))
 
             # 补抽按钮
             btn_redraw = QPushButton("补抽")
+            btn_redraw.setFixedWidth(72)
             btn_redraw.setEnabled(not r.is_voided)
             btn_redraw.clicked.connect(lambda _c=False, rid=r.id: self._on_redraw(rid))
-            table.setCellWidget(i, 6, btn_redraw)
+            table.setCellWidget(i, 6, self._cell_holder(btn_redraw))
 
         valid = sum(1 for r in results if not r.is_voided)
         voided = sum(1 for r in results if r.is_voided)
@@ -196,9 +207,9 @@ class VoidRedrawPage(QWidget):
             engine.void_result(result_id, reason)
             AppContext.save_session()
             self._refresh()
-            QMessageBox.information(self, "作废完成", "已作废该记录，库存和参与者状态已恢复")
+            dialogs.info(self, "作废完成", "已作废该记录，库存和参与者状态已恢复")
         except EngineError as e:
-            QMessageBox.critical(self, "作废失败", str(e))
+            dialogs.error(self, "作废失败", str(e))
 
     def _on_redraw(self, result_id: str) -> None:
         reason = self._reason_edit.text().strip()
@@ -211,12 +222,12 @@ class VoidRedrawPage(QWidget):
 
         prize_name = original.prize.name
 
-        ans = QMessageBox.question(
+        if not dialogs.confirm(
             self, "确认补抽",
             f"将作废「{original.participant.name} 获得 {prize_name}」的记录，"
-            f"然后用「{prize_name}」再抽一名。\n确认继续？"
-        )
-        if ans != QMessageBox.StandardButton.Yes:
+            f"然后用「{prize_name}」再抽一名。\n确认继续？",
+            ok="补抽",
+        ):
             return
 
         try:
@@ -224,9 +235,9 @@ class VoidRedrawPage(QWidget):
             new_result = engine.redraw(result_id, reason)
             AppContext.save_session()
             self._refresh()
-            QMessageBox.information(
+            dialogs.info(
                 self, "补抽完成",
                 f"作废原记录，新中奖者：{new_result.participant.name}"
             )
         except EngineError as e:
-            QMessageBox.critical(self, "补抽失败", str(e))
+            dialogs.error(self, "补抽失败", str(e))

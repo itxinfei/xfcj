@@ -85,11 +85,22 @@ def find_btn(root, text):
 
 
 def grab_msgbox(buf: list, timeout_ms: int = 400) -> None:
-    """延时抓走弹出的 QMessageBox，记录标题与正文后关掉。"""
+    """延时抓走弹出的提示框，记录标题与正文后关掉。
+
+    程序里的提示框已经换成自绘的 MessageDialog，这里两种都认。
+    """
+    from app.ui.dialogs import MessageDialog
+    from PySide6.QtWidgets import QLabel
+
     def _grab():
         for w in app.topLevelWidgets():
             if isinstance(w, QMessageBox) and w.isVisible():
                 buf.append((w.windowTitle(), w.text()))
+                w.accept()
+                return
+            if isinstance(w, MessageDialog) and w.isVisible():
+                body = w.findChild(QLabel, "dialogBody")
+                buf.append((w.windowTitle(), body.text() if body else ""))
                 w.accept()
                 return
         QTimer.singleShot(120, _grab)
