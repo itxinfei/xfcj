@@ -751,7 +751,7 @@ class SettingsDialog(QDialog):
         }}
         QListWidget#settingsNav::item:hover {{ color: {t['text_strong']}; }}
         QListWidget#settingsNav::item:selected {{
-            background: transparent; color: {t['accent_text']}; font-weight: 600;
+            background: transparent; color: {t['accent_text']};
             border: 1px solid {t['accent']};
         }}
         QLabel#settingsSectionTitle {{

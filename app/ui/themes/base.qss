@@ -148,11 +148,11 @@ QPushButton#menuItem:hover {
 
 /* 选中只用一种颜色：一圈 1px 品牌色细框，文字同色。
    不要左粗条、不要底色、不要第二种描边 —— 都只是"选中了"这一件事，
-   用一种表达就够了，多一种就多一层噪音。 */
+   用一种表达就够了，多一种就多一层噪音。
+   字重也不动：加粗会让字宽变、居中的文字左右跳一下。 */
 QPushButton#menuItem:checked {
     color: {{accent_text}};
     border: 1px solid {{accent}};
-    font-weight: 600;
 }
 
 QPushButton#menuItem:checked:hover {
@@ -612,25 +612,34 @@ QMenu {
     background: {{menu_bg}};
     border: 1px solid {{line_strong}};
     border-radius: 8px;
-    padding: 4px;
+    /* 4px 时选中那圈框几乎贴着菜单边，两圈圆角套在一起太挤 */
+    padding: 6px;
 }
 
 QMenu::item {
     padding: 7px 20px 7px 16px;
-    border-left: 2px solid transparent;
-    border-top-right-radius: 6px;
-    border-bottom-right-radius: 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
     color: {{text}};
 }
 
+/* 选中同样只留一圈框：左边那条 2px 竖色条是另一套语言，
+   跟侧栏菜单的细框放在一起就是两种选中样式。 */
 QMenu::item:selected {
-    background: {{nav_sel_a}};
-    color: {{nav_sel_text}};
-    border-left: 2px solid {{accent}};
+    background: {{menu_bg}};
+    color: {{accent_text}};
+    border: 1px solid {{accent}};
 }
 
 QMenu::item:disabled {
     color: {{text_mute}};
+}
+
+/* 分隔线：QSS 接管 QMenu 之后默认那条线不会再画，不补就是一段空白 */
+QMenu::separator {
+    height: 1px;
+    background: {{line_hair}};
+    margin: 4px 8px;
 }
 
 QToolTip {
