@@ -55,3 +55,8 @@ _perf.py
 _prof.py
 _smoke_test.py
 _grab*.ps1
+### 依赖与构建产物 ###
+node_modules/
+target/
+dist/
+.env
