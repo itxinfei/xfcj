@@ -1,8 +1,8 @@
-<h1 align="center">心飞抽奖 · Xinfei Lottery</h1>
-
 <p align="center">
-  <img src="docs/assets/logo.png" width="88" alt="心飞抽奖">
+  <img src="docs/brand/banner.png" alt="心飞抽奖 · XINFEI LOTTERY" width="100%">
 </p>
+
+<h1 align="center">心飞抽奖 · Xinfei Lottery</h1>
 
 <h4 align="center">跑在会议室投影上的现场抽奖程序。双窗口、断网可用、结果可复现</h4>
 
