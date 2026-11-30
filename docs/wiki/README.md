@@ -12,6 +12,7 @@
 | 场景配置方案 | [../SCENARIOS.md](../SCENARIOS.md) |
 | 源码 | <https://gitee.com/itxinfei/choujiang> |
 | 发行版 | <https://gitee.com/itxinfei/choujiang/releases> |
+| 项目官网 | <https://itxinfei.github.io/prize/>（GitHub Pages） |
 
 ## 适用读者
 

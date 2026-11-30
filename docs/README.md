@@ -32,4 +32,5 @@
 |---|---|
 | 源码（Gitee） | <https://gitee.com/itxinfei/choujiang> |
 | 发行版 | <https://gitee.com/itxinfei/choujiang/releases> |
+| 项目官网 | <https://itxinfei.github.io/prize/>（GitHub Pages） |
 | 贡献指南 | [../CONTRIBUTING.md](../CONTRIBUTING.md) |
