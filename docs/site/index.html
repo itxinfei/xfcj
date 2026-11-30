@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>心飞抽奖 · XINFEI LOTTERY — 跑在会议室投影上的现场抽奖程序</title>
+  <meta name="description" content="心飞抽奖（choujiang）：主控与大屏双窗口的现场抽奖程序，完全离线、随机种子可复现、名单结果可导出。PySide6 6.11 + SQLite，五套界面主题、四套大屏皮肤。开源可商用（Apache-2.0）。">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="nav-logo" href="#top">心飞抽奖<span class="nav-logo-sub">choujiang</span></a>
+    <nav class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#themes">主题与截图</a>
+      <a href="#scene">现场</a>
+      <a href="#start">快速开始</a>
+      <a href="#docs">文档</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-outline" href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener">Gitee</a>
+      <a class="btn btn-primary" href="https://github.com/itxinfei/prize" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="container hero-grid">
+    <div>
+      <h1>把一场现场抽奖<br>从头推到尾</h1>
+      <p class="lead">导入名单、配好奖项、投出大屏、当场揭晓，散场给出一张能公示的结果表。主控与大屏两个独立窗口，完全离线，随机种子可外部指定、同一种子完整复现抽样。</p>
+      <div class="badges">
+        <span class="tag">PySide6 6.11</span>
+        <span class="tag">双窗口 · 主控 + 大屏</span>
+        <span class="tag">完全离线</span>
+        <span class="tag">结果可复现</span>
+        <span class="tag">JSON + SQLite</span>
+        <span class="tag">Windows / macOS / Linux</span>
+        <span class="tag">Apache-2.0</span>
+      </div>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#start">快速开始</a>
+        <a class="btn btn-outline" href="https://gitee.com/itxinfei/choujiang/releases" target="_blank" rel="noopener">发行版 v3.0.2</a>
+        <a class="btn btn-outline" href="#docs">使用文档</a>
+      </div>
+      <div class="stats">
+        <div><div class="num">10</div><div class="lab">功能页</div></div>
+        <div><div class="num">5</div><div class="lab">界面主题</div></div>
+        <div><div class="num">4</div><div class="lab">大屏皮肤</div></div>
+        <div><div class="num">481</div><div class="lab">单测 + 界面巡检</div></div>
+      </div>
+    </div>
+    <figure class="hero-shot">
+      <img src="banner.png" alt="心飞抽奖品牌视觉">
+      <figcaption>一套模板加五组配色：字号阶梯、间距节奏、圆角描边收在 base.qss，可搬到心飞系列其它项目</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">FEATURES</span>
+      <h2>十个功能页，覆盖整场活动</h2>
+      <p>从名单进来到结果公示，每个环节都有对应页面，不靠对话框拼。</p>
+    </div>
+    <div class="card-grid">
+      <div class="card"><h3>双窗口，互不干扰</h3><p>主控开在笔记本上操作，大屏只负责呈现、没有任何要鼠标点的东西。主持人在自己屏上切名单换奖项，观众画面不跟着鼠标跑。</p></div>
+      <div class="card"><h3>可复现的抽样</h3><p>随机种子默认取 secrets.randbits(32)，也支持从外部传入；同一套名单配同一个种子，抽出的顺序完全一致，事后谁都能独立验证。</p></div>
+      <div class="card"><h3>名单与奖项</h3><p>Excel / CSV / TXT 导入，可指定姓名列、工号列、小组列；五档奖项加自定义档，支持权重、不重复中奖、最多中几次、分组限流。</p></div>
+      <div class="card"><h3>作废与补抽</h3><p>抽错按条作废，库存与资格一起还回去；补抽用同一奖项再抽一名，前面已定结果不动。</p></div>
+      <div class="card"><h3>结果导出留档</h3><p>TXT / CSV / Excel 三种导出，可选是否含作废记录、是否含手机号原文；散场直接给出能公示的结果表。</p></div>
+      <div class="card"><h3>设置项真接线</h3><p>品牌、动画、舞台、规则、导入导出、音效、窗口共八组设置；配 tools/audit_settings_wiring.py 静态盘点，杜绝「有字段但没人读」的死设置。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="themes">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">THEMES &amp; SHOTS</span>
+      <h2>五套界面主题，四套大屏皮肤</h2>
+      <p>界面默认「明亮」亮场更省眼；大屏按场地色温选深红 / 墨黑 / 纸白 / 纯白。以下截图全部由 tools/capture_readme_shots.py 真实跑出。</p>
+    </div>
+    <div class="shot-grid">
+      <figure class="shot"><img src="shots/01_lottery.png" alt="抽奖中心页"><figcaption>抽奖中心</figcaption></figure>
+      <figure class="shot"><img src="shots/02_participants.png" alt="参与者名单页"><figcaption>参与者名单</figcaption></figure>
+      <figure class="shot"><img src="shots/03_prizes.png" alt="奖品管理页"><figcaption>奖品管理</figcaption></figure>
+      <figure class="shot"><img src="shots/04_theme_xinfei.png" alt="暗黑主题"><figcaption>主题 · 暗黑（xinfei）</figcaption></figure>
+      <figure class="shot"><img src="shots/05_theme_cinnabar.png" alt="朱砂主题"><figcaption>主题 · 朱砂（cinnabar）</figcaption></figure>
+      <figure class="shot"><img src="shots/06_theme_celadon.png" alt="青瓷主题"><figcaption>主题 · 青瓷（celadon）</figcaption></figure>
+      <figure class="shot"><img src="shots/07_theme_ink.png" alt="徽墨主题"><figcaption>主题 · 徽墨（ink）</figcaption></figure>
+      <figure class="shot"><img src="shots/08_stage_idle.png" alt="大屏待机"><figcaption>大屏 · 待机</figcaption></figure>
+      <figure class="shot"><img src="shots/09_stage_rolling.png" alt="大屏滚动中"><figcaption>大屏 · 滚动揭晓</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="scene">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">ON SITE</span>
+      <h2>为投影现场做的细节</h2>
+      <p>场子是会议室、宴会厅、展会摊位：投影仪分辨率常常低于电脑屏幕，环境光不可控，现场没有网络。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>现场问题</th><th>程序给出的答法</th></tr></thead>
+        <tbody>
+          <tr><td>临开场还在加人</td><td>参与者页敲回车即入列，导入导出都不用重启程序</td></tr>
+          <tr><td>台上每轮只有几秒空隙</td><td>空格开抽、左右方向键切奖项、Esc 退出；三键可在设置里关或改组合</td></tr>
+          <tr><td>主持人要念名字、等人上台</td><td>揭晓后的牌子不自动消失，人工按空格才走下一步</td></tr>
+          <tr><td>投影字小、边缘发虚</td><td>字号按屏幕物理高度算，F11 全屏重算；支持 SVG 背景，4K 屏不糊</td></tr>
+          <tr><td>宴会厅灯光偏暖</td><td>大屏四套皮肤按色温切换，深红最稳，浅底两套装亮房间</td></tr>
+          <tr><td>现场没有网络</td><td>完全离线：数据落本地 JSON + SQLite，拷整个文件夹即可带走全部数据</td></tr>
+          <tr><td>被问「名单公平吗」</td><td>公开种子 + 现场监督；种子、名单、结果三样事后可被独立验证</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="notice">边界说清楚：本工具<strong>不承担正式摇号的公信力</strong>（车牌、学位、保障房分配这类），只保证可复现、不保证可审计；也不提供「指定某人必中」的开关，要做定向是限定范围（某部门 / 客户组 / 年资）。</p>
+  </div>
+</section>
+
+<section class="section" id="start">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">GET STARTED</span>
+      <h2>快速开始</h2>
+      <p>Python 3.10 以上，依赖装进虚拟环境，三个入口打开的是同一个桌面版。</p>
+    </div>
+<pre>git clone https://gitee.com/itxinfei/choujiang.git
+cd choujiang
+
+python -m venv .venv
+# Windows:  .venv\Scripts\activate
+# macOS/Linux:  source .venv/bin/activate
+
+pip install -r requirements.txt
+
+python main.py          # 另有 python -m app / python -m app.main，等价
+                        # Windows 也可双击 run.cmd</pre>
+    <p class="notice">要带到现场机器：<code>pyinstaller --noconfirm XinfeiLottery.spec</code>，产物 <code>dist/XinfeiLottery/</code> 整个目录拷走，目标机免 Python、免联网。详见 <a href="#docs">部署与运维</a>。</p>
+  </div>
+</section>
+
+<section class="section" id="docs">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">DOCS</span>
+      <h2>文档与入口</h2>
+      <p>要动手改之前，先看对应的 Wiki。</p>
+    </div>
+    <ul class="entry-list">
+      <li><a href="https://gitee.com/itxinfei/choujiang/tree/master/docs/wiki" target="_blank" rel="noopener"><span class="t">快速开始 Wiki</span><span class="d">安装、启动、自检与起步失败排查</span></a></li>
+      <li><a href="https://gitee.com/itxinfei/choujiang/tree/master/docs/wiki" target="_blank" rel="noopener"><span class="t">部署与运维 Wiki</span><span class="d">打包分发、升级备份、现场排障</span></a></li>
+      <li><a href="https://gitee.com/itxinfei/choujiang/tree/master/docs/wiki" target="_blank" rel="noopener"><span class="t">二次开发 Wiki</span><span class="d">分层结构、加主题、加页面、测试验收</span></a></li>
+      <li><a href="https://gitee.com/itxinfei/choujiang/blob/master/docs/SCENARIOS.md" target="_blank" rel="noopener"><span class="t">场景配置方案</span><span class="d">年会、答谢宴、商场促销、学校班会、社区活动各一套</span></a></li>
+      <li><a href="https://gitee.com/itxinfei/choujiang/releases" target="_blank" rel="noopener"><span class="t">发行版 v3.0.2</span><span class="d">发布说明与打包产物下载</span></a></li>
+      <li><a href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener"><span class="t">Gitee 源码</span><span class="d">主仓库，Star / Fork 在这里</span></a></li>
+      <li><a href="https://github.com/itxinfei/prize" target="_blank" rel="noopener"><span class="t">GitHub 镜像</span><span class="d">海外访问入口，同步更新</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <span>© 2025 心飞抽奖 choujiang · Apache-2.0 · 单机单进程，不承担正式摇号公信力</span>
+    <span>Powered by PySide6 6.11 / Python 3.10+ · Built with 心飞为你飞</span>
+  </div>
+</footer>
+
+</body>
+</html>
