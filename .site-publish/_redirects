@@ -1,0 +1,20 @@
+# 心飞抽奖 · 站点重定向表（Cloudflare Pages / GitHub Pages 共用一份产物）
+#
+# 白名单外的设计稿、旧版本说明与运行期数据一律 302 回官网首页：链接失效，正文取不到。
+# 发布脚本只把白名单内容打进产物，正常路径下这些文件根本不会上线；
+# 本表用于兜住误改白名单、旧缓存等异常情况。
+
+# ---- 历史资料（不对外发布）----
+/RELEASE_NOTES_3.0.0.md        /index.html   302
+/RELEASE_NOTES_3.0.1.md        /index.html   302
+/CHANGELOG.md                  /index.html   302
+
+# ---- 内部目录 ----
+/design/*                      /index.html   302
+/legacy/*                      /index.html   302
+/prototypes/*                  /index.html   302
+/data/*                        /index.html   302
+
+# ---- 旧站点路径（原整站部署在 site/ 下）----
+/site                          /index.html   302
+/doc                           /doc.html     302

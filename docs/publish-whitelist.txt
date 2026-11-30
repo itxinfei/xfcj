@@ -1,0 +1,15 @@
+# 心飞抽奖 · 站点发布白名单（publish-site.ps1 -WhitelistFile）
+# f: 文件；d: 目录；# 开头为注释。_redirects 与 .nojekyll 由脚本强制带上，不用写。
+
+f:index.html
+f:api.html
+f:doc.html
+f:README.md
+f:SCENARIOS.md
+f:RELEASE_NOTES_3.0.2.md
+f:模块与接口.md
+
+d:site
+d:screenshots
+d:brand
+d:wiki

@@ -1,4 +1,4 @@
-# choujiang 设计规范（DESIGN.md）
+# xfcj 设计规范（DESIGN.md）
 
 适用范围：本仓库的静态官网（`docs/site/`）。软件本体是 PySide6 桌面程序，配色走 `app/ui/themes/base.qss` 模板加 token 注入；本文件是对外站点与源码视觉口径的单一真源，任何位置不出现裸色值、裸尺寸。
 

@@ -9,8 +9,8 @@
 <p align="center">
   <a href="https://gitee.com/itxinfei/choujiang/stargazers"><img src="https://gitee.com/itxinfei/choujiang/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/choujiang/members"><img src="https://gitee.com/itxinfei/choujiang/badge/fork.svg?theme=gvp" alt="fork"></a>
-  <a href="https://github.com/itxinfei/prize"><img src="https://img.shields.io/badge/GitHub-itxinfei%2Fprize-181717.svg?logo=github&logoColor=white" alt="github"></a>
-  <a href="https://itxinfei.github.io/prize/"><img src="https://img.shields.io/badge/项目官网-itxinfei.github.io%2Fprize-C0272D.svg" alt="site"></a>
+  <a href="https://github.com/itxinfei/xfcj"><img src="https://img.shields.io/badge/GitHub-itxinfei%2Fxfcj-181717.svg?logo=github&logoColor=white" alt="github"></a>
+  <a href="https://itxinfei.github.io/xfcj/"><img src="https://img.shields.io/badge/项目官网-itxinfei.github.io%2Fxfcj-C0272D.svg" alt="site"></a>
   <a href="https://gitee.com/itxinfei/choujiang/releases"><img src="https://img.shields.io/badge/发行版-v3.0.2-2BA471.svg" alt="release"></a>
   <img src="https://img.shields.io/badge/version-v3.0.2-brightgreen.svg" alt="version">
   <img src="https://img.shields.io/badge/release-2026.11-blue.svg" alt="release">
@@ -30,7 +30,14 @@
   <a href="#五快速开始">快速开始</a> ·
   <a href="#九常见问题">常见问题</a> ·
   <a href="https://gitee.com/itxinfei/choujiang/releases">版本发布</a> ·
-  <a href="https://itxinfei.github.io/prize/">项目官网</a>
+  <a href="https://itxinfei.github.io/xfcj/">项目官网</a>
+</p>
+
+<p align="center">
+项目官网（两个站内容一致，按自己的网络选一个打得开的）<br>
+<a href="https://itxinfei.github.io/xfcj/"><b>itxinfei.github.io/xfcj</b></a>（GitHub Pages · 海外更稳）　·　Cloudflare Pages · 项目名 <code>xfcj</code>（域名部署后回填）
+<br>
+<sub>模块与接口 <a href="https://itxinfei.github.io/xfcj/api.html">api.html</a>、文档站 <a href="https://itxinfei.github.io/xfcj/doc.html">doc.html</a> 两个站同路径都有</sub>
 </p>
 
 ---
@@ -59,7 +66,7 @@
 
 图标和名字都不是写死在代码里的：设置页的「品牌」组里能改软件名、英文名、出品方、图标缺省字，还能直接换一张自己的图片。改完之后顶栏、大屏、封面预览、任务栏一起换，不用重启。
 
-代码仓库仍然叫 `choujiang`，没改名。你手上已有的 clone、链接、脚本都不受影响。
+Gitee 主仓仍叫 `choujiang`，已有 clone、链接、脚本都不受影响；GitHub 镜像与双站命名统一用缩写 `xfcj`（itxinfei.github.io/xfcj · xfcj.pages.dev）。
 
 ## 二、功能
 
@@ -273,7 +280,7 @@ pyinstaller --noconfirm XinfeiLottery.spec
 ## 八、项目结构
 
 ```
-choujiang/
+xfcj/
 ├── app/
 │   ├── main.py             # 入口：QApplication + 主窗口
 │   ├── context.py          # 应用上下文，仓库与会话的单例入口

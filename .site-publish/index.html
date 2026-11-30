@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>心飞抽奖 · XINFEI LOTTERY — 跑在会议室投影上的现场抽奖程序</title>
-  <meta name="description" content="心飞抽奖（choujiang）：主控与大屏双窗口的现场抽奖程序，完全离线、随机种子可复现、名单结果可导出。PySide6 6.11 + SQLite，五套界面主题、四套大屏皮肤。开源可商用（Apache-2.0）。">
-  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="心飞抽奖（xfcj）：主控与大屏双窗口的现场抽奖程序，完全离线、随机种子可复现、名单结果可导出。PySide6 6.11 + SQLite，五套界面主题、四套大屏皮肤。开源可商用（Apache-2.0）。">
+  <link rel="stylesheet" href="site/style.css">
 </head>
 <body>
 
 <header class="nav">
   <div class="container nav-inner">
-    <a class="nav-logo" href="#top">心飞抽奖<span class="nav-logo-sub">choujiang</span></a>
+    <a class="nav-logo" href="#top">心飞抽奖<span class="nav-logo-sub">xfcj</span></a>
     <nav class="nav-links">
       <a href="#features">功能</a>
       <a href="#themes">主题与截图</a>
@@ -21,7 +21,7 @@
     </nav>
     <div class="nav-actions">
       <a class="btn btn-outline" href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener">Gitee</a>
-      <a class="btn btn-primary" href="https://github.com/itxinfei/prize" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-primary" href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
 </header>
@@ -53,7 +53,7 @@
       </div>
     </div>
     <figure class="hero-shot">
-      <img src="banner.png" alt="心飞抽奖品牌视觉">
+      <img src="site/banner.png" alt="心飞抽奖品牌视觉">
       <figcaption>一套模板加五组配色：字号阶梯、间距节奏、圆角描边收在 base.qss，可搬到心飞系列其它项目</figcaption>
     </figure>
   </div>
@@ -85,15 +85,15 @@
       <p>界面默认「明亮」亮场更省眼；大屏按场地色温选深红 / 墨黑 / 纸白 / 纯白。以下截图全部由 tools/capture_readme_shots.py 真实跑出。</p>
     </div>
     <div class="shot-grid">
-      <figure class="shot"><img src="shots/01_lottery.png" alt="抽奖中心页"><figcaption>抽奖中心</figcaption></figure>
-      <figure class="shot"><img src="shots/02_participants.png" alt="参与者名单页"><figcaption>参与者名单</figcaption></figure>
-      <figure class="shot"><img src="shots/03_prizes.png" alt="奖品管理页"><figcaption>奖品管理</figcaption></figure>
-      <figure class="shot"><img src="shots/04_theme_xinfei.png" alt="暗黑主题"><figcaption>主题 · 暗黑（xinfei）</figcaption></figure>
-      <figure class="shot"><img src="shots/05_theme_cinnabar.png" alt="朱砂主题"><figcaption>主题 · 朱砂（cinnabar）</figcaption></figure>
-      <figure class="shot"><img src="shots/06_theme_celadon.png" alt="青瓷主题"><figcaption>主题 · 青瓷（celadon）</figcaption></figure>
-      <figure class="shot"><img src="shots/07_theme_ink.png" alt="徽墨主题"><figcaption>主题 · 徽墨（ink）</figcaption></figure>
-      <figure class="shot"><img src="shots/08_stage_idle.png" alt="大屏待机"><figcaption>大屏 · 待机</figcaption></figure>
-      <figure class="shot"><img src="shots/09_stage_rolling.png" alt="大屏滚动中"><figcaption>大屏 · 滚动揭晓</figcaption></figure>
+      <figure class="shot"><img src="site/shots/01_lottery.png" alt="抽奖中心页"><figcaption>抽奖中心</figcaption></figure>
+      <figure class="shot"><img src="site/shots/02_participants.png" alt="参与者名单页"><figcaption>参与者名单</figcaption></figure>
+      <figure class="shot"><img src="site/shots/03_prizes.png" alt="奖品管理页"><figcaption>奖品管理</figcaption></figure>
+      <figure class="shot"><img src="site/shots/04_theme_xinfei.png" alt="暗黑主题"><figcaption>主题 · 暗黑（xinfei）</figcaption></figure>
+      <figure class="shot"><img src="site/shots/05_theme_cinnabar.png" alt="朱砂主题"><figcaption>主题 · 朱砂（cinnabar）</figcaption></figure>
+      <figure class="shot"><img src="site/shots/06_theme_celadon.png" alt="青瓷主题"><figcaption>主题 · 青瓷（celadon）</figcaption></figure>
+      <figure class="shot"><img src="site/shots/07_theme_ink.png" alt="徽墨主题"><figcaption>主题 · 徽墨（ink）</figcaption></figure>
+      <figure class="shot"><img src="site/shots/08_stage_idle.png" alt="大屏待机"><figcaption>大屏 · 待机</figcaption></figure>
+      <figure class="shot"><img src="site/shots/09_stage_rolling.png" alt="大屏滚动中"><figcaption>大屏 · 滚动揭晓</figcaption></figure>
     </div>
   </div>
 </section>
@@ -153,20 +153,21 @@ python main.py          # 另有 python -m app / python -m app.main，等价
       <p>要动手改之前，先看对应的 Wiki。</p>
     </div>
     <ul class="entry-list">
-      <li><a href="https://gitee.com/itxinfei/choujiang/tree/master/docs/wiki" target="_blank" rel="noopener"><span class="t">快速开始 Wiki</span><span class="d">安装、启动、自检与起步失败排查</span></a></li>
-      <li><a href="https://gitee.com/itxinfei/choujiang/tree/master/docs/wiki" target="_blank" rel="noopener"><span class="t">部署与运维 Wiki</span><span class="d">打包分发、升级备份、现场排障</span></a></li>
-      <li><a href="https://gitee.com/itxinfei/choujiang/tree/master/docs/wiki" target="_blank" rel="noopener"><span class="t">二次开发 Wiki</span><span class="d">分层结构、加主题、加页面、测试验收</span></a></li>
-      <li><a href="https://gitee.com/itxinfei/choujiang/blob/master/docs/SCENARIOS.md" target="_blank" rel="noopener"><span class="t">场景配置方案</span><span class="d">年会、答谢宴、商场促销、学校班会、社区活动各一套</span></a></li>
+      <li><a href="doc.html?p=wiki/01-快速开始.md"><span class="t">30 分钟跑起来</span><span class="d">安装、启动、自检与起步失败排查</span></a></li>
+      <li><a href="doc.html?p=wiki/02-部署与运维.md"><span class="t">打包与现场运维</span><span class="d">打包分发、升级备份、现场排障</span></a></li>
+      <li><a href="doc.html?p=wiki/03-二次开发.md"><span class="t">二次开发</span><span class="d">分层结构、加主题、加页面、测试验收</span></a></li>
+      <li><a href="doc.html?p=SCENARIOS.md"><span class="t">场景配置方案</span><span class="d">年会、答谢宴、商场促销、学校班会、社区活动各一套</span></a></li>
+      <li><a href="api.html"><span class="t">功能与模块总览</span><span class="d">十个功能页、五套主题、数据模型与设置项索引</span></a></li>
       <li><a href="https://gitee.com/itxinfei/choujiang/releases" target="_blank" rel="noopener"><span class="t">发行版 v3.0.2</span><span class="d">发布说明与打包产物下载</span></a></li>
       <li><a href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener"><span class="t">Gitee 源码</span><span class="d">主仓库，Star / Fork 在这里</span></a></li>
-      <li><a href="https://github.com/itxinfei/prize" target="_blank" rel="noopener"><span class="t">GitHub 镜像</span><span class="d">海外访问入口，同步更新</span></a></li>
+      <li><a href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener"><span class="t">GitHub 镜像</span><span class="d">海外访问入口，同步更新</span></a></li>
     </ul>
   </div>
 </section>
 
 <footer>
   <div class="container">
-    <span>© 2025 心飞抽奖 choujiang · Apache-2.0 · 单机单进程，不承担正式摇号公信力</span>
+    <span>© 2025 心飞抽奖 xfcj · Apache-2.0 · 单机单进程，不承担正式摇号公信力</span>
     <span>Powered by PySide6 6.11 / Python 3.10+ · Built with 心飞为你飞</span>
   </div>
 </footer>
