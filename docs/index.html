@@ -1,60 +1,270 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>心飞抽奖 · XINFEI LOTTERY — 跑在会议室投影上的现场抽奖程序</title>
-  <meta name="description" content="心飞抽奖（xfcj）：主控与大屏双窗口的现场抽奖程序，完全离线、随机种子可复现、名单结果可导出。PySide6 6.11 + SQLite，五套界面主题、四套大屏皮肤。开源可商用（Apache-2.0）。">
-  <link rel="stylesheet" href="site/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>心飞抽奖 · XINFEI LOTTERY — 跑在会议室投影上的现场抽奖程序</title>
+<meta name="description" content="心飞抽奖（xfcj）：主控与大屏双窗口的现场抽奖程序，完全离线、随机种子可复现、名单与结果可导入导出。Python 3.10+ / PySide6 / JSON + SQLite，五套界面主题、四套大屏皮肤，Apache-2.0。">
+<style>
+:root{
+  --bg:#160A0C;
+  --surface:#221014;
+  --surface-2:#2C151A;
+  --line:#3E1E24;
+  --brand:#C8102E;
+  --brand-2:#E8354D;
+  --brand-dark:#8E0B20;
+  --gold:#D4A54A;
+  --gold-soft:#E7C98C;
+  --text:#F7EFEA;
+  --muted:#C9A9A4;
+  --invert:#FFFFFF;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--space-8:64px;--space-9:96px;
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --font-sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:ui-monospace,"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:var(--font-sans);font-size:16px;line-height:1.7;
+  max-width:100%;overflow-x:clip;
+}
+h1,h2,h3,h4{margin:0;line-height:1.25;font-weight:700}
+p{margin:0}
+a{color:inherit}
+code,pre{font-family:var(--font-mono)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:var(--radius-sm)}
+.skip{position:absolute;left:-9999px;top:0;background:var(--gold);color:#2A1503;padding:var(--space-3) var(--space-4);z-index:20}
+.skip:focus{left:var(--space-4);top:var(--space-4)}
+
+.container{width:100%;max-width:1120px;margin-inline:auto;padding-inline:var(--space-5)}
+
+/* ---------- 顶栏 ---------- */
+.topbar{position:sticky;top:0;z-index:10;background:rgba(22,10,12,.94);border-bottom:1px solid var(--line)}
+.topbar-inner{display:flex;align-items:center;gap:var(--space-5);padding-block:var(--space-3);flex-wrap:wrap}
+.brandmark{display:flex;align-items:center;gap:var(--space-3);text-decoration:none;min-width:0}
+.brandmark .glyph{width:32px;height:32px;flex:0 0 auto;background:var(--brand);border-radius:var(--radius-sm);display:grid;place-items:center;color:var(--invert);font-weight:700;font-size:18px}
+.brandmark .name{font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.brandmark .name small{display:block;font-family:var(--font-mono);font-size:11px;color:var(--muted);letter-spacing:.12em;font-weight:400}
+.navlinks{display:flex;gap:var(--space-4);margin-left:auto;flex-wrap:wrap}
+.navlinks a{color:var(--muted);text-decoration:none;font-size:14px;padding-block:var(--space-1)}
+.navlinks a:hover{color:var(--gold-soft)}
+.topacts{display:flex;gap:var(--space-2);flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);
+  min-height:40px;padding:var(--space-2) var(--space-4);border-radius:var(--radius-md);
+  font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;
+  border:1px solid transparent;font-family:inherit;line-height:1.4}
+.btn-primary{background:var(--brand);color:var(--invert)}
+.btn-primary:hover{background:var(--brand-2)}
+.btn-ghost{border-color:var(--gold);color:var(--gold-soft);background:transparent}
+.btn-ghost:hover{background:var(--surface-2);color:var(--gold)}
+.btn-line{border-color:var(--line);color:var(--text);background:var(--surface)}
+.btn-line:hover{border-color:var(--gold);color:var(--gold-soft)}
+.btn-sm{min-height:32px;padding:var(--space-1) var(--space-3);font-size:13px;border-radius:var(--radius-sm)}
+
+/* ---------- Hero ---------- */
+.hero{padding-block:var(--space-8) var(--space-7);border-bottom:1px solid var(--line);
+  background:
+    radial-gradient(circle at 82% 18%, rgba(200,16,46,.28), transparent 42%),
+    radial-gradient(circle at 8% 92%, rgba(212,165,74,.10), transparent 38%);
+}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:var(--space-7);align-items:center}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}
+.hero h1{font-size:44px;letter-spacing:-.01em;margin-block:var(--space-4) var(--space-5)}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.lead{color:var(--muted);font-size:17px;max-width:56ch}
+.dual{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);margin-block:var(--space-5);
+  padding-block:var(--space-3);border-block:1px solid var(--line);
+  font-family:var(--font-mono);font-size:13px;color:var(--muted)}
+.dual a{color:var(--gold-soft);text-decoration:none;border-bottom:1px dotted var(--gold)}
+.dual a:hover{color:var(--gold)}
+.hero-cta{display:flex;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-6)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);max-width:520px}
+.stat{border-top:2px solid var(--gold);padding-top:var(--space-3)}
+.stat b{display:block;font-family:var(--font-mono);font-size:32px;font-weight:700;color:var(--gold-soft);line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+
+.stage-figure{margin:0}
+.stage-frame{border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);padding:var(--space-4)}
+.stage-frame svg{display:block;width:100%;height:auto}
+.reel{margin-top:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-md);background:#0E0608;padding:var(--space-3);overflow:hidden}
+.reel-mask{overflow:hidden;height:44px;position:relative}
+.reel-track{display:flex;justify-content:center;gap:var(--space-2);animation:reel 9s linear infinite}
+.reel:hover .reel-track{animation-play-state:paused}
+.digit{width:30px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--surface-2);color:var(--gold-soft);font-family:var(--font-mono);font-size:22px;font-weight:700}
+@keyframes reel{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.reel-track{animation:none}}
+figcaption{margin-top:var(--space-3);font-size:12.5px;color:var(--muted)}
+
+/* ---------- 区块 ---------- */
+.section{padding-block:var(--space-8)}
+.section + .section{border-top:1px solid var(--line)}
+.section-head{max-width:760px;margin-bottom:var(--space-6)}
+.section-head .eyebrow{color:var(--gold)}
+.section-head h2{font-size:30px;margin-block:var(--space-3) var(--space-4)}
+.section-head p{color:var(--muted);font-size:16px}
+
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-3)}
+.card:hover{border-color:var(--gold);background:var(--surface-2)}
+.card .idx{font-family:var(--font-mono);font-size:12px;letter-spacing:.16em;color:var(--gold)}
+.card h3{font-size:18px}
+.card p{color:var(--muted);font-size:14.5px}
+.card p strong{color:var(--text);font-weight:600}
+
+/* ---------- 业务链路 ---------- */
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--space-3);counter-reset:step}
+.flow li{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-4)}
+.flow li::before{counter-increment:step;content:counter(step,decimal-leading-zero);
+  display:block;font-family:var(--font-mono);font-size:12px;color:var(--gold);letter-spacing:.14em;margin-bottom:var(--space-2)}
+.flow li::after{content:"";position:absolute;top:50%;right:calc(var(--space-3) * -1);width:var(--space-3);height:2px;background:var(--gold);opacity:.55}
+.flow li:last-child::after{display:none}
+.flow h3{font-size:15px;margin-bottom:var(--space-2)}
+.flow p{font-size:13px;color:var(--muted)}
+
+/* ---------- 技术栈 ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.badge{font-family:var(--font-mono);font-size:13px;color:var(--gold-soft);
+  border:1px solid var(--gold);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-3);background:transparent}
+.badge:hover{background:var(--brand-dark);color:var(--invert);border-color:var(--brand-2)}
+.badge.neutral{color:var(--muted);border-color:var(--line)}
+.badge.neutral:hover{color:var(--gold-soft);border-color:var(--gold);background:var(--surface-2)}
+
+/* ---------- 快速开始 ---------- */
+.codeblock{border:1px solid var(--gold);border-radius:var(--radius-lg);background:#0E0608;overflow:hidden}
+.codeblock-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);
+  padding:var(--space-2) var(--space-4);border-bottom:1px solid var(--line);background:var(--surface)}
+.codeblock-bar span{font-family:var(--font-mono);font-size:12px;color:var(--muted);letter-spacing:.08em}
+.copy{border:1px solid var(--gold);background:transparent;color:var(--gold-soft);border-radius:var(--radius-sm);
+  font-family:var(--font-mono);font-size:12.5px;padding:var(--space-1) var(--space-3);cursor:pointer;min-height:32px}
+.copy:hover{background:var(--brand-dark);color:var(--invert)}
+.codeblock pre{margin:0;padding:var(--space-4);overflow-x:auto;color:#F2E6DC;font-size:13.5px;line-height:1.75}
+.codeblock pre .cm{color:#9C7F78}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);margin-top:var(--space-5)}
+.note{border-left:2px solid var(--gold);padding:var(--space-3) var(--space-4);background:var(--surface);border-radius:0 var(--radius-md) var(--radius-md) 0}
+.note h3{font-size:14px;color:var(--gold-soft);margin-bottom:var(--space-2)}
+.note p{font-size:13.5px;color:var(--muted)}
+
+/* ---------- 页脚 ---------- */
+.footer{border-top:1px solid var(--line);padding-block:var(--space-6);background:#0E0608}
+.footer-grid{display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-6);justify-content:space-between;align-items:flex-start}
+.footer a{color:var(--gold-soft);text-decoration:none}
+.footer a:hover{color:var(--gold);text-decoration:underline}
+.footer-links{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);font-size:14px}
+.footer-meta{font-size:12.5px;color:var(--muted);margin-top:var(--space-4);font-family:var(--font-mono)}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1280px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:var(--space-6)}
+  .stage-figure{max-width:560px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flow{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .flow li::after{display:none}
+}
+@media (max-width:768px){
+  body{font-size:15px}
+  .container{padding-inline:var(--space-4)}
+  .hero{padding-block:var(--space-7) var(--space-6)}
+  .hero h1{font-size:32px}
+  .lead{font-size:16px}
+  .section{padding-block:var(--space-7)}
+  .section-head h2{font-size:24px}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+  .stat b{font-size:24px}
+  .cards{grid-template-columns:minmax(0,1fr)}
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .notes{grid-template-columns:minmax(0,1fr)}
+  .navlinks{display:none}
+  .dual{font-size:12px}
+}
+</style>
 </head>
 <body>
+<a class="skip" href="#main">跳到正文</a>
 
-<header class="nav">
-  <div class="container nav-inner">
-    <a class="nav-logo" href="#top">心飞抽奖<span class="nav-logo-sub">xfcj</span></a>
-    <nav class="nav-links">
-      <a href="#features">功能</a>
-      <a href="#themes">主题与截图</a>
-      <a href="#scene">现场</a>
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brandmark" href="#top" aria-label="心飞抽奖首页">
+      <span class="glyph" aria-hidden="true">心</span>
+      <span class="name">心飞抽奖<small>XINFEI LOTTERY · xfcj</small></span>
+    </a>
+    <nav class="navlinks" aria-label="页面导航">
+      <a href="#features">核心能力</a>
+      <a href="#flow">业务流程</a>
+      <a href="#stack">技术栈</a>
       <a href="#start">快速开始</a>
-      <a href="#docs">文档</a>
     </nav>
-    <div class="nav-actions">
-      <a class="btn btn-outline" href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener">Gitee</a>
-      <a class="btn btn-primary" href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub</a>
+    <div class="topacts">
+      <a class="btn btn-line btn-sm" href="https://itxinfei.github.io/xfcj/" target="_blank" rel="noopener">GitHub Pages</a>
+      <a class="btn btn-line btn-sm" href="https://xfcj.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages</a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub 仓库</a>
     </div>
   </div>
 </header>
 
+<main id="main">
 <section class="hero" id="top">
   <div class="container hero-grid">
     <div>
-      <h1>把一场现场抽奖<br>从头推到尾</h1>
-      <p class="lead">导入名单、配好奖项、投出大屏、当场揭晓，散场给出一张能公示的结果表。主控与大屏两个独立窗口，完全离线，随机种子可外部指定、同一种子完整复现抽样。</p>
-      <div class="badges">
-        <span class="tag">PySide6 6.11</span>
-        <span class="tag">双窗口 · 主控 + 大屏</span>
-        <span class="tag">完全离线</span>
-        <span class="tag">结果可复现</span>
-        <span class="tag">JSON + SQLite</span>
-        <span class="tag">Windows / macOS / Linux</span>
-        <span class="tag">Apache-2.0</span>
+      <p class="eyebrow">ON-STAGE LOTTERY · v3.0.2</p>
+      <h1>把一场现场抽奖<br>从头推到<em>公示</em></h1>
+      <p class="lead">主控与大屏是两个独立窗口：主持人在自己屏上切名单、换奖项、看作废记录，观众那边只有滚动和揭晓。完全离线，随机种子可以当场公开——同一套名单配同一个种子，抽出来的顺序完全一致。</p>
+      <div class="dual">
+        <span>GitHub Pages　<a href="https://itxinfei.github.io/xfcj/" target="_blank" rel="noopener">itxinfei.github.io/xfcj</a></span>
+        <span>Cloudflare Pages　<a href="https://xfcj.pages.dev/" target="_blank" rel="noopener">xfcj.pages.dev</a></span>
       </div>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="#start">快速开始</a>
-        <a class="btn btn-outline" href="https://gitee.com/itxinfei/choujiang/releases" target="_blank" rel="noopener">发行版 v3.0.2</a>
-        <a class="btn btn-outline" href="#docs">使用文档</a>
+        <a class="btn btn-primary" href="https://xfcj.pages.dev/" target="_blank" rel="noopener">打开 Cloudflare Pages 站</a>
+        <a class="btn btn-ghost" href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub 仓库</a>
       </div>
       <div class="stats">
-        <div><div class="num">10</div><div class="lab">功能页</div></div>
-        <div><div class="num">5</div><div class="lab">界面主题</div></div>
-        <div><div class="num">4</div><div class="lab">大屏皮肤</div></div>
-        <div><div class="num">481</div><div class="lab">单测 + 界面巡检</div></div>
+        <div class="stat"><b>10</b><span>主控功能页</span></div>
+        <div class="stat"><b>5</b><span>界面主题</span></div>
+        <div class="stat"><b>4</b><span>大屏皮肤</span></div>
       </div>
     </div>
-    <figure class="hero-shot">
-      <img src="site/banner.png" alt="心飞抽奖品牌视觉">
-      <figcaption>一套模板加五组配色：字号阶梯、间距节奏、圆角描边收在 base.qss，可搬到心飞系列其它项目</figcaption>
+    <figure class="stage-figure">
+      <div class="stage-frame">
+        <svg viewBox="0 0 320 320" role="img" aria-label="转盘轨道与号码滚轴示意">
+          <circle cx="160" cy="160" r="150" fill="none" stroke="var(--gold)" stroke-opacity=".28" stroke-width="1"/>
+          <circle cx="160" cy="160" r="142" fill="none" stroke="var(--brand)" stroke-width="4" stroke-dasharray="60 836" stroke-linecap="round" transform="rotate(-90 160 160)"/>
+          <circle cx="160" cy="160" r="134" fill="none" stroke="var(--gold)" stroke-width="8" stroke-dasharray="2 33.08" opacity=".75"/>
+          <g stroke="var(--line)" stroke-width="1">
+            <line x1="160" y1="42" x2="160" y2="278"/>
+            <line x1="42" y1="160" x2="278" y2="160"/>
+            <line x1="75" y1="75" x2="245" y2="245"/>
+            <line x1="245" y1="75" x2="75" y2="245"/>
+          </g>
+          <circle cx="160" cy="160" r="118" fill="var(--surface-2)" stroke="var(--line)"/>
+          <g fill="var(--muted)" font-family="ui-monospace,Consolas,monospace" font-size="12" text-anchor="middle">
+            <text x="160" y="58">01</text>
+            <text x="232" y="82">02</text>
+            <text x="256" y="160">03</text>
+            <text x="232" y="238">04</text>
+            <text x="160" y="262">05</text>
+            <text x="88" y="238">06</text>
+            <text x="64" y="160">07</text>
+            <text x="88" y="82">08</text>
+          </g>
+          <path d="M160 2 L148 26 L172 26 Z" fill="var(--brand)" stroke="var(--gold)" stroke-width="1"/>
+          <circle cx="160" cy="160" r="30" fill="var(--brand)"/>
+          <text x="160" y="171" text-anchor="middle" fill="#FFFFFF" font-size="26" font-weight="700" font-family="'PingFang SC','Microsoft YaHei',sans-serif">心</text>
+        </svg>
+        <div class="reel" aria-hidden="true">
+          <div class="reel-mask">
+            <div class="reel-track">
+              <span class="digit">0</span><span class="digit">2</span><span class="digit">1</span><span class="digit">0</span><span class="digit">4</span><span class="digit">8</span><span class="digit">6</span><span class="digit">3</span>
+              <span class="digit">0</span><span class="digit">2</span><span class="digit">1</span><span class="digit">0</span><span class="digit">4</span><span class="digit">8</span><span class="digit">6</span><span class="digit">3</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>界面示意：转盘轨道与号码滚轴，非真实中奖数据。字号按屏幕高度计算，投影仪低亮度下不叠加柔光与滤镜。</figcaption>
     </figure>
   </div>
 </section>
@@ -62,115 +272,169 @@
 <section class="section" id="features">
   <div class="container">
     <div class="section-head">
-      <span class="eyebrow">FEATURES</span>
-      <h2>十个功能页，覆盖整场活动</h2>
-      <p>从名单进来到结果公示，每个环节都有对应页面，不靠对话框拼。</p>
+      <p class="eyebrow">FEATURES</p>
+      <h2>六个能力，对应现场六个环节</h2>
+      <p>每个能力都接在真实逻辑上：设置页十组、九十项，改完保存即生效，可跑脚本盘点有没有「有字段但没人读」的死设置。</p>
     </div>
-    <div class="card-grid">
-      <div class="card"><h3>双窗口，互不干扰</h3><p>主控开在笔记本上操作，大屏只负责呈现、没有任何要鼠标点的东西。主持人在自己屏上切名单换奖项，观众画面不跟着鼠标跑。</p></div>
-      <div class="card"><h3>可复现的抽样</h3><p>随机种子默认取 secrets.randbits(32)，也支持从外部传入；同一套名单配同一个种子，抽出的顺序完全一致，事后谁都能独立验证。</p></div>
-      <div class="card"><h3>名单与奖项</h3><p>Excel / CSV / TXT 导入，可指定姓名列、工号列、小组列；五档奖项加自定义档，支持权重、不重复中奖、最多中几次、分组限流。</p></div>
-      <div class="card"><h3>作废与补抽</h3><p>抽错按条作废，库存与资格一起还回去；补抽用同一奖项再抽一名，前面已定结果不动。</p></div>
-      <div class="card"><h3>结果导出留档</h3><p>TXT / CSV / Excel 三种导出，可选是否含作废记录、是否含手机号原文；散场直接给出能公示的结果表。</p></div>
-      <div class="card"><h3>设置项真接线</h3><p>品牌、动画、舞台、规则、导入导出、音效、窗口共八组设置；配 tools/audit_settings_wiring.py 静态盘点，杜绝「有字段但没人读」的死设置。</p></div>
+    <div class="cards">
+      <article class="card">
+        <span class="idx">01</span>
+        <h3>双窗口，互不干扰</h3>
+        <p>主控开在笔记本上操作，大屏是独立窗口、没有任何要鼠标点的东西。观众画面不跟着鼠标跑，主控切名单、换奖项都不会被看到。</p>
+      </article>
+      <article class="card">
+        <span class="idx">02</span>
+        <h3>结果可复现的抽样</h3>
+        <p>种子默认取 <strong>secrets.randbits(32)</strong>（系统级熵源），也支持外部传入。名单固定、种子公开，事后谁都能独立跑一遍验证顺序。</p>
+      </article>
+      <article class="card">
+        <span class="idx">03</span>
+        <h3>名单与奖项</h3>
+        <p>Excel / CSV / TXT 导入导出，可指定姓名列、工号列、小组列，编码默认 UTF-8-BOM、失败自动试 GBK。五档奖项加自定义档，支持权重、最多中几次、分组限流。</p>
+      </article>
+      <article class="card">
+        <span class="idx">04</span>
+        <h3>作废与补抽</h3>
+        <p>抽错按条作废，库存与资格一起还回去；补抽用同一奖项再抽一名，前面已定结果不动。计算先于动画，连抽二十轮不会白屏。</p>
+      </article>
+      <article class="card">
+        <span class="idx">05</span>
+        <h3>为投影做的呈现</h3>
+        <p>大屏四套皮肤（深红 / 墨黑 / 纸白 / 纯白）按场地色温切换；支持 SVG 背景，4K 屏边缘不糊；两段式开抽由主持人喊停才落定。</p>
+      </article>
+      <article class="card">
+        <span class="idx">06</span>
+        <h3>数据全部在本地</h3>
+        <p>参与者、奖品、设置存 JSON，抽奖历史存 <strong>data/lottery.db</strong>；不往系统目录写东西，整个文件夹拷走就带走全部数据，换电脑插 U 盘接着用。</p>
+      </article>
     </div>
   </div>
 </section>
 
-<section class="section" id="themes">
+<section class="section" id="flow">
   <div class="container">
     <div class="section-head">
-      <span class="eyebrow">THEMES &amp; SHOTS</span>
-      <h2>五套界面主题，四套大屏皮肤</h2>
-      <p>界面默认「明亮」亮场更省眼；大屏按场地色温选深红 / 墨黑 / 纸白 / 纯白。以下截图全部由 tools/capture_readme_shots.py 真实跑出。</p>
+      <p class="eyebrow">FLOW</p>
+      <h2>业务链路：从名单进来到结果公示</h2>
+      <p>顺序与软件页面一致，中间任何一步都可以停下来改，不用重开程序。</p>
     </div>
-    <div class="shot-grid">
-      <figure class="shot"><img src="site/shots/01_lottery.png" alt="抽奖中心页"><figcaption>抽奖中心</figcaption></figure>
-      <figure class="shot"><img src="site/shots/02_participants.png" alt="参与者名单页"><figcaption>参与者名单</figcaption></figure>
-      <figure class="shot"><img src="site/shots/03_prizes.png" alt="奖品管理页"><figcaption>奖品管理</figcaption></figure>
-      <figure class="shot"><img src="site/shots/04_theme_xinfei.png" alt="暗黑主题"><figcaption>主题 · 暗黑（xinfei）</figcaption></figure>
-      <figure class="shot"><img src="site/shots/05_theme_cinnabar.png" alt="朱砂主题"><figcaption>主题 · 朱砂（cinnabar）</figcaption></figure>
-      <figure class="shot"><img src="site/shots/06_theme_celadon.png" alt="青瓷主题"><figcaption>主题 · 青瓷（celadon）</figcaption></figure>
-      <figure class="shot"><img src="site/shots/07_theme_ink.png" alt="徽墨主题"><figcaption>主题 · 徽墨（ink）</figcaption></figure>
-      <figure class="shot"><img src="site/shots/08_stage_idle.png" alt="大屏待机"><figcaption>大屏 · 待机</figcaption></figure>
-      <figure class="shot"><img src="site/shots/09_stage_rolling.png" alt="大屏滚动中"><figcaption>大屏 · 滚动揭晓</figcaption></figure>
-    </div>
+    <ol class="flow">
+      <li><h3>导入名单</h3><p>Excel / CSV / TXT 进列，可带小组层；顶部常驻总人数与已中奖人数。</p></li>
+      <li><h3>配置奖项</h3><p>五档加自定义档，每档名额单独配；权重、不重复、最多中几次、分组限流。</p></li>
+      <li><h3>开抽滚动</h3><p>F11 全屏，空格开抽、左右方向键切奖项；三键可在设置里关或改组合。</p></li>
+      <li><h3>揭晓落定</h3><p>再按一次空格才落定；牌子不自动消失，主持人念完、合影完再往下走。</p></li>
+      <li><h3>作废与补抽</h3><p>按条作废回滚库存与资格；补抽不动前面已定结果。</p></li>
+      <li><h3>导出留档</h3><p>TXT / CSV / Excel 三种格式，可选是否含作废记录、是否含手机号原文。</p></li>
+    </ol>
   </div>
 </section>
 
-<section class="section" id="scene">
+<section class="section" id="stack">
   <div class="container">
     <div class="section-head">
-      <span class="eyebrow">ON SITE</span>
-      <h2>为投影现场做的细节</h2>
-      <p>场子是会议室、宴会厅、展会摊位：投影仪分辨率常常低于电脑屏幕，环境光不可控，现场没有网络。</p>
+      <p class="eyebrow">STACK</p>
+      <h2>技术栈</h2>
+      <p>单机桌面程序，没有服务端。版本以仓库 requirements.txt 与 README 为准。</p>
     </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>现场问题</th><th>程序给出的答法</th></tr></thead>
-        <tbody>
-          <tr><td>临开场还在加人</td><td>参与者页敲回车即入列，导入导出都不用重启程序</td></tr>
-          <tr><td>台上每轮只有几秒空隙</td><td>空格开抽、左右方向键切奖项、Esc 退出；三键可在设置里关或改组合</td></tr>
-          <tr><td>主持人要念名字、等人上台</td><td>揭晓后的牌子不自动消失，人工按空格才走下一步</td></tr>
-          <tr><td>投影字小、边缘发虚</td><td>字号按屏幕物理高度算，F11 全屏重算；支持 SVG 背景，4K 屏不糊</td></tr>
-          <tr><td>宴会厅灯光偏暖</td><td>大屏四套皮肤按色温切换，深红最稳，浅底两套装亮房间</td></tr>
-          <tr><td>现场没有网络</td><td>完全离线：数据落本地 JSON + SQLite，拷整个文件夹即可带走全部数据</td></tr>
-          <tr><td>被问「名单公平吗」</td><td>公开种子 + 现场监督；种子、名单、结果三样事后可被独立验证</td></tr>
-        </tbody>
-      </table>
+    <div class="badges">
+      <span class="badge">Python 3.10+</span>
+      <span class="badge">PySide6 &gt;=6.11</span>
+      <span class="badge">pydantic &gt;=2.13</span>
+      <span class="badge">openpyxl &gt;=3.1</span>
+      <span class="badge">pygame &gt;=2.6（可选）</span>
+      <span class="badge">pytest &gt;=9.1</span>
+      <span class="badge">JSON + SQLite</span>
+      <span class="badge">PyInstaller 打包</span>
+      <span class="badge neutral">Windows / macOS / Linux</span>
+      <span class="badge neutral">Apache-2.0</span>
     </div>
-    <p class="notice">边界说清楚：本工具<strong>不承担正式摇号的公信力</strong>（车牌、学位、保障房分配这类），只保证可复现、不保证可审计；也不提供「指定某人必中」的开关，要做定向是限定范围（某部门 / 客户组 / 年资）。</p>
   </div>
 </section>
 
 <section class="section" id="start">
   <div class="container">
     <div class="section-head">
-      <span class="eyebrow">GET STARTED</span>
+      <p class="eyebrow">GET STARTED</p>
       <h2>快速开始</h2>
-      <p>Python 3.10 以上，依赖装进虚拟环境，三个入口打开的是同一个桌面版。</p>
+      <p>Python 3.10 以上。三个入口（main.py / python -m app / python -m app.main）打开的是同一个桌面版；Windows 也可以直接双击 run.cmd。仓库：<a href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener">Gitee · gitee.com/itxinfei/choujiang</a>　·　<a href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub · github.com/itxinfei/xfcj</a></p>
     </div>
-<pre>git clone https://gitee.com/itxinfei/choujiang.git
+    <div class="codeblock">
+      <div class="codeblock-bar">
+        <span>bash · 本地起步</span>
+        <button class="copy" id="copy-btn" type="button" aria-live="polite">复制命令</button>
+      </div>
+      <pre><code id="start-code"><span class="cm"># 克隆仓库（地址见上一行链接），然后进入目录</span>
+git clone &lt;仓库地址&gt;
 cd choujiang
 
 python -m venv .venv
-# Windows:  .venv\Scripts\activate
-# macOS/Linux:  source .venv/bin/activate
+<span class="cm"># Windows:  .venv\Scripts\activate</span>
+<span class="cm"># macOS/Linux:  source .venv/bin/activate</span>
 
 pip install -r requirements.txt
+python -m app.main
 
-python main.py          # 另有 python -m app / python -m app.main，等价
-                        # Windows 也可双击 run.cmd</pre>
-    <p class="notice">要带到现场机器：<code>pyinstaller --noconfirm XinfeiLottery.spec</code>，产物 <code>dist/XinfeiLottery/</code> 整个目录拷走，目标机免 Python、免联网。详见 <a href="#docs">部署与运维</a>。</p>
-  </div>
-</section>
-
-<section class="section" id="docs">
-  <div class="container">
-    <div class="section-head">
-      <span class="eyebrow">DOCS</span>
-      <h2>文档与入口</h2>
-      <p>要动手改之前，先看对应的 Wiki。</p>
+<span class="cm"># 带到现场机器：整目录免 Python、免联网</span>
+<span class="cm"># pyinstaller --noconfirm XinfeiLottery.spec</span></code></pre>
     </div>
-    <ul class="entry-list">
-      <li><a href="doc.html?p=wiki/01-快速开始.md"><span class="t">30 分钟跑起来</span><span class="d">安装、启动、自检与起步失败排查</span></a></li>
-      <li><a href="doc.html?p=wiki/02-部署与运维.md"><span class="t">打包与现场运维</span><span class="d">打包分发、升级备份、现场排障</span></a></li>
-      <li><a href="doc.html?p=wiki/03-二次开发.md"><span class="t">二次开发</span><span class="d">分层结构、加主题、加页面、测试验收</span></a></li>
-      <li><a href="doc.html?p=SCENARIOS.md"><span class="t">场景配置方案</span><span class="d">年会、答谢宴、商场促销、学校班会、社区活动各一套</span></a></li>
-      <li><a href="api.html"><span class="t">功能与模块总览</span><span class="d">十个功能页、五套主题、数据模型与设置项索引</span></a></li>
-      <li><a href="https://gitee.com/itxinfei/choujiang/releases" target="_blank" rel="noopener"><span class="t">发行版 v3.0.2</span><span class="d">发布说明与打包产物下载</span></a></li>
-      <li><a href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener"><span class="t">Gitee 源码</span><span class="d">主仓库，Star / Fork 在这里</span></a></li>
-      <li><a href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener"><span class="t">GitHub 镜像</span><span class="d">海外访问入口，同步更新</span></a></li>
-    </ul>
+    <div class="notes">
+      <div class="note">
+        <h3>打包分发</h3>
+        <p>产物是 dist/XinfeiLottery/ 整个目录，里面是 exe 加依赖。选目录模式而不是单文件：单文件每次冷启都要解压几十 MB，杀软也更容易误报。</p>
+      </div>
+      <div class="note">
+        <h3>公平边界</h3>
+        <p>程序不联网、没有后门、结果可复现，但自证不了「我没动过名单」。它不承担正式摇号的公信力；也没有「指定某人必中」的开关，要做定向只能限定范围（某部门 / 客户组 / 年资）。</p>
+      </div>
+    </div>
   </div>
 </section>
+</main>
 
-<footer>
+<footer class="footer">
   <div class="container">
-    <span>© 2025 心飞抽奖 xfcj · Apache-2.0 · 单机单进程，不承担正式摇号公信力</span>
-    <span>Powered by PySide6 6.11 / Python 3.10+ · Built with 心飞为你飞</span>
+    <div class="footer-grid">
+      <div class="footer-links">
+        <a href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener">Gitee 主仓（choujiang）</a>
+        <a href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub 镜像（xfcj）</a>
+        <a href="https://itxinfei.github.io/xfcj/" target="_blank" rel="noopener">GitHub Pages</a>
+        <a href="https://xfcj.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages</a>
+        <a href="https://gitee.com/itxinfei/choujiang/releases" target="_blank" rel="noopener">发行版 v3.0.2</a>
+      </div>
+    </div>
+    <p class="footer-meta">© 2026 心飞抽奖 xfcj · Apache-2.0 · PySide6 / Python 3.10+ / JSON + SQLite · 单文件页面，无外部请求</p>
   </div>
 </footer>
 
+<script>
+(function () {
+  var btn = document.getElementById('copy-btn');
+  var code = document.getElementById('start-code');
+  if (!btn || !code) return;
+  function feedback(text) {
+    btn.textContent = text;
+    window.setTimeout(function () { btn.textContent = '复制命令'; }, 1600);
+  }
+  function legacyCopy() {
+    var range = document.createRange();
+    range.selectNodeContents(code);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    feedback('已选中，按 Ctrl+C 复制');
+    return true;
+  }
+  btn.addEventListener('click', function () {
+    var text = code.innerText;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () {
+        feedback('已复制');
+      }, legacyCopy);
+    } else {
+      legacyCopy();
+    }
+  });
+})();
+</script>
 </body>
 </html>
