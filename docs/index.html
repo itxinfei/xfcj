@@ -110,12 +110,11 @@ img{max-width:100%;height:auto;display:block}
 }
 .header-in{display:flex;align-items:center;gap:var(--sp-6);height:var(--sp-16);min-width:0}
 .brand{display:flex;align-items:center;gap:var(--sp-2);font-weight:800;font-size:var(--fs-16);color:var(--ink);flex:0 0 auto}
-.brand-logo{height:var(--sp-12);width:auto;flex:0 0 auto;display:block}
-.brand-logo .lg-mark{fill:var(--brand)}
-.brand-logo .lg-cn{fill:var(--ink)}
-.brand-logo .lg-en{fill:var(--brand)}
-.brand-logo .lg-mask-on{fill:var(--mask-on)}
-.brand-logo .lg-mask-off{fill:var(--mask-off)}
+.brand{display:inline-flex;align-items:center;gap:var(--sp-3);text-decoration:none}
+.brand-glyph{width:34px;height:34px;display:grid;place-items:center;background:var(--amber);color:#FFFFFF;border-radius:var(--radius-sm);font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.02em;flex:0 0 auto}
+.brand-txt{display:flex;flex-direction:column;line-height:1.15}
+.brand-txt b{font-size:16px;color:var(--ink);letter-spacing:.02em}
+.brand-txt i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.14em}
 .nav{display:flex;align-items:center;gap:var(--sp-6);margin:0 auto;min-width:0}
 .nav a{font-size:var(--fs-14);color:var(--body);padding:var(--sp-1) 0;white-space:nowrap;transition:color .15s ease,box-shadow .15s ease}
 .nav a:hover{color:var(--ink);box-shadow:0 2px 0 0 var(--amber)}
@@ -312,7 +311,7 @@ img{max-width:100%;height:auto;display:block}
 /* ============ 页脚 ============ */
 .footer{background:var(--bg);border-top:1px solid var(--line);padding:var(--sp-16) 0 var(--sp-8)}
 .footer-grid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,.7fr));gap:var(--gap-grid);min-width:0}
-.footer-brand .brand-logo{height:calc(var(--sp-8) + var(--sp-1));margin-bottom:var(--sp-3)}
+.footer-brand .brand{margin-bottom:var(--sp-3)}
 .footer-brand p{font-size:var(--fs-14);color:var(--muted);max-width:24em;line-height:1.75}
 .footer-col h3{font-size:var(--fs-14);color:var(--muted);margin-bottom:var(--sp-3);font-weight:600}
 .footer-col ul{list-style:none;display:grid;gap:var(--sp-2)}
@@ -411,13 +410,7 @@ img{max-width:100%;height:auto;display:block}
 <header class="header">
   <div class="wrap header-in">
     <a class="brand" href="#top" aria-label="心飞抽奖 首页">
-      <svg class="brand-logo" viewBox="0 0 480 160" aria-hidden="true">
-  
-  <defs><mask id="markH" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><path class="lg-mask-on" d="M512 908C356 786 176 648 128 500 100 404 122 296 210 242 298 188 412 214 474 310L512 372 550 310C612 214 726 188 814 242 902 296 924 404 896 500 848 648 668 786 512 908Z"/><path class="lg-mask-off" d="M512 346L664 548H560V792H464V548H360Z"/></mask></defs>
-  <g transform="translate(22 30) scale(0.09765625)"><path class="lg-mark" mask="url(#markH)" d="M512 908C356 786 176 648 128 500 100 404 122 296 210 242 298 188 412 214 474 310L512 372 550 310C612 214 726 188 814 242 902 296 924 404 896 500 848 648 668 786 512 908Z"/></g>
-  <text class="lg-cn" x="138" y="108" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="60" font-weight="700" letter-spacing="2">心飞</text>
-  <text class="lg-en" x="286" y="107" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="600" letter-spacing="5">LOT</text>
-</svg>
+      <span class="brand-glyph">LOT</span><span class="brand-txt"><b>心飞抽奖</b><i>LOTTERY</i></span>
 
     </a>
 
@@ -903,13 +896,7 @@ python main.py          # 入口文件名以仓库 README 为准</code></pre>
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-brand">
-        <svg class="brand-logo" viewBox="0 0 480 160" aria-hidden="true">
-  
-  <defs><mask id="markF" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><path class="lg-mask-on" d="M512 908C356 786 176 648 128 500 100 404 122 296 210 242 298 188 412 214 474 310L512 372 550 310C612 214 726 188 814 242 902 296 924 404 896 500 848 648 668 786 512 908Z"/><path class="lg-mask-off" d="M512 346L664 548H560V792H464V548H360Z"/></mask></defs>
-  <g transform="translate(22 30) scale(0.09765625)"><path class="lg-mark" mask="url(#markF)" d="M512 908C356 786 176 648 128 500 100 404 122 296 210 242 298 188 412 214 474 310L512 372 550 310C612 214 726 188 814 242 902 296 924 404 896 500 848 648 668 786 512 908Z"/></g>
-  <text class="lg-cn" x="138" y="108" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="60" font-weight="700" letter-spacing="2">心飞</text>
-  <text class="lg-en" x="286" y="107" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="600" letter-spacing="5">LOT</text>
-</svg>
+        <span class="brand-glyph">LOT</span><span class="brand-txt"><b>心飞抽奖</b><i>LOTTERY</i></span>
         <p>现场抽奖程序。主控与大屏双窗口，完全离线，随机种子可复现，名单与结果都能导入导出；Apache-2.0，装好即用。</p>
       </div>
       <div class="footer-col">
