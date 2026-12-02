@@ -71,7 +71,7 @@
       return '<div class="admin-shell"><aside class="sidebar">' +
         '<div class="brand-block">' + glyph() + '<div class="min0"><div class="brand-name">' + esc(d.name) + '</div><div class="brand-sub">' + esc(d.subtitle || '演示环境') + '</div></div></div>' +
         '<nav class="nav">' + menu + '</nav>' +
-        '<div class="nav-foot">演示环境 · 数据虚构<br>账号 admin · 租户 DEMO</div>' +
+        '<div class="nav-foot">演示环境 · 心飞软件<br>账号 admin · 租户 DEMO</div>' +
         '</aside><div class="min0">' +
         '<div class="topbar">' + glyph() + '<div class="topbar-title">' + esc(d.name) + ' · ' + esc(d.module || '管理后台') + '</div>' +
         '<div class="topbar-right"><span class="env-tag">演示环境</span><span class="avatar">A</span></div></div>' +
@@ -79,7 +79,7 @@
         '<div class="sub">' + esc(v.sub || '') + '</div></div><span class="page-note">' + esc(d.updated || '') + '</span></div>' +
         kpis(v.kpis || []) +
         '<div class="panels">' + chart(v.chart) + lines(v.lines) + table(v.table) + '</div></div></div></div>' +
-        '<div class="watermark">演示环境 · 数据虚构</div>';
+        '<div class="watermark">演示环境 · 心飞软件</div>';
     }
     function paint() {
       root.innerHTML = shell();
@@ -131,7 +131,7 @@
         '<div class="tabbar">' + (d.tabbar || []).map(function (t, i) {
           return '<div class="' + (i === 0 ? 'on' : '') + '">' + esc(t) + '</div>';
         }).join('') + '</div></div>' +
-        '<div class="watermark">演示环境 · 数据虚构</div>';
+        '<div class="watermark">演示环境 · 心飞软件</div>';
       Array.prototype.forEach.call(root.querySelectorAll('.seg-item'), function (el) {
         el.addEventListener('click', function () {
           active = el.dataset.t;
@@ -171,7 +171,7 @@
             (m.from === 'me' ? '' : '<div class="who">' + esc(m.name || '对方') + '</div>') +
             '<div class="bubble">' + esc(m.text) + '</div><div class="t">' + esc(m.time) + '</div></div>';
         }).join('') + '</div><div class="composer"><input class="input" placeholder="输入消息，演示环境不发送" /><button class="send">发送</button></div></div></div></div></div></div>' +
-        '<div class="watermark">演示环境 · 数据虚构</div>';
+        '<div class="watermark">演示环境 · 心飞软件</div>';
       Array.prototype.forEach.call(root.querySelectorAll('.chat-item'), function (el) {
         el.addEventListener('click', function () { cur = +el.dataset.i; paint(); });
       });
@@ -192,7 +192,7 @@
         '<div class="win-content"><div class="editor-split"><div class="doc-tree">' + docs.map(function (x, i) {
           return '<div class="doc-item' + (i === cur ? ' is-on' : '') + '" data-i="' + i + '"><span>' + esc(x.name) + '</span><span class="t">' + esc(x.time || '') + '</span></div>';
         }).join('') + '</div><div class="md-pane">' + (doc.html || '<p class="m-meta">选择左侧文稿查看内容</p>') + '</div></div></div></div></div></div>' +
-        '<div class="watermark">演示环境 · 数据虚构</div>';
+        '<div class="watermark">演示环境 · 心飞软件</div>';
       Array.prototype.forEach.call(root.querySelectorAll('[data-i]'), function (el) {
         el.addEventListener('click', function () { cur = +el.dataset.i; paint(); });
       });
@@ -215,7 +215,7 @@
       '<div class="lines">' + (d.recent || []).map(function (r) {
         return '<div class="line-row"><div class="line-main"><div class="line-title">' + esc(r.name) + '</div><div class="line-meta">' + esc(r.prize) + '</div></div><div class="line-time">' + esc(r.time) + '</div></div>';
       }).join('') + '</div></div></div></div></div></div></div>' +
-      '<div class="watermark">演示环境 · 数据虚构</div>';
+      '<div class="watermark">演示环境 · 心飞软件</div>';
 
     var rows = root.querySelectorAll('.roll-row');
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -229,8 +229,53 @@
     }
   }
 
-  document.body.className = 'mode-' + (d.mode || 'admin');
-  if (d.mode === 'mobile') renderMobile();
-  else if (d.mode === 'desktop') renderDesktop();
-  else renderAdmin();
+  var LOGIN_KEY = 'xinfei:demo:login:' + (d.project || 'demo');
+
+  function logged() {
+    try { return window.localStorage.getItem(LOGIN_KEY) === '1'; } catch (e) { return true; }
+  }
+
+  function loginView() {
+    document.body.className = 'mode-login';
+    var tenant = d.tenant || 'DEMO';
+    root.innerHTML = '<div class="login-wrap"><div class="login-card">' +
+      glyph() +
+      '<div class="login-head"><h1>' + esc(d.name) + '</h1>' +
+      '<p class="login-sub">' + esc(d.subtitle || '在线演示环境') + '</p></div>' +
+      '<div class="login-note">演示账号 admin · 密码 123456 · 租户 ' + esc(tenant) + '，已预填，直接点「登录」进入。</div>' +
+      '<label class="login-field"><span>账号</span><input id="lg-user" class="login-input" value="admin" autocomplete="username" spellcheck="false"></label>' +
+      '<label class="login-field"><span>密码</span><input id="lg-pass" class="login-input" type="password" value="123456" autocomplete="current-password"></label>' +
+      '<label class="login-field"><span>租户</span><input id="lg-tenant" class="login-input" value="' + esc(tenant) + '" spellcheck="false"></label>' +
+      '<div class="login-err" id="lg-err" hidden>账号或密码不正确，演示账号 admin / 123456。</div>' +
+      '<button class="login-btn" id="lg-submit" type="button">登 录</button>' +
+      '<div class="login-foot">演示环境 · 心飞软件</div>' +
+      '</div></div>';
+    var user = root.querySelector('#lg-user');
+    var pass = root.querySelector('#lg-pass');
+    var err = root.querySelector('#lg-err');
+    function go() {
+      var u = String(user.value || '').trim();
+      var p = String(pass.value || '');
+      if (u === 'admin' && p === '123456') {
+        try { window.localStorage.setItem(LOGIN_KEY, '1'); } catch (e) { /* 存储禁用则仅本次会话 */ }
+        boot();
+      } else {
+        err.hidden = false;
+        pass.focus();
+      }
+    }
+    root.querySelector('#lg-submit').addEventListener('click', go);
+    pass.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    user.focus();
+  }
+
+  function boot() {
+    document.body.className = 'mode-' + (d.mode || 'admin');
+    if (d.mode === 'mobile') renderMobile();
+    else if (d.mode === 'desktop') renderDesktop();
+    else renderAdmin();
+  }
+
+  if (logged()) boot();
+  else loginView();
 })();
