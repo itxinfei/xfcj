@@ -82,3 +82,8 @@ tmp-verify/
 /AGENTS.md
 /CLAUDE.md
 /GEMINI.md
+
+# --- 演示站入库放行（2026-12-02）---
+!/docs/
+!/docs/demo/
+!/docs/demo/**
