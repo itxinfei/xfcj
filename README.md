@@ -23,6 +23,14 @@
 </p>
 
 <p align="center">
+  <b>GitHub Pages</b> <a href="https://itxinfei.github.io/xfcj/"><b>🌐 官网</b></a>
+</p>
+
+<p align="center">
+  <b>Cloudflare</b> <a href="https://itxinfei-xfcj.pages.dev/xfcj/"><b>🌐 官网</b></a>
+</p>
+
+<p align="center">
   <a href="#一这是什么">这是什么</a> ·
   <a href="#二功能">功能</a> ·
   <a href="#三换自己的名字和图标">换品牌</a> ·
@@ -66,7 +74,7 @@
 
 图标和名字都不是写死在代码里的：设置页的「品牌」组里能改软件名、英文名、出品方、图标缺省字，还能直接换一张自己的图片。改完之后顶栏、大屏、封面预览、任务栏一起换，不用重启。
 
-Gitee 主仓仍叫 `choujiang`，已有 clone、链接、脚本都不受影响；GitHub 镜像与双站命名统一用缩写 `xfcj`（itxinfei.github.io/xfcj · xfcj.pages.dev）。
+Gitee 主仓仍叫 `choujiang`，已有 clone、链接、脚本都不受影响；GitHub 镜像与双站命名统一用缩写 `xfcj`（itxinfei.github.io/xfcj · itxinfei-xfcj.pages.dev）。
 
 ## 二、功能
 
