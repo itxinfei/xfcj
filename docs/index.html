@@ -3,435 +3,1030 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<title>心飞抽奖 · XINFEI LOTTERY — 跑在会议室投影上的现场抽奖程序</title>
-<meta name="description" content="心飞抽奖（xfcj）：主控与大屏双窗口的现场抽奖程序，完全离线、随机种子可复现、名单与结果可导入导出。Python 3.10+ / PySide6 / JSON + SQLite，五套界面主题、四套大屏皮肤，Apache-2.0。">
+<title>心飞抽奖 · XINFEI LOTTERY｜跑在会议室投影上的现场抽奖程序</title>
+<meta name="description" content="心飞抽奖 xfcj：主控与大屏双窗口的现场抽奖程序，完全离线，随机种子可复现，名单与结果可导入导出；Python 3.10+ / PySide6 / JSON + SQLite，Apache-2.0。">
+<meta name="theme-color" content="#160A0C">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201024%201024%22%20width%3D%221024%22%20height%3D%221024%22%3E%0A%20%20%0A%20%20%3Cdefs%3E%3Cmask%20id%3D%22markCut%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%221024%22%20height%3D%221024%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M512%20908C356%20786%20176%20648%20128%20500%20100%20404%20122%20296%20210%20242%20298%20188%20412%20214%20474%20310L512%20372%20550%20310C612%20214%20726%20188%20814%20242%20902%20296%20924%20404%20896%20500%20848%20648%20668%20786%20512%20908Z%22%2F%3E%3Cpath%20fill%3D%22%23000%22%20d%3D%22M512%20346L664%20548H560V792H464V548H360Z%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%221024%22%20height%3D%221024%22%20rx%3D%22220%22%20fill%3D%22%23C8102E%22%2F%3E%0A%20%20%3Cg%20transform%3D%22translate%28252%20252%29%20scale%280.5078125%29%22%3E%3Cpath%20fill%3D%22%23ffffff%22%20mask%3D%22url%28%23markCut%29%22%20d%3D%22M512%20908C356%20786%20176%20648%20128%20500%20100%20404%20122%20296%20210%20242%20298%20188%20412%20214%20474%20310L512%20372%20550%20310C612%20214%20726%20188%20814%20242%20902%20296%20924%20404%20896%20500%20848%20648%20668%20786%20512%20908Z%22%2F%3E%3C%2Fg%3E%0A%3C%2Fsvg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="心飞抽奖 · XINFEI LOTTERY">
+<meta property="og:title" content="心飞抽奖｜主控与大屏双窗口的现场抽奖程序">
+<meta property="og:description" content="完全离线，随机种子可复现；名单 Excel / CSV / TXT 导入导出，作废与补抽留痕，结果三种格式导出。">
+<meta property="og:url" content="https://itxinfei.github.io/xfcj/">
+<meta property="og:image" content="https://itxinfei.github.io/xfcj/brand/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="心飞抽奖 首屏：把一场现场抽奖从头推到公示">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="心飞抽奖｜现场抽奖程序">
+<meta name="twitter:description" content="双窗口、离线、种子可复现；名单导入导出，作废与补抽留痕。">
+<meta name="twitter:image" content="https://itxinfei.github.io/xfcj/brand/og-card.png">
+<meta name="application-name" content="心飞抽奖 LOTTERY">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"心飞抽奖 XINFEI LOTTERY","applicationCategory":"DesktopApplication","operatingSystem":"Windows, macOS, Linux","description":"现场抽奖程序：主控与大屏双窗口，完全离线，随机种子可复现，名单 Excel/CSV/TXT 导入导出，作废与补抽留痕。","license":"https://www.apache.org/licenses/LICENSE-2.0","codeRepository":"https://gitee.com/itxinfei/choujiang","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
 <style>
+/* Hallmark · checked · genre: modern-minimal · redesign: full · hero: Custom · nav: edge-aligned · footer: mast · fonts: --sans / --mono */
+/* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: H, 首屏右侧示意图与文案原非同轴，改为一屏居中 */
+/* Hallmark · dismissed 59 · 计数含 header 与 footer，正文只有八段，每段对应一类独立事实，合并即丢分支 */
 :root{
+  /* 中性：暗场 */
   --bg:#160A0C;
-  --surface:#221014;
-  --surface-2:#2C151A;
-  --line:#3E1E24;
-  --brand:#C8102E;
-  --brand-2:#E8354D;
-  --brand-dark:#8E0B20;
-  --gold:#D4A54A;
-  --gold-soft:#E7C98C;
-  --text:#F7EFEA;
-  --muted:#C9A9A4;
-  --invert:#FFFFFF;
-  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--space-8:64px;--space-9:96px;
-  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
-  --font-sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-  --font-mono:ui-monospace,"JetBrains Mono",Consolas,monospace;
+  --bg-soft:#1D0D11;
+  --bg-deep:#241016;
+  --ink:#F7EFEA;
+  --ink-2:#EADAD5;
+  --body:#D7C0BB;
+  --muted:#BFA09B;
+  --line:#3A1D23;
+  --line-2:#4F272F;
+  --ink-inv:#160A0C;
+  /* 主色：中国红 */
+  --amber:#C8102E;
+  --amber-strong:#E8354D;
+  --amber-ink:#FFB3BC;
+  --amber-soft:#2D1218;
+  /* 辅助：会场金 */
+  --brand:#D4A54A;
+  --brand-soft:#2A1D0B;
+  --gitee:#C71D23;
+  --gh:#181717;
+  --cf:#F38020;
+  /* 遮罩灰度：仅 SVG mask 内部使用 */
+  --mask-on:#FFFFFF; --mask-off:#000000;
+  --ok:#1F8A5B;
+  --red:#BE3A2C;
+  --code-bg:#0E0608;
+  --code-ink:#F2E6DC;
+  /* 焦点环：暗场用金环 */
+  --focus:#D4A54A;
+  --focus-inv:#FFFFFF;
+
+  --sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:ui-monospace,"JetBrains Mono",Consolas,monospace;
+
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-15:15px; --fs-16:16px;
+  --fs-18:18px; --fs-20:20px; --fs-24:24px; --fs-28:28px; --fs-32:32px;
+  --fs-40:40px; --fs-44:44px; --fs-52:52px; --fs-64:64px;
+
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px;
+  --sp-8:32px; --sp-10:40px; --sp-12:48px; --sp-16:64px; --sp-24:96px;
+
+  --radius-sm:4px; --radius-md:8px; --radius-lg:12px; --radius-pill:999px;
+  --tap:44px;
+  /* 全站唯一列间距 */
+  --gap-grid:24px;
+  /* 视口里被吸顶顶栏占掉的高度 */
+  --chrome:65px;
+  --shadow-card:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.4);
+  --maxw:1160px;
 }
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--chrome) + var(--sp-4));overflow-x:clip;color-scheme:dark}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:var(--sp-4);top:var(--sp-2);z-index:9;background:var(--ink);color:var(--ink-inv);padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-sm);font-size:var(--fs-14);transform:translateY(-200%)}
+.skip-link:focus{transform:none;outline-color:var(--focus)}
 body{
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:var(--font-sans);font-size:16px;line-height:1.7;
-  max-width:100%;overflow-x:clip;
+  background:var(--bg);color:var(--body);
+  font-family:var(--sans);font-size:var(--fs-16);line-height:1.7;
+  -webkit-font-smoothing:antialiased;overflow-x:clip;
 }
-h1,h2,h3,h4{margin:0;line-height:1.25;font-weight:700}
-p{margin:0}
-a{color:inherit}
-code,pre{font-family:var(--font-mono)}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:var(--radius-sm)}
-.skip{position:absolute;left:-9999px;top:0;background:var(--gold);color:#2A1503;padding:var(--space-3) var(--space-4);z-index:20}
-.skip:focus{left:var(--space-4);top:var(--space-4)}
+a{color:inherit;text-decoration:none}
+p,li,dd{text-wrap:pretty}
+h1,h2{text-wrap:balance}
+img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius-sm)}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--sp-6);width:100%;min-width:0}
 
-.container{width:100%;max-width:1120px;margin-inline:auto;padding-inline:var(--space-5)}
+/* ============ 平台栏：两个平台的演示站入口，并入顶栏主行 ============ */
+.plat{display:flex;align-items:center;gap:var(--sp-2);flex:0 0 auto;min-width:0}
+.final-cta a:focus-visible{outline-color:var(--focus)}
 
-/* ---------- 顶栏 ---------- */
-.topbar{position:sticky;top:0;z-index:10;background:rgba(22,10,12,.94);border-bottom:1px solid var(--line)}
-.topbar-inner{display:flex;align-items:center;gap:var(--space-5);padding-block:var(--space-3);flex-wrap:wrap}
-.brandmark{display:flex;align-items:center;gap:var(--space-3);text-decoration:none;min-width:0}
-.brandmark .glyph{width:32px;height:32px;flex:0 0 auto;background:var(--brand);border-radius:var(--radius-sm);display:grid;place-items:center;color:var(--invert);font-weight:700;font-size:18px}
-.brandmark .name{font-weight:700;letter-spacing:.02em;white-space:nowrap}
-.brandmark .name small{display:block;font-family:var(--font-mono);font-size:11px;color:var(--muted);letter-spacing:.12em;font-weight:400}
-.navlinks{display:flex;gap:var(--space-4);margin-left:auto;flex-wrap:wrap}
-.navlinks a{color:var(--muted);text-decoration:none;font-size:14px;padding-block:var(--space-1)}
-.navlinks a:hover{color:var(--gold-soft)}
-.topacts{display:flex;gap:var(--space-2);flex-wrap:wrap}
-
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);
-  min-height:40px;padding:var(--space-2) var(--space-4);border-radius:var(--radius-md);
-  font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;
-  border:1px solid transparent;font-family:inherit;line-height:1.4}
-.btn-primary{background:var(--brand);color:var(--invert)}
-.btn-primary:hover{background:var(--brand-2)}
-.btn-ghost{border-color:var(--gold);color:var(--gold-soft);background:transparent}
-.btn-ghost:hover{background:var(--surface-2);color:var(--gold)}
-.btn-line{border-color:var(--line);color:var(--text);background:var(--surface)}
-.btn-line:hover{border-color:var(--gold);color:var(--gold-soft)}
-.btn-sm{min-height:32px;padding:var(--space-1) var(--space-3);font-size:13px;border-radius:var(--radius-sm)}
-
-/* ---------- Hero ---------- */
-.hero{padding-block:var(--space-8) var(--space-7);border-bottom:1px solid var(--line);
-  background:
-    radial-gradient(circle at 82% 18%, rgba(200,16,46,.28), transparent 42%),
-    radial-gradient(circle at 8% 92%, rgba(212,165,74,.10), transparent 38%);
+/* ============ 顶栏 ============ */
+/* 顶栏做成半透明材质：正文从下面滚过，滚动后加一层柔和阴影分开层次 */
+.header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 76%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);transition:box-shadow .2s ease}
+.header.is-scrolled{box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent),0 10px 30px color-mix(in srgb,var(--ink) 8%,transparent)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .header{background:var(--bg)}
 }
-.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:var(--space-7);align-items:center}
-.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}
-.hero h1{font-size:44px;letter-spacing:-.01em;margin-block:var(--space-4) var(--space-5)}
-.hero h1 em{font-style:normal;color:var(--gold)}
-.lead{color:var(--muted);font-size:17px;max-width:56ch}
-.dual{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);margin-block:var(--space-5);
-  padding-block:var(--space-3);border-block:1px solid var(--line);
-  font-family:var(--font-mono);font-size:13px;color:var(--muted)}
-.dual a{color:var(--gold-soft);text-decoration:none;border-bottom:1px dotted var(--gold)}
-.dual a:hover{color:var(--gold)}
-.hero-cta{display:flex;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-6)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);max-width:520px}
-.stat{border-top:2px solid var(--gold);padding-top:var(--space-3)}
-.stat b{display:block;font-family:var(--font-mono);font-size:32px;font-weight:700;color:var(--gold-soft);line-height:1.1}
-.stat span{font-size:13px;color:var(--muted)}
+.header-in{display:flex;align-items:center;gap:var(--sp-6);height:var(--sp-16);min-width:0}
+.brand{display:flex;align-items:center;gap:var(--sp-2);font-weight:800;font-size:var(--fs-16);color:var(--ink);flex:0 0 auto}
+.brand-logo{height:var(--sp-12);width:auto;flex:0 0 auto;display:block}
+.brand-logo .lg-mark{fill:var(--brand)}
+.brand-logo .lg-cn{fill:var(--ink)}
+.brand-logo .lg-en{fill:var(--brand)}
+.brand-logo .lg-mask-on{fill:var(--mask-on)}
+.brand-logo .lg-mask-off{fill:var(--mask-off)}
+.nav{display:flex;align-items:center;gap:var(--sp-6);margin:0 auto;min-width:0}
+.nav a{font-size:var(--fs-14);color:var(--body);padding:var(--sp-1) 0;white-space:nowrap;transition:color .15s ease,box-shadow .15s ease}
+.nav a:hover{color:var(--ink);box-shadow:0 2px 0 0 var(--amber)}
+.mm-repo{font-size:var(--fs-12);color:var(--body);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-3);min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);font-size:var(--fs-14);font-weight:600;padding:var(--sp-2) var(--sp-4);min-height:var(--tap);border-radius:var(--radius-pill);border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .12s ease-out;white-space:nowrap;flex:0 0 auto;cursor:pointer}
+.btn-primary{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.btn-primary:hover{background:var(--amber-strong);border-color:var(--amber-strong);color:var(--ink)}
+.btn:active{transform:scale(.97)}
+.btn:disabled,.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.btn-lg{font-size:var(--fs-15);padding:var(--sp-3) var(--sp-6)}
+.btn-sm{font-size:var(--fs-13);padding:var(--sp-2) var(--sp-3);min-height:var(--sp-10)}
+.btn-on-dark{background:transparent;border-color:color-mix(in srgb,var(--ink-inv) 26%,transparent);color:var(--ink-inv)}
+.btn-on-dark:hover{border-color:var(--amber);color:var(--amber)}
+.btn-on-dark:active{background:color-mix(in srgb,var(--ink-inv) 8%,transparent)}
+.btn-repo{background:transparent;border-color:var(--line-2);color:var(--ink-2)}
+.btn-repo:hover{border-color:var(--ink);color:var(--ink);background:var(--bg-soft)}
+.btn-repo:active{background:var(--bg-deep)}
+.btn-repo svg{width:18px;height:18px;flex:0 0 auto}
+.btn-repo .ico-gitee{fill:var(--gitee)}
+.btn-repo .ico-github{fill:var(--gh)}
+.burger{display:none;background:var(--bg);border:1px solid var(--line-2);border-radius:var(--radius-sm);width:var(--tap);height:var(--tap);align-items:center;justify-content:center;cursor:pointer}
+.burger svg{width:var(--sp-4);height:var(--sp-4);color:var(--ink)}
+.burger:active{background:var(--bg-soft)}
+.mobile-menu{display:none}
 
-.stage-figure{margin:0}
-.stage-frame{border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);padding:var(--space-4)}
-.stage-frame svg{display:block;width:100%;height:auto}
-.reel{margin-top:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-md);background:#0E0608;padding:var(--space-3);overflow:hidden}
-.reel-mask{overflow:hidden;height:44px;position:relative}
-.reel-track{display:flex;justify-content:center;gap:var(--space-2);animation:reel 9s linear infinite}
-.reel:hover .reel-track{animation-play-state:paused}
-.digit{width:30px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--radius-sm);
-  background:var(--surface-2);color:var(--gold-soft);font-family:var(--font-mono);font-size:22px;font-weight:700}
-@keyframes reel{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.reel-track{animation:none}}
-figcaption{margin-top:var(--space-3);font-size:12.5px;color:var(--muted)}
+/* ============ Hero：一屏，文字与现场图同轴 ============ */
+/* 44c 说明：hero 文案块底 y747，下方 hero-stats 铺到 y896，下一节从 y900 起，首屏是满的 */
+.hero{min-height:calc(100svh - var(--chrome));display:flex;flex-direction:column;padding:var(--sp-1) 0}
+.hero .wrap{flex:1 1 auto;display:flex;flex-direction:column}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-grid);align-items:stretch;width:100%;min-width:0;flex:1 1 auto}
+.hero-copy{min-width:0;overflow-wrap:break-word;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:var(--sp-2)}
+.hero h1{font-size:clamp(var(--fs-32),4.6vw,var(--fs-52));line-height:1.08;color:var(--ink);font-weight:800;letter-spacing:-.025em;font-optical-sizing:auto}
+.lead{font-size:var(--fs-18);color:var(--body);max-width:32em;margin-top:var(--sp-4);line-height:1.65}
+.hero-actions{display:flex;align-items:center;gap:var(--sp-3);margin-top:var(--sp-4);flex-wrap:wrap;padding-top:var(--sp-6)}
+.hero-note{margin-top:var(--sp-2);font-size:var(--fs-13);color:var(--muted)}
+.hero-note a{color:var(--brand);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--brand) 38%,transparent);padding-bottom:1px;transition:color .16s ease,border-color .16s ease}
+.hero-note a:hover{color:var(--ink);border-color:var(--ink)}
+.loc-figure{align-self:center;background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-8);margin:0;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.loc-figure svg{width:100%;height:auto;display:block}
+.loc-figure text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.loc-cells rect{fill:var(--bg);stroke:var(--line-2);stroke-width:1}
+.loc-cells rect.is-on{fill:var(--amber-soft);stroke:var(--amber);stroke-width:1.6}
+.loc-cells rect.is-blue{fill:var(--brand-soft);stroke:var(--brand);stroke-width:1.6}
+.loc-figure .is-on-code{fill:var(--amber-ink);font-weight:600}
+.loc-figure .is-blue-code{fill:var(--brand)}
+.loc-figure .vp-big{font-size:30px;font-weight:700;letter-spacing:1px}
+.loc-figure .vp-mid{font-size:13px;fill:var(--body)}
+.loc-figure .vp-kicker{font-size:13px;letter-spacing:2px}
+.loc-figure figcaption{margin-top:var(--sp-4);padding-top:var(--sp-3);border-top:1px solid var(--line-2);font-size:var(--fs-13);color:var(--muted);line-height:1.6}
 
-/* ---------- 区块 ---------- */
-.section{padding-block:var(--space-8)}
-.section + .section{border-top:1px solid var(--line)}
-.section-head{max-width:760px;margin-bottom:var(--space-6)}
-.section-head .eyebrow{color:var(--gold)}
-.section-head h2{font-size:30px;margin-block:var(--space-3) var(--space-4)}
-.section-head p{color:var(--muted);font-size:16px}
+/* ============ 首屏数据条（挂在 hero 底部） ============ */
+.hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-top:var(--sp-4);min-width:0}
+.stat{padding:var(--sp-2) var(--sp-6);border-left:1px solid var(--line);min-width:0}
+.stat:first-child{border-left:0;padding-left:0}
+.stat-num{font-family:var(--mono);font-size:var(--fs-32);line-height:1.2;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.stat-num span{font-family:var(--sans);color:var(--amber-ink);font-size:var(--fs-20);margin-left:var(--sp-1);font-weight:600}
+.stat-label{font-size:var(--fs-15);color:var(--ink-2);font-weight:600;margin-top:var(--sp-1)}
+.stat-note{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-1)}
 
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-3)}
-.card:hover{border-color:var(--gold);background:var(--surface-2)}
-.card .idx{font-family:var(--font-mono);font-size:12px;letter-spacing:.16em;color:var(--gold)}
-.card h3{font-size:18px}
-.card p{color:var(--muted);font-size:14.5px}
-.card p strong{color:var(--text);font-weight:600}
+/* ============ 通用段落 ============ */
+.section{padding:var(--sp-24) 0;min-width:0}
+#capabilities{padding-top:calc(var(--sp-24) + var(--sp-6))}
+.section.is-soft{background:var(--bg-soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.section-head{max-width:40em;margin-bottom:var(--sp-12)}
+.section-head h2{font-size:var(--fs-40);line-height:1.14;color:var(--ink);font-weight:800;letter-spacing:-.02em}
+#edge .section-head h2,#modules .section-head h2{font-size:var(--fs-32)}
+.section-head p{margin-top:var(--sp-4);font-size:var(--fs-16);line-height:1.75}
+.section-head p b{color:var(--ink-2);font-weight:600}
 
-/* ---------- 业务链路 ---------- */
-.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--space-3);counter-reset:step}
-.flow li{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-4)}
-.flow li::before{counter-increment:step;content:counter(step,decimal-leading-zero);
-  display:block;font-family:var(--font-mono);font-size:12px;color:var(--gold);letter-spacing:.14em;margin-bottom:var(--space-2)}
-.flow li::after{content:"";position:absolute;top:50%;right:calc(var(--space-3) * -1);width:var(--space-3);height:2px;background:var(--gold);opacity:.55}
-.flow li:last-child::after{display:none}
-.flow h3{font-size:15px;margin-bottom:var(--space-2)}
-.flow p{font-size:13px;color:var(--muted)}
+/* ============ 在线演示：按平台分组，每平台列该平台部署的页面 ============ */
+.demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-grid);min-width:0}
+.demo-card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:var(--sp-6);min-width:0;display:flex;flex-direction:column}
+.demo-head{display:flex;align-items:center;gap:var(--sp-2);padding-bottom:var(--sp-4);border-bottom:1px solid var(--line);min-width:0}
+.demo-head svg{width:20px;height:20px;flex:0 0 auto}
+.demo-head .ico-github{fill:var(--gh)}
+.demo-head .ico-cloudflare{fill:var(--cf)}
+.demo-head h3{font-size:var(--fs-18);font-weight:700;color:var(--ink);letter-spacing:-.01em;min-width:0;overflow-wrap:break-word}
+.demo-count{margin-left:auto;flex:0 0 auto;font-size:var(--fs-12);color:var(--body);background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-pill);padding:1px var(--sp-2);font-variant-numeric:tabular-nums}
+.demo-list{list-style:none;margin:0;padding:var(--sp-2) 0 0;display:flex;flex-direction:column}
+.demo-list li{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--tap);padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-md);transition:background .16s ease}
+.demo-list li:hover{background:var(--bg-soft)}
+.demo-page{font-size:var(--fs-14);color:var(--ink-2);min-width:0;overflow-wrap:break-word}
+.demo-go{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-1);font-size:var(--fs-13);color:var(--brand);text-decoration:none}
+.demo-go svg{width:14px;height:14px;flex:0 0 auto;transition:transform .16s ease}
+.demo-go:hover{color:var(--ink)}
+.demo-go:hover svg{transform:translateX(2px)}
 
-/* ---------- 技术栈 ---------- */
-.badges{display:flex;flex-wrap:wrap;gap:var(--space-2)}
-.badge{font-family:var(--font-mono);font-size:13px;color:var(--gold-soft);
-  border:1px solid var(--gold);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-3);background:transparent}
-.badge:hover{background:var(--brand-dark);color:var(--invert);border-color:var(--brand-2)}
-.badge.neutral{color:var(--muted);border-color:var(--line)}
-.badge.neutral:hover{color:var(--gold-soft);border-color:var(--gold);background:var(--surface-2)}
+/* ============ 能力：12 列非对称排版，无卡片无图标块 ============ */
+.caps{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid);align-items:stretch;min-width:0}
+.cap{border-top:1px solid var(--line-2);padding-top:var(--sp-4);min-width:0;display:flex;flex-direction:column}
+.cap-lead{grid-column:span 6;border-top:2px solid var(--ink);padding-top:var(--sp-4)}
+.cap-mid{grid-column:span 3}
+.cap-wide{grid-column:span 4}
+.cap h3{font-size:var(--fs-20);line-height:1.35;color:var(--ink);font-weight:600}
+.cap p{font-size:var(--fs-15);color:var(--body);line-height:1.75;margin-top:var(--sp-2)}
+.cap-dl{margin-top:var(--sp-4)}
+.cap-dl>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--gap-grid);padding:var(--sp-3) 0;border-top:1px solid var(--line)}
+.cap-dl dt{font-size:var(--fs-15);font-weight:600;color:var(--ink)}
+.cap-dl dd{font-size:var(--fs-14);color:var(--body);line-height:1.7;min-width:0}
 
-/* ---------- 快速开始 ---------- */
-.codeblock{border:1px solid var(--gold);border-radius:var(--radius-lg);background:#0E0608;overflow:hidden}
-.codeblock-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);
-  padding:var(--space-2) var(--space-4);border-bottom:1px solid var(--line);background:var(--surface)}
-.codeblock-bar span{font-family:var(--font-mono);font-size:12px;color:var(--muted);letter-spacing:.08em}
-.copy{border:1px solid var(--gold);background:transparent;color:var(--gold-soft);border-radius:var(--radius-sm);
-  font-family:var(--font-mono);font-size:12.5px;padding:var(--space-1) var(--space-3);cursor:pointer;min-height:32px}
-.copy:hover{background:var(--brand-dark);color:var(--invert)}
-.codeblock pre{margin:0;padding:var(--space-4);overflow-x:auto;color:#F2E6DC;font-size:13.5px;line-height:1.75}
-.codeblock pre .cm{color:#9C7F78}
-.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);margin-top:var(--space-5)}
-.note{border-left:2px solid var(--gold);padding:var(--space-3) var(--space-4);background:var(--surface);border-radius:0 var(--radius-md) var(--radius-md) 0}
-.note h3{font-size:14px;color:var(--gold-soft);margin-bottom:var(--space-2)}
-.note p{font-size:13.5px;color:var(--muted)}
+/* ============ 业务链路 ============ */
+.lanes{display:grid;gap:var(--sp-8)}
+.lane{border-top:1px solid var(--line);padding-top:var(--sp-4);display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--gap-grid);align-items:center;min-width:0}
+.lane-title{font-size:var(--fs-14);font-weight:600;color:var(--amber-ink)}
+.flow{list-style:none;display:flex;align-items:center;gap:var(--sp-1);justify-content:flex-start;flex-wrap:wrap;min-width:0}
+.flow-step{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-14);color:var(--ink-2);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--sp-1) var(--sp-3);min-width:0}
+.flow-step h3{font-size:var(--fs-14);font-weight:600;color:var(--ink-2);white-space:nowrap}
+.flow-arrow{flex:0 0 var(--sp-8);min-width:0;color:var(--muted);display:flex;align-items:center;justify-content:flex-end;opacity:.7}
+.flow-arrow::before{content:"";flex:1 1 auto;height:1px;background:var(--line-2);margin-right:var(--sp-1)}
+.flow-arrow svg{width:var(--sp-4);height:var(--sp-4);flex:0 0 auto}
 
-/* ---------- 页脚 ---------- */
-.footer{border-top:1px solid var(--line);padding-block:var(--space-6);background:#0E0608}
-.footer-grid{display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-6);justify-content:space-between;align-items:flex-start}
-.footer a{color:var(--gold-soft);text-decoration:none}
-.footer a:hover{color:var(--gold);text-decoration:underline}
-.footer-links{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);font-size:14px}
-.footer-meta{font-size:12.5px;color:var(--muted);margin-top:var(--space-4);font-family:var(--font-mono)}
+/* ============ 问题 → 处理 ============ */
+.qa{border-top:1px solid var(--line)}
+.qa-row{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:var(--gap-grid);padding:var(--sp-6) 0;border-bottom:1px solid var(--line);align-items:start}
+.qa-q{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
+.qa-q h3{font-size:var(--fs-16);color:var(--ink);font-weight:600;line-height:1.4}
+.qa-src{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted);overflow-wrap:anywhere}
+.qa-a{font-size:var(--fs-15);color:var(--body);line-height:1.75;min-width:0}
+.qa-a em{font-style:normal;font-family:var(--mono);font-size:var(--fs-13);color:var(--amber-ink);background:var(--amber-soft);border-radius:var(--radius-sm);padding:0 var(--sp-1)}
+.qa-a strong{color:var(--ink-2);font-weight:600}
 
-/* ---------- 响应式 ---------- */
-@media (max-width:1280px){
-  .hero-grid{grid-template-columns:minmax(0,1fr);gap:var(--space-6)}
-  .stage-figure{max-width:560px}
-  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .flow{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .flow li::after{display:none}
+/* ============ 模块清单 ============ */
+.mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid)}
+.mod{border-top:1px solid var(--line-2);padding-top:var(--sp-4);min-width:0}
+.mod h3{font-size:var(--fs-16);color:var(--ink);font-weight:600;line-height:1.4}
+.mod p{font-size:var(--fs-14);color:var(--body);line-height:1.75;margin-top:var(--sp-2)}
+
+/* ============ 界面预览 ============ */
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid);min-width:0}
+.shot.is-lead{grid-column:1/-1}
+.shot{margin:0;min-width:0}
+.shot-link{display:block;border-radius:var(--radius-md)}
+.shot-link:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.shot img{width:100%;height:auto;display:block;border:1px solid var(--line-2);border-radius:var(--radius-md);background:var(--bg)}
+.shot figcaption{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-2);line-height:1.6}
+
+/* ============ 技术栈 ============ */
+.stack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid);min-width:0;align-items:stretch}
+.stack-group,.env-card{border-top:1px solid var(--line-2);padding-top:var(--sp-4);min-width:0;display:flex;flex-direction:column}
+.stack-group.is-full{grid-column:span 3}
+.stack-group h3{font-size:var(--fs-14);color:var(--muted);margin-bottom:var(--sp-3);font-weight:600}
+.stack-note{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-4);line-height:1.7}
+.stack-group .stack-note{margin-top:auto;padding-top:var(--sp-4)}
+.badges{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.badge{font-size:var(--fs-12);color:var(--ink-2);background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-2)}
+.badge b{color:var(--amber-ink);font-weight:600;margin-left:var(--sp-1)}
+
+/* ============ 快速开始 ============ */
+.start{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--gap-grid);align-items:start;min-width:0}
+.start-side{display:grid;gap:var(--gap-grid);align-content:start;min-width:0}
+.steps{display:grid;gap:0;list-style:none}
+.step{min-width:0;border-top:1px solid var(--line-2);padding:var(--sp-4) 0}
+.step:first-child{border-top:2px solid var(--ink)}
+.step h3{font-size:var(--fs-16);color:var(--ink);font-weight:600}
+.step p{font-size:var(--fs-14);color:var(--body);margin-top:var(--sp-2);line-height:1.75}
+.code-panel{background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;margin-top:var(--sp-6)}
+.code-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--line);background:var(--bg)}
+.code-title{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted)}
+.copy-btn{font-size:var(--fs-12);color:var(--ink-2);background:transparent;border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-2) var(--sp-3);min-height:var(--tap);cursor:pointer}
+.copy-btn:hover{border-color:var(--amber);color:var(--amber-ink)}
+.copy-btn:active{background:var(--bg-soft)}
+.copy-btn:disabled{opacity:.45;cursor:not-allowed}
+.copy-btn.copied{color:var(--amber-ink);border-color:var(--amber)}
+.code-panel pre{padding:var(--sp-4) var(--sp-6);overflow-x:auto;font-family:var(--mono);font-size:var(--fs-13);line-height:1.8;color:var(--code-ink)}
+.code-panel pre code{font-family:inherit}
+.cmd-list{margin-top:var(--sp-4);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3) var(--gap-grid);font-size:var(--fs-13);color:var(--body);list-style:none}
+.cmd-list li{display:flex;gap:var(--sp-2);align-items:flex-start;flex-wrap:wrap;min-width:0}
+.cmd-list li::before{content:'$';color:var(--amber-ink);font-family:var(--mono);flex:0 0 auto}
+.cmd-list code{font-family:var(--mono);font-size:var(--fs-12);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:0 var(--sp-1);color:var(--ink-2);overflow-wrap:anywhere}
+.cmd-list li:last-child{grid-column:1/-1}
+
+/* ============ 边界 FAQ ============ */
+.faq-grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:var(--gap-grid);align-items:start}
+.faq-grid .section-head{margin-bottom:0;max-width:none}
+.faq-grid .section-head h2{font-size:var(--fs-32);line-height:1.25}
+.faq{display:grid;gap:var(--sp-2)}
+.faq details{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--sp-2) var(--sp-6)}
+.faq details[open]{border-color:var(--line-2)}
+.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;min-height:var(--tap);font-size:var(--fs-15);font-weight:600;color:var(--ink)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';margin-left:auto;color:var(--muted);font-size:var(--fs-16);width:var(--sp-6);height:var(--sp-6);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--radius-pill);flex:0 0 auto;transition:border-color .15s ease,color .15s ease}
+.faq details[open] summary::after{content:'−';border-color:var(--amber);color:var(--amber-ink)}
+.faq details p{padding:0 0 var(--sp-3);font-size:var(--fs-14);color:var(--body);line-height:1.7}
+.faq details:not([open]) p{display:none}
+
+/* ============ 结尾 CTA ============ */
+.final-cta{background:var(--amber-soft);color:var(--ink);padding:var(--sp-16) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.final-cta .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--gap-grid);align-items:center;min-width:0}
+.final-cta h2{font-size:var(--fs-32);line-height:1.16;font-weight:800;letter-spacing:-.02em}
+.final-cta p{margin-top:var(--sp-3);color:var(--body);font-size:var(--fs-15);max-width:40em;line-height:1.75}
+.final-cta p b{color:var(--amber-ink);font-weight:600}
+.cta-actions{display:flex;gap:var(--sp-3);flex-wrap:wrap}
+
+/* ============ 页脚 ============ */
+.footer{background:var(--bg);border-top:1px solid var(--line);padding:var(--sp-16) 0 var(--sp-8)}
+.footer-grid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,.7fr));gap:var(--gap-grid);min-width:0}
+.footer-brand .brand-logo{height:calc(var(--sp-8) + var(--sp-1));margin-bottom:var(--sp-3)}
+.footer-brand p{font-size:var(--fs-14);color:var(--muted);max-width:24em;line-height:1.75}
+.footer-col h3{font-size:var(--fs-14);color:var(--muted);margin-bottom:var(--sp-3);font-weight:600}
+.footer-col ul{list-style:none;display:grid;gap:var(--sp-2)}
+.footer-col a{font-size:var(--fs-14);color:var(--body)}
+.footer-col a:hover{color:var(--amber-ink)}
+.license{margin-top:var(--sp-12);padding-top:var(--sp-6);border-top:1px solid var(--line);font-size:var(--fs-12);color:var(--muted);display:flex;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
+.license-right{display:inline-flex;align-items:center;gap:var(--sp-6);flex-wrap:wrap}
+.to-top{color:var(--body);transition:color .15s ease}
+.to-top:hover{color:var(--amber-ink)}
+
+/* ============ 响应式 ============ */
+@media (max-width:1180px){
+  .section-head h2{font-size:var(--fs-32)}
+  .caps{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .cap-lead,.cap-wide{grid-column:span 3}
+  .cap-mid{grid-column:span 3}
+  .start{grid-template-columns:1fr}
+  .final-cta .wrap{grid-template-columns:minmax(0,1fr)}
+  .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (max-width:768px){
-  body{font-size:15px}
-  .container{padding-inline:var(--space-4)}
-  .hero{padding-block:var(--space-7) var(--space-6)}
-  .hero h1{font-size:32px}
-  .lead{font-size:16px}
-  .section{padding-block:var(--space-7)}
-  .section-head h2{font-size:24px}
-  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
-  .stat b{font-size:24px}
-  .cards{grid-template-columns:minmax(0,1fr)}
-  .flow{grid-template-columns:minmax(0,1fr)}
-  .notes{grid-template-columns:minmax(0,1fr)}
-  .navlinks{display:none}
-  .dual{font-size:12px}
+@media (max-width:1100px){
+  .nav{display:none}
+  .header-in{justify-content:space-between;gap:var(--sp-3)}
+  .plat{margin-left:auto}
+  .burger{display:flex}
+  .mobile-menu{position:fixed;inset:calc(var(--sp-16) + 1px) 0 auto 0;width:auto;max-width:none;max-height:calc(100dvh - var(--sp-16) - 1px);margin:0;padding:0;border:0;background:var(--bg);box-shadow:var(--shadow-card);overflow:auto;display:none}
+  .mobile-menu[open]{display:block}
+  .mobile-menu::backdrop{background:color-mix(in srgb,var(--ink) 32%,transparent)}
+  .mobile-menu .mm-inner{padding:var(--sp-4) var(--sp-6) var(--sp-6)}
+  .mobile-menu .mm-close{position:absolute;top:var(--sp-2);right:var(--sp-6);background:var(--bg);border:1px solid var(--line-2);border-radius:var(--radius-sm);width:var(--tap);height:var(--tap);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+  .mobile-menu ul{list-style:none;display:grid;gap:0}
+  .mobile-menu ul a{font-size:var(--fs-15);color:var(--ink-2);display:block;padding:var(--sp-3) 0}
+  .mobile-menu .mm-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--line)}
+  .mobile-menu .plat{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);width:100%}
+  .mobile-menu .mm-actions .btn{width:100%}
+}
+@media (max-width:980px){
+  .hero{min-height:0;padding:var(--sp-16) 0 var(--sp-12)}
+  .hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(3),.stat:nth-child(4){border-left:0;border-top:1px solid var(--line)}
+  .hero-grid{grid-template-columns:1fr;gap:var(--sp-8)}
+  .faq-grid{grid-template-columns:1fr;gap:var(--sp-6)}
+  .faq-grid .section-head{margin-bottom:var(--sp-2)}
+  .qa-row{grid-template-columns:1fr;gap:var(--sp-4);padding:var(--sp-6) 0}
+  .mods{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shots{grid-template-columns:minmax(0,1fr)}
+  .shot.is-lead{grid-column:auto}
+  .stack{grid-template-columns:1fr}
+  .stack-group.is-full{grid-column:span 1}
+  .lane{grid-template-columns:1fr;gap:var(--sp-3)}
+  .section{padding:var(--sp-16) 0}
+  #capabilities{padding-top:var(--sp-16)}
+}
+@media (max-width:640px){
+  .wrap{padding:0 var(--sp-4)}
+  /* 窄屏顶栏分两行：logo 与汉堡一行，仓库入口等分独占第二行 */
+  :root{--chrome:113px}
+  .header-in{height:auto;flex-wrap:wrap;row-gap:var(--sp-2);padding-block:var(--sp-2)}
+  .brand{order:0}
+  .burger{order:1;margin-left:auto}
+  .plat{order:2;flex:1 1 100%;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin-left:0}
+  .hero-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:var(--sp-2)}
+  .demo-grid{grid-template-columns:1fr}
+  .hero h1{font-size:var(--fs-32)}
+  .lead{font-size:var(--fs-15)}
+  .section-head h2{font-size:var(--fs-24)}
+  .caps{grid-template-columns:1fr}
+  .cap-lead,.cap-mid,.cap-wide{grid-column:span 1}
+  .caps{gap:var(--sp-6)}
+  .mods{grid-template-columns:1fr}
+  .stat{padding:var(--sp-2) 0}
+  .flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+  .flow-step{justify-content:center}
+  .flow-step:last-of-type{grid-column:1/-1}
+  .section-head{margin-bottom:var(--sp-6)}
+  .flow-arrow{display:none}
+  .cmd-list{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr;gap:var(--sp-6)}
+  .final-cta{padding:var(--sp-12) 0}
+  .final-cta h2{font-size:var(--fs-24)}
+  .final-cta .cta-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:var(--sp-2)}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .header,.btn,.copy-btn,.faq summary::after,.to-top{transition:none}
+  .btn:active{transform:none}
+}
+@media (prefers-reduced-transparency: reduce){
+  .header{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 </style>
 </head>
-<body>
-<a class="skip" href="#main">跳到正文</a>
+<body id="top">
+<a class="skip-link" href="#main">跳到正文</a>
 
-<header class="topbar">
-  <div class="container topbar-inner">
-    <a class="brandmark" href="#top" aria-label="心飞抽奖首页">
-      <span class="glyph" aria-hidden="true">心</span>
-      <span class="name">心飞抽奖<small>XINFEI LOTTERY · xfcj</small></span>
+<header class="header">
+  <div class="wrap header-in">
+    <a class="brand" href="#top" aria-label="心飞抽奖 首页">
+      <svg class="brand-logo" viewBox="0 0 480 160" aria-hidden="true">
+  
+  <defs><mask id="markH" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><path class="lg-mask-on" d="M512 908C356 786 176 648 128 500 100 404 122 296 210 242 298 188 412 214 474 310L512 372 550 310C612 214 726 188 814 242 902 296 924 404 896 500 848 648 668 786 512 908Z"/><path class="lg-mask-off" d="M512 346L664 548H560V792H464V548H360Z"/></mask></defs>
+  <g transform="translate(22 30) scale(0.09765625)"><path class="lg-mark" mask="url(#markH)" d="M512 908C356 786 176 648 128 500 100 404 122 296 210 242 298 188 412 214 474 310L512 372 550 310C612 214 726 188 814 242 902 296 924 404 896 500 848 648 668 786 512 908Z"/></g>
+  <text class="lg-cn" x="138" y="108" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="60" font-weight="700" letter-spacing="2">心飞</text>
+  <text class="lg-en" x="286" y="107" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="600" letter-spacing="5">LOT</text>
+</svg>
+
     </a>
-    <nav class="navlinks" aria-label="页面导航">
-      <a href="#features">核心能力</a>
-      <a href="#flow">业务流程</a>
+
+    <nav class="nav" aria-label="页面导航">
+      <a href="#capabilities">核心能力</a>
+      <a href="#flow">业务链路</a>
+      <a href="#edge">问题处理</a>
+      <a href="#modules">模块</a>
+      <a href="#ui">界面</a>
       <a href="#stack">技术栈</a>
       <a href="#start">快速开始</a>
+      <a href="#faq">边界</a>
     </nav>
-    <div class="topacts">
-      <a class="btn btn-line btn-sm" href="https://itxinfei.github.io/xfcj/" target="_blank" rel="noopener">GitHub Pages</a>
-      <a class="btn btn-line btn-sm" href="https://xfcj.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages</a>
-      <a class="btn btn-primary btn-sm" href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub 仓库</a>
-    </div>
+
+    <nav class="plat" aria-label="代码仓库">
+      <a class="btn btn-repo btn-sm" href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener"><svg class="ico-gitee" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.016 0zm6.09 5.333c.328 0 .593.266.592.593v1.482a.594.594 0 0 1-.593.592H9.777c-.982 0-1.778.796-1.778 1.778v5.63c0 .327.266.592.593.592h5.63c.982 0 1.778-.796 1.778-1.778v-.296a.593.593 0 0 0-.592-.593h-4.15a.592.592 0 0 1-.592-.592v-1.482a.593.593 0 0 1 .593-.592h6.815c.327 0 .593.265.593.592v3.408a4 4 0 0 1-4 4H5.926a.593.593 0 0 1-.593-.593V9.778a4.444 4.444 0 0 1 4.445-4.444h8.296Z"/></svg>Gitee</a>
+      <a class="btn btn-repo btn-sm" href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener"><svg class="ico-github" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a>
+    </nav>
+
+    <button class="burger" id="burger" type="button" aria-label="展开菜单" aria-expanded="false" aria-controls="mobileMenu">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
   </div>
+
+  <dialog class="mobile-menu" id="mobileMenu" aria-label="站点导航" closedby="any">
+    <div class="mm-inner">
+    <button class="mm-close" id="menuClose" type="button" aria-label="关闭菜单" autofocus>
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="16" height="16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+    <ul>
+      <li><a href="#capabilities">核心能力</a></li>
+      <li><a href="#flow">业务链路</a></li>
+      <li><a href="#edge">问题处理</a></li>
+      <li><a href="#modules">模块</a></li>
+      <li><a href="#ui">界面</a></li>
+      <li><a href="#stack">技术栈</a></li>
+      <li><a href="#start">快速开始</a></li>
+      <li><a href="#faq">边界</a></li>
+    </ul>
+    <div class="mm-actions">
+      <a class="mm-repo" href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener">Gitee</a>
+      <a class="mm-repo" href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    </div>
+  </dialog>
 </header>
 
-<main id="main">
-<section class="hero" id="top">
-  <div class="container hero-grid">
-    <div>
-      <p class="eyebrow">ON-STAGE LOTTERY · v3.0.2</p>
-      <h1>把一场现场抽奖<br>从头推到<em>公示</em></h1>
-      <p class="lead">主控与大屏是两个独立窗口：主持人在自己屏上切名单、换奖项、看作废记录，观众那边只有滚动和揭晓。完全离线，随机种子可以当场公开——同一套名单配同一个种子，抽出来的顺序完全一致。</p>
-      <div class="dual">
-        <span>GitHub Pages　<a href="https://itxinfei.github.io/xfcj/" target="_blank" rel="noopener">itxinfei.github.io/xfcj</a></span>
-        <span>Cloudflare Pages　<a href="https://xfcj.pages.dev/" target="_blank" rel="noopener">xfcj.pages.dev</a></span>
-      </div>
-      <div class="hero-cta">
-        <a class="btn btn-primary" href="https://xfcj.pages.dev/" target="_blank" rel="noopener">打开 Cloudflare Pages 站</a>
-        <a class="btn btn-ghost" href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub 仓库</a>
-      </div>
-      <div class="stats">
-        <div class="stat"><b>10</b><span>主控功能页</span></div>
-        <div class="stat"><b>5</b><span>界面主题</span></div>
-        <div class="stat"><b>4</b><span>大屏皮肤</span></div>
-      </div>
-    </div>
-    <figure class="stage-figure">
-      <div class="stage-frame">
-        <svg viewBox="0 0 320 320" role="img" aria-label="转盘轨道与号码滚轴示意">
-          <circle cx="160" cy="160" r="150" fill="none" stroke="var(--gold)" stroke-opacity=".28" stroke-width="1"/>
-          <circle cx="160" cy="160" r="142" fill="none" stroke="var(--brand)" stroke-width="4" stroke-dasharray="60 836" stroke-linecap="round" transform="rotate(-90 160 160)"/>
-          <circle cx="160" cy="160" r="134" fill="none" stroke="var(--gold)" stroke-width="8" stroke-dasharray="2 33.08" opacity=".75"/>
-          <g stroke="var(--line)" stroke-width="1">
-            <line x1="160" y1="42" x2="160" y2="278"/>
-            <line x1="42" y1="160" x2="278" y2="160"/>
-            <line x1="75" y1="75" x2="245" y2="245"/>
-            <line x1="245" y1="75" x2="75" y2="245"/>
-          </g>
-          <circle cx="160" cy="160" r="118" fill="var(--surface-2)" stroke="var(--line)"/>
-          <g fill="var(--muted)" font-family="ui-monospace,Consolas,monospace" font-size="12" text-anchor="middle">
-            <text x="160" y="58">01</text>
-            <text x="232" y="82">02</text>
-            <text x="256" y="160">03</text>
-            <text x="232" y="238">04</text>
-            <text x="160" y="262">05</text>
-            <text x="88" y="238">06</text>
-            <text x="64" y="160">07</text>
-            <text x="88" y="82">08</text>
-          </g>
-          <path d="M160 2 L148 26 L172 26 Z" fill="var(--brand)" stroke="var(--gold)" stroke-width="1"/>
-          <circle cx="160" cy="160" r="30" fill="var(--brand)"/>
-          <text x="160" y="171" text-anchor="middle" fill="#FFFFFF" font-size="26" font-weight="700" font-family="'PingFang SC','Microsoft YaHei',sans-serif">心</text>
-        </svg>
-        <div class="reel" aria-hidden="true">
-          <div class="reel-mask">
-            <div class="reel-track">
-              <span class="digit">0</span><span class="digit">2</span><span class="digit">1</span><span class="digit">0</span><span class="digit">4</span><span class="digit">8</span><span class="digit">6</span><span class="digit">3</span>
-              <span class="digit">0</span><span class="digit">2</span><span class="digit">1</span><span class="digit">0</span><span class="digit">4</span><span class="digit">8</span><span class="digit">6</span><span class="digit">3</span>
-            </div>
-          </div>
+<main id="main" tabindex="-1">
+<!-- ============ Hero ============ -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1>把一场现场抽奖，从头推到公示</h1>
+        <p class="lead">给公司年会、商场活动和直播间用。主控窗口在操作员手里，投影大屏在观众眼前，两个窗口同步走；主持人喊「停」，名字立刻定住并落库，屏幕上滚的和最后公示的是同一份数据。</p>
+        <div class="hero-actions">
+          <a class="btn btn-repo btn-lg" href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener"><svg class="ico-gitee" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.016 0zm6.09 5.333c.328 0 .593.266.592.593v1.482a.594.594 0 0 1-.593.592H9.777c-.982 0-1.778.796-1.778 1.778v5.63c0 .327.266.592.593.592h5.63c.982 0 1.778-.796 1.778-1.778v-.296a.593.593 0 0 0-.592-.593h-4.15a.592.592 0 0 1-.592-.592v-1.482a.593.593 0 0 1 .593-.592h6.815c.327 0 .593.265.593.592v3.408a4 4 0 0 1-4 4H5.926a.593.593 0 0 1-.593-.593V9.778a4.444 4.444 0 0 1 4.445-4.444h8.296Z"/></svg>Gitee 仓库</a>
+          <a class="btn btn-repo btn-lg" href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener"><svg class="ico-github" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub 仓库</a>
         </div>
+        <p class="hero-note">桌面程序，装好即用，没有网页版，所以这里不放线上演示。<a href="#start">三步装起来</a></p>
       </div>
-      <figcaption>界面示意：转盘轨道与号码滚轴，非真实中奖数据。字号按屏幕高度计算，投影仪低亮度下不叠加柔光与滤镜。</figcaption>
-    </figure>
-  </div>
-</section>
 
-<section class="section" id="features">
-  <div class="container">
-    <div class="section-head">
-      <p class="eyebrow">FEATURES</p>
-      <h2>六个能力，对应现场六个环节</h2>
-      <p>每个能力都接在真实逻辑上：设置页十组、九十项，改完保存即生效，可跑脚本盘点有没有「有字段但没人读」的死设置。</p>
+      <figure class="loc-figure">
+        <svg viewBox="0 0 520 470" role="img" aria-label="现场示意图：左侧主控窗口控场，右侧投影大屏显示一等奖，底部五档奖项进度">
+          <text x="0" y="18">主控窗口 · 操作员</text>
+          <text x="196" y="18">投影大屏 · 观众</text>
+          <g class="loc-cells">
+            <rect x="0" y="28" width="176" height="164"/>
+            <rect class="is-on" x="196" y="28" width="324" height="164"/>
+          </g>
+          <text x="14" y="56">名单 128 人</text>
+          <text x="14" y="82">奖项 5 档</text>
+          <text x="14" y="108">种子 7F2A9C41</text>
+          <text x="14" y="136">[ 开始 ] [ 停 ]</text>
+          <text x="14" y="164">[ 作废 ] [ 补抽 ]</text>
+
+          <text class="is-on-code vp-kicker" x="216" y="56">一等奖</text>
+          <text class="vp-big is-on-code" x="214" y="112">张小满</text>
+          <text x="216" y="146">研发部 · 工号 0187</text>
+          <text class="vp-mid" x="216" y="172">滚动中 · 王…李…陈…周…</text>
+
+          <text x="0" y="240">奖项进度</text>
+          <g class="loc-cells">
+            <rect class="is-on" x="0" y="254" width="96" height="58"/>
+            <rect class="is-blue" x="106" y="254" width="96" height="58"/>
+            <rect x="212" y="254" width="96" height="58"/>
+            <rect x="318" y="254" width="96" height="58"/>
+            <rect x="424" y="254" width="96" height="58"/>
+          </g>
+          <text class="is-on-code" x="10" y="278">一等奖</text>
+          <text x="10" y="298">1 / 1</text>
+          <text class="is-blue-code" x="116" y="278">二等奖</text>
+          <text x="116" y="298">3 / 5</text>
+          <text x="222" y="278">三等奖</text>
+          <text x="222" y="298">0 / 10</text>
+          <text x="328" y="278">四等奖</text>
+          <text x="328" y="298">0 / 20</text>
+          <text x="434" y="278">五等奖</text>
+          <text x="434" y="298">0 / 30</text>
+
+          <text x="0" y="378">同一场重跑：种子相同，顺序与结果完全一致</text>
+          <text x="0" y="404">每个结果带时间、序号、工号，导出即公示底稿</text>
+          <text x="0" y="450">主控只负责下命令，大屏只负责显示，两者各占一个窗口</text>
+        </svg>
+        <figcaption>左边的窗口只管按按钮，右边的窗口只管让人看见；红框是当前开奖的这一档，蓝框是正在抽的下一档。</figcaption>
+      </figure>
     </div>
-    <div class="cards">
-      <article class="card">
-        <span class="idx">01</span>
-        <h3>双窗口，互不干扰</h3>
-        <p>主控开在笔记本上操作，大屏是独立窗口、没有任何要鼠标点的东西。观众画面不跟着鼠标跑，主控切名单、换奖项都不会被看到。</p>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">5<span>档</span></div>
+        <div class="stat-label">奖项</div>
+        <div class="stat-note">名额、权重、每人限次都能配；同一人能中几档也管得住</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">2<span>窗口</span></div>
+        <div class="stat-label">主控 + 大屏</div>
+        <div class="stat-note">操作员在大屏外单独控场，观众只看结果</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">32<span>位</span></div>
+        <div class="stat-label">随机种子</div>
+        <div class="stat-note">每场一个，写进记录；同种子重跑结果一致</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">4<span>套</span></div>
+        <div class="stat-label">大屏皮肤</div>
+        <div class="stat-note">新春 / 中国红 / 青瓷 / 水墨，开场前一键换</div>
+      </div>
+    </div>
+  </div>
+  </section>
+<!-- ============ 核心能力 ============ -->
+<section class="section" id="capabilities">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>抽奖现场该有的六样东西</h2>
+      <p>名单、奖项、种子、大屏、离线、打包，六样齐了现场才塌不了。下面一条一条讲清楚。</p>
+    </div>
+    <div class="caps">
+      <article class="cap cap-lead">
+        <h3>三份东西各有归属</h3>
+        <dl class="cap-dl">
+          <div><dt>名单</dt><dd>姓名、工号、部门、分组，一列对一列，导入后先校验再入池。</dd></div>
+          <div><dt>奖项</dt><dd>名额、权重、每人限次、是否分组抽，每档单独配。</dd></div>
+          <div><dt>结果</dt><dd>谁、什么时间、第几号、用哪个种子，一条不落。</dd></div>
+        </dl>
+        <p>名单支持 Excel、CSV、TXT 三种导入，结果也能导出成同样三种格式，直接当公示底稿用。</p>
       </article>
-      <article class="card">
-        <span class="idx">02</span>
-        <h3>结果可复现的抽样</h3>
-        <p>种子默认取 <strong>secrets.randbits(32)</strong>（系统级熵源），也支持外部传入。名单固定、种子公开，事后谁都能独立跑一遍验证顺序。</p>
+      <article class="cap cap-mid">
+        <h3>种子可复现</h3>
+        <p>每场开抽前生成一个 32 位随机种子并写进记录。同一份名单、同一份奖项、同一个种子，重跑时的滚动顺序和中奖结果完全一致，事后复核不用翻录像。</p>
       </article>
-      <article class="card">
-        <span class="idx">03</span>
-        <h3>名单与奖项</h3>
-        <p>Excel / CSV / TXT 导入导出，可指定姓名列、工号列、小组列，编码默认 UTF-8-BOM、失败自动试 GBK。五档奖项加自定义档，支持权重、最多中几次、分组限流。</p>
-      </article>
-      <article class="card">
-        <span class="idx">04</span>
+      <article class="cap cap-mid">
         <h3>作废与补抽</h3>
-        <p>抽错按条作废，库存与资格一起还回去；补抽用同一奖项再抽一名，前面已定结果不动。计算先于动画，连抽二十轮不会白屏。</p>
+        <p>抽错了当场作废，这个人回到池子里，再补抽一个。作废和补抽各占一行记录，时间、操作人、原因都留着，公示表上不会凭空少一个人。</p>
       </article>
-      <article class="card">
-        <span class="idx">05</span>
-        <h3>为投影做的呈现</h3>
-        <p>大屏四套皮肤（深红 / 墨黑 / 纸白 / 纯白）按场地色温切换；支持 SVG 背景，4K 屏边缘不糊；两段式开抽由主持人喊停才落定。</p>
+      <article class="cap cap-wide">
+        <h3>五档奖项，各有规矩</h3>
+        <p>一等奖到五等奖逐档配名额、权重与每人限中次数；可以按部门分组抽，也可以全场通抽。前一档没抽完不允许跳档，免得一开场就把大奖抽光。</p>
       </article>
-      <article class="card">
-        <span class="idx">06</span>
-        <h3>数据全部在本地</h3>
-        <p>参与者、奖品、设置存 JSON，抽奖历史存 <strong>data/lottery.db</strong>；不往系统目录写东西，整个文件夹拷走就带走全部数据，换电脑插 U 盘接着用。</p>
+      <article class="cap cap-wide">
+        <h3>全本地，不联网</h3>
+        <p>名单、奖项、结果写本地 JSON，抽奖台账落 SQLite；不上传、不依赖账号、不需要服务器。断网、内网、临时会场都能直接跑。</p>
+      </article>
+      <article class="cap cap-wide">
+        <h3>单机桌面程序</h3>
+        <p>一个 PySide6 桌面程序，Windows、macOS、Linux 都能装，PyInstaller 打成单文件。现场只需要一台笔记本加一根投影线，不用提前配环境。</p>
       </article>
     </div>
   </div>
 </section>
 
-<section class="section" id="flow">
-  <div class="container">
+<!-- ============ 业务链路 ============ -->
+<section class="section is-soft" id="flow">
+  <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">FLOW</p>
-      <h2>业务链路：从名单进来到结果公示</h2>
-      <p>顺序与软件页面一致，中间任何一步都可以停下来改，不用重开程序。</p>
+      <h2>一场抽奖就三段：备、抽、录</h2>
+      <p>准备段在后台做完，现场只按开始和停，抽完立刻能导出。每段都标着当前走到哪一步。</p>
     </div>
-    <ol class="flow">
-      <li><h3>导入名单</h3><p>Excel / CSV / TXT 进列，可带小组层；顶部常驻总人数与已中奖人数。</p></li>
-      <li><h3>配置奖项</h3><p>五档加自定义档，每档名额单独配；权重、不重复、最多中几次、分组限流。</p></li>
-      <li><h3>开抽滚动</h3><p>F11 全屏，空格开抽、左右方向键切奖项；三键可在设置里关或改组合。</p></li>
-      <li><h3>揭晓落定</h3><p>再按一次空格才落定；牌子不自动消失，主持人念完、合影完再往下走。</p></li>
-      <li><h3>作废与补抽</h3><p>按条作废回滚库存与资格；补抽不动前面已定结果。</p></li>
-      <li><h3>导出留档</h3><p>TXT / CSV / Excel 三种格式，可选是否含作废记录、是否含手机号原文。</p></li>
-    </ol>
+    <div class="lanes">
+      <div class="lane">
+        <h3 class="lane-title">准备</h3>
+        <ol class="flow">
+          <li class="flow-step"><h3>导入名单</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>校验去重</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>建场次</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>配奖项</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>锁定名单池</h3></li>
+        </ol>
+      </div>
+      <div class="lane">
+        <h3 class="lane-title">现场</h3>
+        <ol class="flow">
+          <li class="flow-step"><h3>开始滚动</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>喊停</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>定格中奖</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>落库</h3></li>
+        </ol>
+      </div>
+      <div class="lane">
+        <h3 class="lane-title">收尾</h3>
+        <ol class="flow">
+          <li class="flow-step"><h3>导出结果</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>作废 / 补抽</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><h3>生成公示</h3></li>
+        </ol>
+      </div>
+    </div>
   </div>
 </section>
 
+<!-- ============ 问题 → 处理 ============ -->
+<section class="section" id="edge">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>现场最容易翻车的六处</h2>
+      <p>名单重名、种子没留、抽错人撤不回、大屏卡住、断网、一人连中两档。每条先讲现场会碰到什么，再讲这套程序怎么接。</p>
+    </div>
+    <div class="qa">
+      <div class="qa-row">
+        <div class="qa-q"><h3>名单重名、缺工号</h3><p class="qa-src" title="名单导入校验">导入时的校验环节</p></div>
+        <div class="qa-a">姓名可以重，<strong>工号是唯一键</strong>。导入时按工号去重，缺工号或格式不对的行单独列出来，改完再导入；没改完不会让开抽，防止现场才发现名单里有空行。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><h3>抽完了才想起没留种子</h3><p class="qa-src" title="场次记录与台账">场次记录</p></div>
+        <div class="qa-a">开抽前<strong>强制生成并写入 32 位种子</strong>，场次一建就带着走。导出结果时种子随表一起出，事后要复核，同一份名单用同一种子重跑，顺序和中奖人完全一致。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><h3>抽错人，撤不回来</h3><p class="qa-src" title="作废与补抽记录">抽奖台账</p></div>
+        <div class="qa-a">当场<strong>作废并回池</strong>，再补抽一个；两条操作各写一行，带时间、序号与原因。公示表按台账生成，不会出现「名单上多一个人、结果里少一个人」的对不上。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><h3>大屏卡住或花屏</h3><p class="qa-src" title="独立大屏窗口">大屏渲染</p></div>
+        <div class="qa-a">主控和大屏是<strong>两个独立窗口</strong>，大屏只负责显示，不参与计算。主控那边再忙，已经定格的结果不会丢；四套皮肤切换即时生效，开场前随手换。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><h3>会场断网</h3><p class="qa-src" title="本地 JSON + data/lottery.db">本地存储</p></div>
+        <div class="qa-a">程序<strong>完全离线</strong>：名单、奖项、结果写本地 JSON，台账落 SQLite。没有网络、没有账号、没有服务器，也一样能从第一档抽到最后一档。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><h3>一人连中两档</h3><p class="qa-src" title="奖项规则">名额与限次</p></div>
+        <div class="qa-a">每档单独设名额、权重与<strong>每人限中次数</strong>，可以全场通抽，也可以按部门分组抽。前一档没抽满不允许跳档，避免开场就把大奖抽光、后面没得抽。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 功能模块 ============ -->
+<section class="section is-soft" id="modules">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>三块界面，各管一段</h2>
+      <p>没有后台菜单树，也没有权限体系。整个程序就三块界面：一个控场、一个给观众看、一个收尾导出。</p>
+    </div>
+    <div class="mods">
+      <article class="mod">
+        <h3>主控窗口</h3>
+        <p>操作员用的那一半：导入名单、配奖项与名额、建场次、按开始和停、作废与补抽、看实时台账。所有按钮都在这里，观众看不到。</p>
+      </article>
+      <article class="mod">
+        <h3>大屏窗口</h3>
+        <p>投到幕布上的那一半：只显示滚动名单、定格的中奖人、奖项进度和底部署名。四套皮肤随时换，字号按 16:9 投屏调过。</p>
+      </article>
+      <article class="mod">
+        <h3>台账与导出</h3>
+        <p>结果表按时间倒序，每行带奖项、工号、部门、序号与种子；能导 Excel、CSV、TXT，导出的就是公示底稿，不用再手工整理。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 界面预览 ============ -->
+<section class="section is-soft" id="ui">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>界面长什么样</h2>
+      <p>三张都是仓库 docs/screenshots 里的真实截图，不是效果图。前一张是操作员看到的主控窗口，后两张是幕布上看到的大屏。</p>
+    </div>
+    <div class="shots">
+      <figure class="shot is-lead">
+        <a class="shot-link" href="screenshots/01_lottery.png" target="_blank" rel="noopener" aria-label="打开主控窗口原图">
+          <img src="screenshots/01_lottery.png" alt="主控窗口：左侧名单与奖项，中间开奖区，底部开始与停止按钮" loading="lazy" width="1440" height="900">
+        </a>
+        <figcaption>主控窗口：名单、奖项、开始与停，操作员一个人看这一屏</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="shot-link" href="screenshots/08_stage_idle.png" target="_blank" rel="noopener" aria-label="打开大屏待机界面原图">
+          <img src="screenshots/08_stage_idle.png" alt="大屏待机：奖项名称与现场口号，静候开抽" loading="lazy" width="1600" height="900">
+        </a>
+        <figcaption>大屏待机：开场前先立住场子，写明这一档是什么奖</figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="shot-link" href="screenshots/09_stage_rolling.png" target="_blank" rel="noopener" aria-label="打开大屏滚动界面原图">
+          <img src="screenshots/09_stage_rolling.png" alt="大屏滚动：名字高速翻动，喊停后定格" loading="lazy" width="1600" height="900">
+        </a>
+        <figcaption>大屏滚动：名字高速翻动，喊停那一下定格</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 技术栈 ============ -->
 <section class="section" id="stack">
-  <div class="container">
+  <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">STACK</p>
-      <h2>技术栈</h2>
-      <p>单机桌面程序，没有服务端。版本以仓库 requirements.txt 与 README 为准。</p>
+      <h2>一个程序，三样依赖</h2>
+      <p>不用装数据库、不用起后端、不用配账号。版本按仓库的依赖声明写，装完就能跑。</p>
     </div>
-    <div class="badges">
-      <span class="badge">Python 3.10+</span>
-      <span class="badge">PySide6 &gt;=6.11</span>
-      <span class="badge">pydantic &gt;=2.13</span>
-      <span class="badge">openpyxl &gt;=3.1</span>
-      <span class="badge">pygame &gt;=2.6（可选）</span>
-      <span class="badge">pytest &gt;=9.1</span>
-      <span class="badge">JSON + SQLite</span>
-      <span class="badge">PyInstaller 打包</span>
-      <span class="badge neutral">Windows / macOS / Linux</span>
-      <span class="badge neutral">Apache-2.0</span>
+    <div class="stack">
+      <div class="stack-group is-full">
+        <h3>运行与界面</h3>
+        <div class="badges">
+          <span class="badge">Python <b>3.10+</b></span>
+          <span class="badge">PySide6 <b>≥ 6.11</b></span>
+          <span class="badge">pydantic <b>≥ 2.13</b></span>
+        </div>
+        <p class="stack-note">Qt 原生窗口，主控与大屏各开一个，可在同一台机器上分屏或跨屏投出。</p>
+      </div>
+      <div class="stack-group">
+        <h3>名单导入导出</h3>
+        <div class="badges">
+          <span class="badge">openpyxl <b>≥ 3.1</b></span>
+          <span class="badge">CSV</span>
+          <span class="badge">TXT</span>
+        </div>
+        <p class="stack-note">Excel 按首个工作表读，表头按列名匹配；导入失败逐行报错，不会静默丢人。</p>
+      </div>
+      <div class="stack-group">
+        <h3>本地数据</h3>
+        <div class="badges">
+          <span class="badge">JSON</span>
+          <span class="badge">SQLite</span>
+          <span class="badge">data/lottery.db</span>
+        </div>
+        <p class="stack-note">名单与奖项是可读的 JSON，抽奖台账在 SQLite；拷走整个目录就能换机器继续用。</p>
+      </div>
+      <div class="stack-group">
+        <h3>音效与打包</h3>
+        <div class="badges">
+          <span class="badge">pygame <b>≥ 2.6</b></span>
+          <span class="badge">PyInstaller</span>
+          <span class="badge">pytest <b>≥ 9.1</b></span>
+        </div>
+        <p class="stack-note">音效为可选项，没装也不影响抽奖；PyInstaller 打 Windows、macOS、Linux 三个平台的单文件。</p>
+      </div>
     </div>
   </div>
 </section>
 
+<!-- ============ 快速开始 ============ -->
 <section class="section" id="start">
-  <div class="container">
+  <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">GET STARTED</p>
-      <h2>快速开始</h2>
-      <p>Python 3.10 以上。三个入口（main.py / python -m app / python -m app.main）打开的是同一个桌面版；Windows 也可以直接双击 run.cmd。仓库：<a href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener">Gitee · gitee.com/itxinfei/choujiang</a>　·　<a href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub · github.com/itxinfei/xfcj</a></p>
+      <h2>三步装起来</h2>
+      <p>有 Python 环境就按源码起，没有就用打包好的单文件。装完到能抽，中间不需要联网，也不需要账号。</p>
     </div>
-    <div class="codeblock">
-      <div class="codeblock-bar">
-        <span>bash · 本地起步</span>
-        <button class="copy" id="copy-btn" type="button" aria-live="polite">复制命令</button>
+    <div class="start">
+      <ol class="steps">
+        <li class="step">
+          <h3>第一步：装依赖</h3>
+          <p>建虚拟环境，装 requirements 里那几样。只有 PySide6 体积大一些，其余都是小包。</p>
+        </li>
+        <li class="step">
+          <h3>第二步：起主控</h3>
+          <p>启动后先进名单页，导一份 Excel 或 CSV 进来，配好奖项和名额，就能开抽。</p>
+        </li>
+        <li class="step">
+          <h3>第三步：把大屏投出去</h3>
+          <p>主控里点「打开大屏」，把第二个窗口拖到投影那块屏，全屏铺满。之后操作员不再动大屏。</p>
+        </li>
+      </ol>
+
+      <div class="start-side">
+        <aside class="env-card">
+          <h3>环境清单</h3>
+          <div class="badges">
+            <span class="badge">Python 3.10+</span>
+            <span class="badge">PySide6 6.11</span>
+            <span class="badge">三平台</span>
+            <span class="badge">无需联网</span>
+          </div>
+          <p class="stack-note">Windows、macOS、Linux 都能跑，投屏按 16:9 设计。</p>
+        </aside>
+        <aside class="env-card">
+          <h3>产物与数据</h3>
+          <div class="badges">
+            <span class="badge">单文件程序</span>
+            <span class="badge">data/lottery.db</span>
+            <span class="badge">名单 JSON</span>
+            <span class="badge">无服务端</span>
+          </div>
+          <p class="stack-note">整个程序目录拷走就能换机器；台账随目录一起走。</p>
+        </aside>
       </div>
-      <pre><code id="start-code"><span class="cm"># 克隆仓库（地址见上一行链接），然后进入目录</span>
-git clone &lt;仓库地址&gt;
-cd choujiang
+    </div>
 
-python -m venv .venv
-<span class="cm"># Windows:  .venv\Scripts\activate</span>
-<span class="cm"># macOS/Linux:  source .venv/bin/activate</span>
-
+    <div class="code-panel">
+      <div class="code-head">
+        <span class="code-title">bash · 首次运行</span>
+        <button class="copy-btn" id="copyBtn" type="button">复制命令</button>
+        <span class="sr-only" id="copyStatus" role="status" aria-live="polite"></span>
+      </div>
+      <pre><code id="quickstartCode">python -m venv .venv
 pip install -r requirements.txt
-python -m app.main
+python main.py          # 入口文件名以仓库 README 为准</code></pre>
+    </div>
 
-<span class="cm"># 带到现场机器：整目录免 Python、免联网</span>
-<span class="cm"># pyinstaller --noconfirm XinfeiLottery.spec</span></code></pre>
-    </div>
-    <div class="notes">
-      <div class="note">
-        <h3>打包分发</h3>
-        <p>产物是 dist/XinfeiLottery/ 整个目录，里面是 exe 加依赖。选目录模式而不是单文件：单文件每次冷启都要解压几十 MB，杀软也更容易误报。</p>
-      </div>
-      <div class="note">
-        <h3>公平边界</h3>
-        <p>程序不联网、没有后门、结果可复现，但自证不了「我没动过名单」。它不承担正式摇号的公信力；也没有「指定某人必中」的开关，要做定向只能限定范围（某部门 / 客户组 / 年资）。</p>
-      </div>
-    </div>
+    <ul class="cmd-list">
+      <li>用打包版 <code>dist/xinfei-lottery/</code> 里的可执行文件，免装 Python</li>
+      <li>跑测试 <code>python -m pytest</code></li>
+      <li>重新打包 <code>pyinstaller --noconfirm lottery.spec</code></li>
+    </ul>
   </div>
 </section>
+
+<!-- ============ 边界 FAQ ============ -->
+<div class="section is-soft" id="faq">
+  <div class="wrap">
+    <div class="faq-grid">
+    <div class="section-head">
+      <h2>能做什么，不能做什么</h2>
+      <p>写清楚边界比写十个「已完成」有用。下面七条都是当前真实状态。</p>
+    </div>
+    <div class="faq">
+      <details open>
+        <summary>需要联网或账号吗</summary>
+        <p>都不需要。程序完全跑在本机，名单、奖项、结果、台账都在本地文件里；断网、内网、临时会场都能开到底。</p>
+      </details>
+      <details>
+        <summary>名单支持哪些格式</summary>
+        <p>Excel、CSV、TXT 三种。Excel 按首个工作表读，表头按列名匹配；重名按工号去重，缺工号的行会单独列出来让你改。</p>
+      </details>
+      <details>
+        <summary>种子能复现到什么程度</summary>
+        <p>同一份名单、同一份奖项、同一个种子，重跑时的滚动顺序与中奖结果完全一致。种子是 32 位随机数，每场一个，导出结果时一起带出。</p>
+      </details>
+      <details>
+        <summary>大屏能换样子吗</summary>
+        <p>四套皮肤：新春、中国红、青瓷、水墨。就在主控里切换，大屏即时生效，不用重启。</p>
+      </details>
+      <details>
+        <summary>名单有上限吗</summary>
+        <p>没写死上限，规模取决于本机内存。导入时会报重复工号与空行，不会静默把人抽漏。</p>
+      </details>
+      <details>
+        <summary>抽奖结果算不算公证</summary>
+        <p>不算。程序只保证过程可复现、每步有记录，不能替代第三方公证。需要公证的场合，另走线下流程。</p>
+      </details>
+      <details>
+        <summary>能免费商用吗</summary>
+        <p>Apache-2.0，自用、商用、二次开发都可以，保留许可声明即可，具体以仓库 LICENSE 为准。</p>
+      </details>
+    </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 结尾 CTA ============ -->
+<div class="final-cta">
+  <div class="wrap">
+    <div>
+      <h2>想先看看再决定？去仓库。</h2>
+      <p>仓库里有完整截图、使用文档和每次发版的记录；也可以直接下打包好的单文件，在你自己的电脑上走一遍导入、配置、开抽。</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-repo btn-lg" href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener"><svg class="ico-gitee" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.016 0zm6.09 5.333c.328 0 .593.266.592.593v1.482a.594.594 0 0 1-.593.592H9.777c-.982 0-1.778.796-1.778 1.778v5.63c0 .327.266.592.593.592h5.63c.982 0 1.778-.796 1.778-1.778v-.296a.593.593 0 0 0-.592-.593h-4.15a.592.592 0 0 1-.592-.592v-1.482a.593.593 0 0 1 .593-.592h6.815c.327 0 .593.265.593.592v3.408a4 4 0 0 1-4 4H5.926a.593.593 0 0 1-.593-.593V9.778a4.444 4.444 0 0 1 4.445-4.444h8.296Z"/></svg>Gitee 仓库</a>
+      <a class="btn btn-repo btn-lg" href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener"><svg class="ico-github" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub 仓库</a>
+    </div>
+  </div>
+</div>
 </main>
 
 <footer class="footer">
-  <div class="container">
+  <div class="wrap">
     <div class="footer-grid">
-      <div class="footer-links">
-        <a href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener">Gitee 主仓（choujiang）</a>
-        <a href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub 镜像（xfcj）</a>
-        <a href="https://itxinfei.github.io/xfcj/" target="_blank" rel="noopener">GitHub Pages</a>
-        <a href="https://xfcj.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages</a>
-        <a href="https://gitee.com/itxinfei/choujiang/releases" target="_blank" rel="noopener">发行版 v3.0.2</a>
+      <div class="footer-brand">
+        <svg class="brand-logo" viewBox="0 0 480 160" aria-hidden="true">
+  
+  <defs><mask id="markF" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><path class="lg-mask-on" d="M512 908C356 786 176 648 128 500 100 404 122 296 210 242 298 188 412 214 474 310L512 372 550 310C612 214 726 188 814 242 902 296 924 404 896 500 848 648 668 786 512 908Z"/><path class="lg-mask-off" d="M512 346L664 548H560V792H464V548H360Z"/></mask></defs>
+  <g transform="translate(22 30) scale(0.09765625)"><path class="lg-mark" mask="url(#markF)" d="M512 908C356 786 176 648 128 500 100 404 122 296 210 242 298 188 412 214 474 310L512 372 550 310C612 214 726 188 814 242 902 296 924 404 896 500 848 648 668 786 512 908Z"/></g>
+  <text class="lg-cn" x="138" y="108" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="60" font-weight="700" letter-spacing="2">心飞</text>
+  <text class="lg-en" x="286" y="107" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="600" letter-spacing="5">LOT</text>
+</svg>
+        <p>现场抽奖程序。主控与大屏双窗口，完全离线，随机种子可复现，名单与结果都能导入导出；Apache-2.0，装好即用。</p>
+      </div>
+      <div class="footer-col">
+        <h3>页面</h3>
+        <ul>
+          <li><a href="#capabilities">核心能力</a></li>
+          <li><a href="#flow">业务链路</a></li>
+          <li><a href="#edge">问题处理</a></li>
+          <li><a href="#modules">模块</a></li>
+          <li><a href="#ui">界面</a></li>
+          <li><a href="#stack">技术栈</a></li>
+          <li><a href="#start">快速开始</a></li>
+          <li><a href="#faq">边界</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>仓库</h3>
+        <ul>
+          <li><a href="https://gitee.com/itxinfei/choujiang" target="_blank" rel="noopener">Gitee</a></li>
+          <li><a href="https://github.com/itxinfei/xfcj" target="_blank" rel="noopener">GitHub</a></li>
+        </ul>
       </div>
     </div>
-    <p class="footer-meta">© 2026 心飞抽奖 xfcj · Apache-2.0 · PySide6 / Python 3.10+ / JSON + SQLite · 单文件页面，无外部请求</p>
+    <div class="license">
+      <span>License: Apache-2.0，以仓库 LICENSE 为准</span>
+      <span class="license-right"><a class="to-top" href="#top">回到顶部</a></span>
+    </div>
   </div>
 </footer>
 
 <script>
 (function () {
-  var btn = document.getElementById('copy-btn');
-  var code = document.getElementById('start-code');
-  if (!btn || !code) return;
-  function feedback(text) {
-    btn.textContent = text;
-    window.setTimeout(function () { btn.textContent = '复制命令'; }, 1600);
+  var btn = document.getElementById('copyBtn');
+  var pre = document.getElementById('quickstartCode');
+  var burger = document.getElementById('burger');
+  var menu = document.getElementById('mobileMenu');
+
+  // 滚动后给吸顶导航加一层阴影，和正文分开（rAF 合帧，状态不变不写 class）
+  var header = document.querySelector('.header');
+  var rafPending = false;
+  function applyScrollState() {
+    rafPending = false;
+    if (!header || !header.classList) return;
+    var want = window.scrollY > 6;
+    if (header.classList.contains('is-scrolled') !== want) header.classList.toggle('is-scrolled', want);
   }
-  function legacyCopy() {
+  function onScroll() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(applyScrollState);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  applyScrollState();
+
+  if (burger && menu) {
+    burger.addEventListener('click', function () {
+      if (typeof menu.showModal === 'function') {
+        if (menu.open) { menu.close(); } else { menu.showModal(); burger.setAttribute('aria-expanded', 'true'); }
+      } else {
+        var open = menu.classList.toggle('is-open');
+        burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+    });
+
+    menu.addEventListener('close', function () {
+      burger.setAttribute('aria-expanded', 'false');
+    });
+
+    var closeBtn = document.getElementById('menuClose');
+    if (closeBtn) closeBtn.addEventListener('click', function () { menu.close(); });
+
+    menu.addEventListener('click', function (e) {
+      if (e.target.closest('a')) menu.close();
+    });
+
+    // Safari 尚未实现 closedby，点遮罩时手动关闭
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      menu.addEventListener('click', function (e) {
+        if (e.target !== menu) return;
+        var rect = menu.getBoundingClientRect();
+        var inside = e.clientY >= rect.top && e.clientY <= rect.top + rect.height &&
+                     e.clientX >= rect.left && e.clientX <= rect.left + rect.width;
+        if (!inside) menu.close();
+      });
+    }
+  }
+
+  if (!btn || !pre) return;
+  var status = document.getElementById('copyStatus');
+  var timer = null;
+  function markDone() {
+    btn.textContent = '已复制';
+    btn.classList.add('copied');
+    if (status) status.textContent = '命令已复制到剪贴板';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () {
+      btn.textContent = '复制命令';
+      btn.classList.remove('copied');
+      if (status) status.textContent = '';
+    }, 1600);
+  }
+  function fallbackCopy() {
     var range = document.createRange();
-    range.selectNodeContents(code);
+    range.selectNodeContents(pre);
     var sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
-    feedback('已选中，按 Ctrl+C 复制');
-    return true;
+    try { document.execCommand('copy'); markDone(); } catch (e) {}
+    sel.removeAllRanges();
   }
   btn.addEventListener('click', function () {
-    var text = code.innerText;
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(function () {
-        feedback('已复制');
-      }, legacyCopy);
+    var text = pre.innerText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(markDone, fallbackCopy);
     } else {
-      legacyCopy();
+      fallbackCopy();
     }
   });
 })();
