@@ -12,6 +12,15 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function stamp(raw) {
+    // 数据快照时间按浏览器本地时间动态生成，避免写死日期跨天后显示过期
+    if (!raw) return '';
+    if (String(raw).indexOf('数据截至') !== 0) return esc(raw);
+    var now = new Date();
+    var hh = ('0' + now.getHours()).slice(-2);
+    var mm = ('0' + now.getMinutes()).slice(-2);
+    return esc('数据截至 今日 ' + hh + ':' + mm);
+  }
   function glyph(extra) {
     var g = d.glyph || d.project.slice(0, 2).toUpperCase();
     var len = g.length;
@@ -76,7 +85,7 @@
         '<div class="topbar">' + glyph() + '<div class="topbar-title">' + esc(d.name) + ' · ' + esc(d.module || '管理后台') + '</div>' +
         '<div class="topbar-right"><span class="env-tag">演示环境</span><span class="avatar">A</span></div></div>' +
         '<div class="main"><div class="page-head"><div><h1>' + esc(v.title || d.title) + '</h1>' +
-        '<div class="sub">' + esc(v.sub || '') + '</div></div><span class="page-note">' + esc(d.updated || '') + '</span></div>' +
+        '<div class="sub">' + esc(v.sub || '') + '</div></div><span class="page-note">' + stamp(d.updated || '') + '</span></div>' +
         kpis(v.kpis || []) +
         '<div class="panels">' + chart(v.chart) + lines(v.lines) + table(v.table) + '</div></div></div></div>' +
         '<div class="watermark">演示环境 · 心飞软件</div>';
@@ -88,6 +97,130 @@
       });
     }
     paint();
+  }
+
+  /* ---------- 演示扫码：真开摄像头取景；能识别报码，不能识别给示例码 ---------- */
+  var scanEl = null, scanVideo = null, scanStream = null, scanTimer = null, scanDetector = null, scanBusy = false;
+
+  function demoToast(msg) {
+    var t = document.createElement('div');
+    t.className = 'demo-toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add('is-out'); }, 2200);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2800);
+  }
+
+  function scanStop() {
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    document.body.classList.remove('demo-scan-lock');
+    if (scanStream) {
+      scanStream.getTracks().forEach(function (x) { x.stop(); });
+      scanStream = null;
+    }
+    scanVideo = null;
+    scanDetector = null;
+    if (scanEl && scanEl.parentNode) scanEl.parentNode.removeChild(scanEl);
+    scanEl = null;
+  }
+
+  function pickSampleCode() {
+    var heads = root ? root.querySelectorAll('.m-card-head') : [];
+    for (var i = 0; i < heads.length; i++) {
+      var m = (heads[i].textContent || '').match(/(ASN|PK|HO|PD|SKU|XF)[-_A-Z0-9]{4,}/i);
+      if (m) return m[0];
+    }
+    return 'DEMO-20261202-001';
+  }
+
+  function locateCard(code) {
+    var key = String(code || '').toUpperCase();
+    if (!key || !root) return null;
+    var cards = root.querySelectorAll('.m-card');
+    var i;
+    for (i = 0; i < cards.length; i++) {
+      if ((cards[i].textContent || '').toUpperCase().indexOf(key) > -1) return cards[i];
+    }
+    var m = key.match(/(ASN|PK|HO|PD|SKU|XF)[-_A-Z0-9]{4,}/);
+    if (m) {
+      for (i = 0; i < cards.length; i++) {
+        if ((cards[i].textContent || '').toUpperCase().indexOf(m[0]) > -1) return cards[i];
+      }
+    }
+    return null;
+  }
+
+  function scanReport(code) {
+    scanStop();
+    var card = locateCard(code);
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('demo-hit');
+      setTimeout(function () { card.classList.remove('demo-hit'); }, 2000);
+      demoToast('已识别 ' + code + ' · 已定位到对应单据');
+      return;
+    }
+    demoToast(code ? '已识别 ' + code + '（演示环境无此单据）' : '已识别示例码（演示环境无此单据）');
+  }
+
+  function scanTip(text) {
+    var t = scanEl && scanEl.querySelector('.demo-scan-tip');
+    if (t) t.textContent = text;
+  }
+
+  function openScan() {
+    if (scanEl) return;
+    scanEl = document.createElement('div');
+    scanEl.className = 'demo-scan';
+    scanEl.innerHTML =
+      '<div class="demo-scan-top"><b>扫码</b><button class="demo-scan-x" type="button">关闭</button></div>' +
+      '<div class="demo-scan-view"><video class="demo-scan-video" autoplay muted playsinline></video>' +
+      '<div class="demo-scan-frame"><i></i><i></i><i></i><i></i></div></div>' +
+      '<div class="demo-scan-bottom"><p class="demo-scan-tip">正在打开摄像头…</p>' +
+      '<button class="demo-scan-demo" type="button">用示例码演示</button>' +
+      '<p class="demo-scan-note">演示环境：识别到的码只做提示，不建单、不上传画面</p></div>';
+    document.body.appendChild(scanEl);
+    document.body.classList.add('demo-scan-lock');
+    scanEl.querySelector('.demo-scan-x').addEventListener('click', scanStop);
+    var sampleCode = pickSampleCode();
+    scanEl.querySelector('.demo-scan-demo').addEventListener('click', function () { scanReport(sampleCode); });
+
+    var md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) {
+      scanTip('这个浏览器不支持摄像头调用，点下方用示例码');
+      return;
+    }
+    scanVideo = scanEl.querySelector('.demo-scan-video');
+    var req = md.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    var timeout = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('TIMEOUT')); }, 6000); });
+    Promise.race([req, timeout]).then(function (s) {
+      scanStream = s;
+      scanVideo.srcObject = s;
+      scanVideo.play().catch(function () {});
+      scanTip('把条码放进框里，识别后自动提示');
+      var BD = window.BarcodeDetector;
+      if (!BD) {
+        scanTip('这个浏览器不能自动识别条码，点下方用示例码');
+        return;
+      }
+      try {
+        scanDetector = new BD({ formats: ['code_128', 'code_39', 'ean_13', 'qr_code'] });
+      } catch (e) {
+        scanDetector = new BD();
+      }
+      scanTimer = setInterval(function () {
+        if (scanBusy || !scanVideo || scanVideo.readyState < 2) return;
+        scanBusy = true;
+        scanDetector.detect(scanVideo).then(function (codes) {
+          if (codes && codes.length) scanReport(String(codes[0].rawValue || ''));
+        }).catch(function () {}).then(function () { scanBusy = false; });
+      }, 320);
+    }).catch(function (e) {
+      var n = (e && e.name) || '';
+      if (n === 'TIMEOUT') scanTip('等摄像头授权超时：点地址栏允许，或直接用示例码');
+      else if (n === 'NotAllowedError') scanTip('没拿到摄像头权限，点下方用示例码');
+      else scanTip('摄像头打不开，点下方用示例码');
+    });
   }
 
   function renderMobile() {
@@ -140,6 +273,12 @@
           });
           var g = root.querySelector('.m-group[data-g="' + active + '"]');
           if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        Array.prototype.forEach.call(root.querySelectorAll('.tabbar > div'), function (el) {
+          if ((el.textContent || '').replace(/\s/g, '') === '扫码') el.addEventListener('click', openScan);
+        });
+        Array.prototype.forEach.call(root.querySelectorAll('.m-btn'), function (el) {
+          if ((el.textContent || '').indexOf('扫') > -1) el.addEventListener('click', openScan);
         });
       });
     }
@@ -229,53 +368,8 @@
     }
   }
 
-  var LOGIN_KEY = 'xinfei:demo:login:' + (d.project || 'demo');
-
-  function logged() {
-    try { return window.localStorage.getItem(LOGIN_KEY) === '1'; } catch (e) { return true; }
-  }
-
-  function loginView() {
-    document.body.className = 'mode-login';
-    var tenant = d.tenant || 'DEMO';
-    root.innerHTML = '<div class="login-wrap"><div class="login-card">' +
-      glyph() +
-      '<div class="login-head"><h1>' + esc(d.name) + '</h1>' +
-      '<p class="login-sub">' + esc(d.subtitle || '在线演示环境') + '</p></div>' +
-      '<div class="login-note">演示账号 admin · 密码 123456 · 租户 ' + esc(tenant) + '，已预填，直接点「登录」进入。</div>' +
-      '<label class="login-field"><span>账号</span><input id="lg-user" class="login-input" value="admin" autocomplete="username" spellcheck="false"></label>' +
-      '<label class="login-field"><span>密码</span><input id="lg-pass" class="login-input" type="password" value="123456" autocomplete="current-password"></label>' +
-      '<label class="login-field"><span>租户</span><input id="lg-tenant" class="login-input" value="' + esc(tenant) + '" spellcheck="false"></label>' +
-      '<div class="login-err" id="lg-err" hidden>账号或密码不正确，演示账号 admin / 123456。</div>' +
-      '<button class="login-btn" id="lg-submit" type="button">登 录</button>' +
-      '<div class="login-foot">演示环境 · 心飞软件</div>' +
-      '</div></div>';
-    var user = root.querySelector('#lg-user');
-    var pass = root.querySelector('#lg-pass');
-    var err = root.querySelector('#lg-err');
-    function go() {
-      var u = String(user.value || '').trim();
-      var p = String(pass.value || '');
-      if (u === 'admin' && p === '123456') {
-        try { window.localStorage.setItem(LOGIN_KEY, '1'); } catch (e) { /* 存储禁用则仅本次会话 */ }
-        boot();
-      } else {
-        err.hidden = false;
-        pass.focus();
-      }
-    }
-    root.querySelector('#lg-submit').addEventListener('click', go);
-    pass.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
-    user.focus();
-  }
-
-  function boot() {
-    document.body.className = 'mode-' + (d.mode || 'admin');
-    if (d.mode === 'mobile') renderMobile();
-    else if (d.mode === 'desktop') renderDesktop();
-    else renderAdmin();
-  }
-
-  if (logged()) boot();
-  else loginView();
+  document.body.className = 'mode-' + (d.mode || 'admin');
+  if (d.mode === 'mobile') renderMobile();
+  else if (d.mode === 'desktop') renderDesktop();
+  else renderAdmin();
 })();
