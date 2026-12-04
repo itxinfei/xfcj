@@ -23,11 +23,13 @@
 </p>
 
 <p align="center">
-  <b>GitHub Pages</b> <a href="https://itxinfei.github.io/xfcj/"><b>🌐 官网</b></a>
+  <b>GitHub Pages</b> <a href="https://itxinfei.github.io/xfcj/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei.github.io/xfcj/demo/desktop/"><b>💻 桌面演示</b></a>
 </p>
 
 <p align="center">
-  <b>Cloudflare</b> <a href="https://itxinfei-xfcj.pages.dev/xfcj/"><b>🌐 官网</b></a>
+  <b>Cloudflare</b> <a href="https://itxinfei-xfcj.pages.dev/xfcj/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-xfcj.pages.dev/xfcj/demo/desktop/"><b>💻 桌面演示</b></a>
 </p>
 
 <p align="center">
