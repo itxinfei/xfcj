@@ -41,13 +41,6 @@
   <a href="https://itxinfei.github.io/xfcj/">项目官网</a>
 </p>
 
-<p align="center">
-项目官网（两个站内容一致，按自己的网络选一个打得开的）<br>
-<a href="https://itxinfei.github.io/xfcj/"><b>itxinfei.github.io/xfcj</b></a>（GitHub Pages · 海外更稳）　·　Cloudflare Pages · 项目名 <code>xfcj</code>（域名部署后回填）
-<br>
-<sub>模块与接口 <a href="https://itxinfei.github.io/xfcj/api.html">api.html</a>、文档站 <a href="https://itxinfei.github.io/xfcj/doc.html">doc.html</a> 两个站同路径都有</sub>
-</p>
-
 ---
 
 ## 一、这是什么
