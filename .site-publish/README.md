@@ -8,7 +8,7 @@
 |---|---|
 | 源码（Gitee） | <https://gitee.com/itxinfei/choujiang> |
 | 发行版 | <https://gitee.com/itxinfei/choujiang/releases>（当前 v3.0.2） |
-| 项目官网 | <https://itxinfei.github.io/xfcj/>（GitHub Pages · 海外稳）<br>Cloudflare Pages · 项目名 `xfcj`（域名部署后回填） |
+| 项目官网 | <https://itxinfei.github.io/xfcj/> · <https://itxinfei-xfcj.pages.dev/xfcj/> |
 | 模块与接口 | <https://itxinfei.github.io/xfcj/api.html> |
 | 文档站 | <https://itxinfei.github.io/xfcj/doc.html> |
 

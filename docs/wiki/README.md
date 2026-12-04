@@ -12,7 +12,7 @@
 | 场景配置方案 | [../SCENARIOS.md](../SCENARIOS.md) |
 | 源码 | <https://gitee.com/itxinfei/choujiang> |
 | 发行版 | <https://gitee.com/itxinfei/choujiang/releases> |
-| 项目官网 | <https://itxinfei.github.io/xfcj/>（GitHub Pages · 海外稳）<br>Cloudflare Pages · 项目名 `xfcj`（域名部署后回填） |
+| 项目官网 | <https://itxinfei.github.io/xfcj/> · <https://itxinfei-xfcj.pages.dev/xfcj/> |
 
 ## 适用读者
 
