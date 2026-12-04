@@ -1,3 +1,8 @@
+# Cloudflare Pages 路径前缀映射（GitHub Pages 自带 /xfcj/，CF 站点根无前缀）
+# 顺序敏感：以下两条必须在其他规则之前，首条命中即生效。
+/xfcj/       /            200
+/xfcj/*      /:splat       200
+
 # 心飞抽奖 · 站点重定向表（Cloudflare Pages / GitHub Pages 共用一份产物）
 #
 # 白名单外的设计稿、旧版本说明与运行期数据一律 302 回官网首页：链接失效，正文取不到。
@@ -18,3 +23,4 @@
 # ---- 旧站点路径（原整站部署在 site/ 下）----
 /site                          /index.html   302
 /doc                           /doc.html     302
+
