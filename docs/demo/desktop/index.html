@@ -8,8 +8,9 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="../assets/demo.css">
 <style id="demo-login-gate-style">
-  .demo-gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:#f5f7fb;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-  .demo-gate-card{width:100%;max-width:368px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:26px 24px;box-shadow:0 18px 44px -30px rgba(15,23,42,.35);box-sizing:border-box}
+  .demo-gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.14);-webkit-backdrop-filter:blur(2px) saturate(104%);backdrop-filter:blur(2px) saturate(104%);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .demo-gate.is-boot{background:#f5f7fb;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .demo-gate-card{width:100%;max-width:368px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:26px 24px;box-shadow:0 24px 60px rgba(8,14,24,.30),0 2px 6px rgba(8,14,24,.10);box-sizing:border-box}
   .demo-gate-brand{display:flex;align-items:center;gap:10px;color:var(--demo-brand);font-weight:700;font-size:15px}
   .demo-gate-brand i{display:inline-flex;width:32px;height:32px;border-radius:9px;background:var(--demo-brand);color:#fff;align-items:center;justify-content:center;font-style:normal;font-size:11px;letter-spacing:.02em}
   .demo-gate h1{margin:18px 0 6px;font-size:21px;line-height:1.32;color:#0f172a}
@@ -22,12 +23,14 @@
   .demo-gate button:active{transform:scale(.985)}
   .demo-gate .err{min-height:18px;margin-top:8px;color:#dc2626;font-size:12px}
   .demo-gate .note{margin-top:12px;color:#94a3b8;font-size:12px;line-height:1.7}
+
+  @media (max-width:480px){.demo-gate{padding:12px 12px 0;align-items:flex-end}.demo-gate-card{margin:0;max-height:calc(100vh - 24px);overflow-y:auto;padding:20px 18px 16px}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script id="demo-data" type="application/json">{"mode":"desktop","layout":"lottery","project":"xfcj","name":"心飞抽奖","glyph":"LOT","brand":"#C8102E","title":"心飞抽奖 · 年会现场","subtitle":"2026 年度盛典","side":["抽奖现场","奖池设置","参与名单","中奖记录"],"prizes":[{"name":"特等奖","value":"iPhone 17 Pro"},{"name":"一等奖","value":"MacBook Air"},{"name":"二等奖","value":"iPad Air"},{"name":"三等奖","value":"AirPods Pro"},{"name":"阳光奖","value":"定制礼盒"},{"name":"参与奖","value":"红包 200 元"}],"rolls":[{"no":"工号 1024","name":"张伟"},{"no":"工号 1086","name":"刘洋"},{"no":"工号 1128","name":"陈静"},{"no":"工号 1206","name":"王强"},{"no":"工号 1288","name":"赵敏"},{"no":"工号 1342","name":"孙磊"}],"recentTitle":"中奖记录","recent":[{"name":"陈静 · 工号 1128","prize":"一等奖 · MacBook Air","time":"19:42"},{"name":"王强 · 工号 1206","prize":"二等奖 · iPad Air","time":"19:36"},{"name":"赵敏 · 工号 1288","prize":"三等奖 · AirPods Pro","time":"19:28"},{"name":"孙磊 · 工号 1342","prize":"阳光奖 · 定制礼盒","time":"19:20"},{"name":"刘洋 · 工号 1086","prize":"参与奖 · 红包 200 元","time":"19:12"}]}</script>
-<div class="demo-gate" id="demo-login-gate" style="--demo-brand:#C8102E">
+<div class="demo-gate is-boot" id="demo-login-gate" style="--demo-brand:#C8102E">
   <div class="demo-gate-card">
     <div class="demo-gate-brand"><i>LOT</i>心飞抽奖 · 现场程序</div>
     <h1>登录演示环境</h1>
@@ -63,8 +66,23 @@
   }
   document.getElementById('demo-gate-btn').addEventListener('click', login);
   gate.addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
-  if (sessionStorage.getItem(KEY) === '1') { gate.style.display = 'none'; load(); }
+  load();
+  if (sessionStorage.getItem(KEY) === '1') { gate.style.display = 'none'; }
 })();
 </script>
-</body>
-</html>
+<script>
+(function () {
+  var gate = document.getElementById('demo-login-gate');
+  if (!gate) return;
+  var start = Date.now();
+  var timer = setInterval(function () {
+    var app = document.getElementById('app');
+    if ((app && app.childElementCount > 0) || Date.now() - start > 4000) {
+      clearInterval(timer);
+      gate.classList.remove('is-boot');
+    }
+  }, 60);
+})();
+</script>
+
+</body></html>
