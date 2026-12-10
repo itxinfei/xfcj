@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://gitee.com/itxinfei/choujiang/stargazers"><img src="https://gitee.com/itxinfei/choujiang/badge/star.svg?theme=gvp" alt="star"></a>
   <a href="https://gitee.com/itxinfei/choujiang/members"><img src="https://gitee.com/itxinfei/choujiang/badge/fork.svg?theme=gvp" alt="fork"></a>
-  <a href="https://github.com/itxinfei/xfcj"><img src="https://img.shields.io/badge/GitHub-itxinfei%2Fxfcj-181717.svg?logo=github&logoColor=white" alt="github"></a>
+  <a href="https://github.com/itxinfei/itxinfei-lottery"><img src="https://img.shields.io/badge/GitHub-itxinfei%2Fxfcj-181717.svg?logo=github&logoColor=white" alt="github"></a>
   <a href="https://itxinfei.github.io/xfcj/"><img src="https://img.shields.io/badge/项目官网-itxinfei.github.io%2Fxfcj-C0272D.svg" alt="site"></a>
   <a href="https://gitee.com/itxinfei/choujiang/releases"><img src="https://img.shields.io/badge/发行版-v3.0.2-2BA471.svg" alt="release"></a>
   <img src="https://img.shields.io/badge/version-v3.0.2-brightgreen.svg" alt="version">
