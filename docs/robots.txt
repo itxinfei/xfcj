@@ -1,4 +1,4 @@
 User-agent: *
 Disallow:
 
-Sitemap: https://itxinfei-xfcj.pages.dev/sitemap-index.xml
+Sitemap: https://itxinfei-lottery.pages.dev/sitemap-index.xml
